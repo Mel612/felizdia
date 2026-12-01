@@ -25,6 +25,10 @@ public class Tutorial : MonoBehaviour
     bool usado, saltar, ocupadoAntes;
     float t;
 
+    public static bool Activo;            // hay un tutorial en pantalla (el botón ESC del celular lo salta)
+    void OnEnable() { Activo = true; }
+    void OnDisable() { Activo = false; }
+
     public static bool Toca(Juego j)
     {
         if (j == null || j.tipoEscena != TipoEscena.Piso || j.piso != 0 || j.jugador == null) return false;
@@ -164,16 +168,19 @@ public class Tutorial : MonoBehaviour
             return corriendo > 0.8f;
         });
 
-        // 3. Hablar
+        // 3. Hablar: la recepcionista te da la credencial (sin ella no pasas los molinetes)
         usado = false;
-        objetivo = MasCercano("Hablar");
-        Mostrar(M("acércate y presiona  E", "acércate y toca  E"), "Habla con alguien. Sigue la flecha amarilla.", 3);
+        bool hayRecepcion = MasCercano("Hablar con Recepcionista") != null && !Memoria.Tiene(Molinetes.Credencial);
+        string quien = hayRecepcion ? "Hablar con Recepcionista" : "Hablar";
+        objetivo = MasCercano(quien);
+        Mostrar(M("acércate y presiona  E", "acércate y toca  E"),
+                hayRecepcion ? "Pide tu credencial en Recepción. Sigue la flecha amarilla." : "Habla con alguien. Sigue la flecha amarilla.", 3);
         float refrescar = 0f;
         yield return Esperar(() =>
         {
             refrescar -= Time.deltaTime;
-            if (refrescar <= 0f) { refrescar = 0.5f; objetivo = MasCercano("Hablar"); }
-            return usado && !j.Bloqueado;
+            if (refrescar <= 0f) { refrescar = 0.5f; objetivo = MasCercano(quien); }
+            return (hayRecepcion ? Memoria.Tiene(Molinetes.Credencial) : usado) && !j.Bloqueado;
         });
         objetivo = null;
 

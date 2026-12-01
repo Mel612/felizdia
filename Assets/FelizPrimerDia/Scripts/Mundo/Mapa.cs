@@ -117,8 +117,8 @@ public class Mapa : MonoBehaviour
     // ------------------------------------------------------------------
     public const float AltoPared = 1.2f;   // frente visible de las paredes (vista 3/4)
 
-    static readonly Color ColorPasillo = new Color(0.79f, 0.77f, 0.73f);
-    static readonly Color PinturaPasillo = new Color(0.85f, 0.82f, 0.76f);
+    static readonly Color ColorPasillo = new Color(0.66f, 0.66f, 0.6f);     // baldosa gris verdosa, gastada
+    static readonly Color PinturaPasillo = new Color(0.72f, 0.72f, 0.64f);
 
     // En qué piso está una sala (aunque ese piso no esté construido en esta escena). -1 si no existe.
     public int PisoDeSala(string id)
@@ -169,6 +169,7 @@ public class Mapa : MonoBehaviour
     void ConstruirInterno()
     {
         Definir();
+        DetrasDelMuro.Limpiar();
         // Las salas de otras carreras que se pueden explorar tienen la puerta abierta
         for (int p = 0; p < Pisos; p++)
         {
@@ -186,13 +187,19 @@ public class Mapa : MonoBehaviour
 
         // Fachada: la calle y la acera de la Av. Héroes del Acre.
         Vector2 o = Origen(0);
-        Util.Mosaico("Acera", transform, Arte.Suelo(TipoSuelo.Piedra, Util.Hex("#a8a196")), o + new Vector2(0, -13.5f), new Vector2(60f, 3f), -2000);
+        Util.Mosaico("Acera", transform, Arte.SueloDibujado("Pavimento") ?? Arte.Suelo(TipoSuelo.Piedra, Util.Hex("#a8a196")), o + new Vector2(0, -13.5f), new Vector2(60f, 3f), -2000);
         Util.Mosaico("Calle", transform, Arte.Suelo(TipoSuelo.Calle, Util.Hex("#4a4a50")), o + new Vector2(0, -18f), new Vector2(60f, 6f), -2000);
         for (float x = -28f; x < 30f; x += 4f)
             Util.Rect("Línea", transform, o + new Vector2(x, -18f), new Vector2(1.8f, 0.15f), Util.Hex("#e9c46a"), -1990);
-        Util.Texto("Av. Héroes del Acre", transform, o + new Vector2(10f, -18f), 2.2f, new Color(1, 1, 1, 0.55f), 0);
-        Util.Rect("Letrero", transform, o + new Vector2(-6f, -13.2f), new Vector2(7.5f, 1.1f), Util.Hex("#0b3d91"), -1980);
-        Util.Texto("UNIFRANZ  ·  SEDE LA PAZ", transform, o + new Vector2(-6f, -13.2f), 1.5f, Util.Hex("#ffffff"), 0);
+        Util.TextoEnPared("Av. Héroes del Acre", transform, o + new Vector2(10f, -18f), 2.2f, new Color(1, 1, 1, 0.55f), -1985);
+        Util.Rect("Letrero", transform, o + new Vector2(-17f, -13.2f), new Vector2(7.5f, 1.1f), Util.Hex("#0b3d91"), -1980);
+        Util.TextoEnPared("UNIFRANZ  ·  SEDE LA PAZ", transform, o + new Vector2(-17f, -13.2f), 1.5f, Util.Hex("#ffffff"), -1975);
+        // Felpudo afuera de la puerta de vidrio (el piso de la entrada sigue en la vereda)
+        Util.Plano("Felpudo entrada", transform, Arte.Alfombrilla("#3d405b"), Salas["ingreso"].P(0f, -5.05f), -1950).transform.localScale = new Vector3(0.72f, 0.8f, 1f);
+        // Bordes invisibles de la vereda: se puede salir por la puerta de vidrio, pero no a la calle ni más allá
+        Util.Muro(transform, o + new Vector2(0f, -15.15f), new Vector2(60f, 0.3f), new Color(0f, 0f, 0f, 0f)).name = "Borde vereda";
+        Util.Muro(transform, o + new Vector2(-30.15f, -13.5f), new Vector2(0.3f, 3.4f), new Color(0f, 0f, 0f, 0f)).name = "Borde vereda";
+        Util.Muro(transform, o + new Vector2(30.15f, -13.5f), new Vector2(0.3f, 3.4f), new Color(0f, 0f, 0f, 0f)).name = "Borde vereda";
         Util.Objeto("Planta", transform, Arte.Planta(), o + new Vector2(-11f, -13.3f));
         Util.Objeto("Planta", transform, Arte.Planta(), o + new Vector2(-1f, -13.3f));
     }
@@ -217,10 +224,14 @@ public class Mapa : MonoBehaviour
     }
 
     // Posiciones fijas en cada piso: escaleras y ascensor al fondo izquierdo del pasillo.
-    public static Vector2 Escaleras(int piso) { return Origen(piso) + new Vector2(-22.6f, 0.9f); }
-    public static Vector2 Ascensor(int piso) { return Origen(piso) + new Vector2(-22.6f, -1.6f); }
-    public static Vector2 LlegadaEscaleras(int piso) { return Origen(piso) + new Vector2(-20.2f, 0.6f); }
-    public static Vector2 LlegadaAscensor(int piso) { return Origen(piso) + new Vector2(-20.2f, -1.7f); }
+    // Escaleras y ascensor lado a lado contra la pared de arriba del pasillo (a la izquierda de la puerta del Patio),
+    // con un tramo de pared entre ambos. Estos puntos son las zonas para usarlos (frente a cada acceso).
+    public static Vector2 Escaleras(int piso) { return Origen(piso) + new Vector2(-22.65f, 0.9f); }
+    public static Vector2 Ascensor(int piso) { return Origen(piso) + new Vector2(-20.55f, 0.9f); }
+    public static Vector2 LlegadaEscaleras(int piso) { return Origen(piso) + new Vector2(-22.65f, -0.4f); }
+    public static Vector2 LlegadaAscensor(int piso) { return Origen(piso) + new Vector2(-20.55f, -0.4f); }
+    const float BaseAccesos = 1.35f;          // y del borde de abajo de los dibujos (justo delante de la pared)
+    const float AltoAccesos = 1.95f;
 
     void ConstruirPiso(int p)
     {
@@ -228,16 +239,26 @@ public class Mapa : MonoBehaviour
         Transform t = Grupo(NombresPiso[p], transform);
 
         // Pasillo
-        Util.Mosaico("Pasillo", t, Arte.Suelo(TipoSuelo.Ceramica, ColorPasillo), o, new Vector2(LargoPasillo, AnchoPasillo), -2000);
+        Util.Mosaico("Pasillo", t, Arte.SueloDibujado("Piedra") ?? Arte.SueloDibujado("Linoleo") ?? Arte.Suelo(TipoSuelo.Ceramica, ColorPasillo), o, new Vector2(LargoPasillo, AnchoPasillo), -2000);
         MuroV(t, o + new Vector2(-LargoPasillo / 2f, 0), AnchoPasillo + Grosor);
         MuroV(t, o + new Vector2(LargoPasillo / 2f, 0), AnchoPasillo + Grosor);
-        Util.Texto(NombresPiso[p].ToUpper(), t, o + new Vector2(-13f, 0.2f), 1.6f, new Color(0f, 0f, 0f, 0.18f), -2990);
+        Util.TextoEnPared(NombresPiso[p].ToUpper(), t, o + new Vector2(-13f, 0.2f), 1.6f, new Color(0f, 0f, 0f, 0.18f), -1985);
 
         // Escaleras y ascensor
-        Util.Objeto("Escaleras", t, Arte.Escaleras(), Escaleras(p) + new Vector2(0f, -1f));
-        Util.Texto("Escaleras", t, Escaleras(p) + new Vector2(0f, 1.6f), 0.8f, Color.white, 0);
-        Util.Objeto("Ascensor", t, Arte.Ascensor(), Ascensor(p) + new Vector2(0f, -1.1f));
-        Util.Texto("Ascensor", t, Ascensor(p) + new Vector2(0f, -1.55f), 0.8f, Color.white, 0);
+        Sprite escDib = PorAlto("Accesos/Escalera", AltoAccesos), ascDib = PorAlto("Accesos/Ascensor", AltoAccesos);
+        if (escDib != null && ascDib != null)
+        {
+            // Dibujos nuevos: la base de cada uno en el piso del pasillo, pegada a la pared (el ascensor ya trae su botonera)
+            Util.Objeto("Escaleras", t, escDib, o + new Vector2(Escaleras(p).x - o.x, BaseAccesos));
+            Util.Objeto("Ascensor", t, ascDib, o + new Vector2(Ascensor(p).x - o.x, BaseAccesos));
+        }
+        else
+        {
+            Util.Objeto("Escaleras", t, Arte.Escaleras(), Escaleras(p) + new Vector2(0f, -1f));
+            Util.Texto("Escaleras", t, Escaleras(p) + new Vector2(0f, 1.6f), 0.8f, Color.white, 0);
+            Util.Objeto("Ascensor", t, Arte.Ascensor(), Ascensor(p) + new Vector2(0f, -1.1f));
+            Util.Texto("Ascensor", t, Ascensor(p) + new Vector2(0f, -1.55f), 0.8f, Color.white, 0);
+        }
 
         FilaSalas(p, t, arriba[p], true);
         FilaSalas(p, t, abajo[p], false);
@@ -259,10 +280,16 @@ public class Mapa : MonoBehaviour
             // Sombra de la pared sobre el piso
             Util.Mosaico("Sombra pared", t, Arte.SombraPared(), new Vector2(cx, yFrente - AltoPared / 2f - 0.45f), new Vector2(ancho + Grosor, 0.9f), -1940);
             BoxCollider2D bc = Util.Colision(tope);
-            // Collider que cubre el muro y su frente (en unidades locales del Rect escalado)
-            float altoTotal = Grosor + AltoPared;
-            bc.size = new Vector2(1f, altoTotal / Grosor);
-            bc.offset = new Vector2(0f, -(AltoPared / 2f) / Grosor);
+            // El muro choca solo en su base (abajo del frente). Por el otro lado se puede llegar
+            // detrás de la pared: el personaje queda tapado y solo asoma la cabeza.
+            float yBase = y - Grosor / 2f - AltoPared;
+            const float altoChoque = 0.32f;
+            float centro = yBase + altoChoque / 2f;
+            bc.size = new Vector2(1f, altoChoque / Grosor);
+            bc.offset = new Vector2(0f, (centro - y) / Grosor);
+            // Los pies pueden quedar un poco dentro de la franja de choque (el collider del personaje está más arriba que sus pies):
+            // la zona empieza en la misma base del muro, así nunca se ve parado sobre el frente
+            DetrasDelMuro.Registrar(new Rect(x0 - Grosor / 2f, yBase + 0.02f, ancho + Grosor, y + Grosor / 2f - (yBase + 0.02f)));
         }
         else Util.Colision(tope);
     }
@@ -302,15 +329,30 @@ public class Mapa : MonoBehaviour
 
             TipoSuelo ts; Color cs;
             SueloDe(d, out ts, out cs);
-            Util.Mosaico("Suelo " + d.nombre, t, Arte.Suelo(ts, cs), s.Centro, new Vector2(d.ancho, FondoSala), -2000);
+            Util.Mosaico("Suelo " + d.nombre, t, Arte.SueloDibujado(SueloDibujadoDe(d.id)) ?? Arte.Suelo(ts, cs), s.Centro, new Vector2(d.ancho, FondoSala), -2000);
 
             Color pintura = Col.Claro(d.color, 0.45f);
             float wx0 = o.x + x0, wx1 = o.x + x1;
             // Muros laterales
             MuroV(t, o + new Vector2(x0, cy), FondoSala + Grosor);
             MuroV(t, o + new Vector2(x1, cy), FondoSala + Grosor);
+            // Salas de arriba: tope invisible en cada costado a la altura del frente de la pared del pasillo,
+            // para que nadie pase de una sala a otra caminando "detrás" de la pared
+            if (esArriba)
+            {
+                float yF = o.y + yPasillo - Grosor / 2f - AltoPared / 2f;
+                Util.Muro(t, o + new Vector2(x0, yF - o.y), new Vector2(Grosor, AltoPared), new Color(0f, 0f, 0f, 0f)).name = "Tope detrás del muro";
+                Util.Muro(t, o + new Vector2(x1, yF - o.y), new Vector2(Grosor, AltoPared), new Color(0f, 0f, 0f, 0f)).name = "Tope detrás del muro";
+            }
             // Muro del fondo (se ve su frente solo en las salas de arriba)
-            MuroH(t, wx0, wx1, o.y + yFondo, esArriba, pintura);
+            if (d.id == "ingreso" && p == 0)
+            {
+                // Hueco para la puerta de vidrio de la entrada (centrado con la alfombra); el muro sigue a los lados
+                float mitad = PuertaEntrada.AnchoHueco / 2f + Grosor / 2f;      // MuroH suma medio grosor a cada punta
+                MuroH(t, wx0, o.x + cx - mitad, o.y + yFondo, esArriba, pintura);
+                MuroH(t, o.x + cx + mitad, wx1, o.y + yFondo, esArriba, pintura);
+            }
+            else MuroH(t, wx0, wx1, o.y + yFondo, esArriba, pintura);
 
             // Muro hacia el pasillo
             bool conHueco = d.abierta || d.especial;
@@ -339,10 +381,18 @@ public class Mapa : MonoBehaviour
                 s.tapon = tapon;
 
                 // Cartel con el nombre junto a la puerta
+                // Arriba: en el frente de la pared. Abajo: sobre el borde del muro (de ese lado no se ve el frente)
                 string corto = NombreCorto(d);
-                Vector2 posCartel = esArriba ? o + new Vector2(cx + 2.4f, yPasillo - 0.75f) : o + new Vector2(cx + 2.4f, yPasillo + 0.75f);
-                Util.Rect("Placa", t, posCartel, new Vector2(Mathf.Max(1.6f, corto.Length * 0.17f), 0.42f), Util.Hex("#0b3d91"), -1380);
-                Util.Texto(corto, t, posCartel, 0.62f, Color.white, 0);
+                Vector2 posCartel = esArriba ? o + new Vector2(cx + 2.5f, yPasillo - Grosor / 2f - AltoPared * 0.55f) : o + new Vector2(cx + 2.5f, yPasillo + Grosor / 2f + 0.26f);
+                if (!esArriba)
+                {
+                    // Abajo: el letrero va parado sobre el muro (con dos patas), mirando al pasillo
+                    Util.Rect("Pata letrero", t, posCartel + new Vector2(-0.45f, -0.22f), new Vector2(0.06f, 0.2f), Util.Hex("#3b4252"), -1474);
+                    Util.Rect("Pata letrero", t, posCartel + new Vector2(0.45f, -0.22f), new Vector2(0.06f, 0.2f), Util.Hex("#3b4252"), -1474);
+                }
+                float anchoPlaca = Mathf.Max(1.4f, corto.Length * 0.21f + 0.4f);
+                Util.Plano("Placa " + corto, t, Placa(anchoPlaca), posCartel, -1472);
+                Util.TextoEnPared(corto, t, posCartel + new Vector2(0f, -0.01f), 0.74f, Util.Hex("#e9e4d8"), -1468);
             }
             else
             {
@@ -351,7 +401,8 @@ public class Mapa : MonoBehaviour
 
             // Nombre de la sala (sobre la pared del fondo / cerca del fondo)
             float yNombre = esArriba ? yFondo - 0.8f : yFondo + 0.8f;
-            Util.Texto(d.nombre, t, o + new Vector2(cx, yNombre), d.ancho >= 24 ? 1.2f : 0.9f, esArriba ? Util.Hex("#2b2433") : new Color(1, 1, 1, 0.75f), 0);
+            if (d.id != "ingreso")      // en el Ingreso la puerta de vidrio va ahí (y ya tiene su placa)
+            Util.TextoEnPared(d.nombre, t, o + new Vector2(cx, yNombre), d.ancho >= 24 ? 1.2f : 0.9f, esArriba ? Util.Hex("#2b2433") : new Color(1, 1, 1, 0.55f), esArriba ? -1460 : -1985);
 
             // Cartel informativo en la puerta de las salas cerradas
             if (!conHueco && !string.IsNullOrEmpty(d.info))
@@ -376,6 +427,23 @@ public class Mapa : MonoBehaviour
         }
     }
 
+    // Placa metálica oscura con borde claro y dos tornillos (para el nombre de la sala)
+    static Sprite Placa(float ancho)
+    {
+        int w = Mathf.RoundToInt(ancho * 40f), h = 15;
+        Sprite s;
+        string k = "placa_sala_" + w;
+        if (Arte.EnCache(k, out s)) return s;
+        Lienzo L = new Lienzo(w, h);
+        Color fondo = Util.Hex("#14223a"), borde = Util.Hex("#6c7a91"), luz = Util.Hex("#2a3f63"), sombra = Util.Hex("#0a1120");
+        L.R(0, 0, w - 1, h - 1, borde);
+        L.R(1, 1, w - 2, h - 2, fondo);
+        L.R(1, h - 3, w - 2, h - 2, luz);
+        L.R(1, 1, w - 2, 1, sombra);
+        L.P(3, h / 2, borde); L.P(w - 4, h / 2, borde);
+        return Arte.Crear(k, L, Arte.PivotCentro, 40f, Vector4.zero);
+    }
+
     static string NombreCorto(DefSala d)
     {
         switch (d.id)
@@ -389,6 +457,20 @@ public class Mapa : MonoBehaviour
         return d.nombre.ToUpper();
     }
 
+    // Piso dibujado (Resources/Suelos) de cada sala; null = el que corresponde a su tipo
+    static string SueloDibujadoDe(string id)
+    {
+        // (según Aulas_por_piso.csv del paquete de arte)
+        if (id == "ingreso" || id == "seguridad") return "Ceramica";
+        if (id == "archivo" || id == "bioquimica" || id == "odontologia") return "Clinico";
+        if (id == "cafeteria" || id == "biblioteca") return "Madera";
+        if (id == "auditorio") return "Estudio";
+        if (id == "patio") return "Terracota";
+        if (id.StartsWith("aulas") || id == "economia" || id == "contaduria" || id == "administracion") return "CeramicaBeige";
+        if (id == "psicologia" || id == "comercial") return "AlfombraVerde";
+        return null;
+    }
+
     static void SueloDe(DefSala d, out TipoSuelo t, out Color c)
     {
         string id = d.id;
@@ -399,7 +481,7 @@ public class Mapa : MonoBehaviour
         else if (id == "auditorio") { t = TipoSuelo.Alfombra; c = Util.Hex("#6e1423"); }
         else if (id == "derecho") { t = TipoSuelo.Madera; c = Util.Hex("#9c6a3e"); }
         else if (id.StartsWith("aulas") || id == "diseno" || id == "publicidad") { t = TipoSuelo.Madera; c = Util.Hex("#c2935f"); }
-        else if (id.StartsWith("banos")) { t = TipoSuelo.Azulejo; c = Util.Hex("#6fa8dc"); }
+        else if (id.StartsWith("banos")) { t = TipoSuelo.Azulejo; c = Util.Hex("#5f7d86"); }
         else if (id == "biblioteca") { t = TipoSuelo.Alfombra; c = Util.Hex("#2f5d50"); }
         else if (id == "psicologia" || id == "comercial") { t = TipoSuelo.Alfombra; c = Util.Hex("#4a4e69"); }
         else if (id == "economia" || id == "contaduria" || id == "administracion") { t = TipoSuelo.Alfombra; c = Util.Hex("#3d5a80"); }
@@ -423,8 +505,131 @@ public class Mapa : MonoBehaviour
             }
     }
 
+    // Mueble dibujado (Resources/Arte/<archivo>.png) con un ancho en el mundo; null si no existe
+    // Mueble dibujado con un alto en el mundo (conserva las proporciones del PNG), pivote abajo al centro
+    static Sprite PorAlto(string archivo, float alto)
+    {
+        Texture2D tx = ArtePng.Textura("Arte/" + archivo);
+        return tx == null ? null : ArtePng.PorAncho("Arte/" + archivo, alto * tx.width / tx.height, Arte.PivotPies);
+    }
+
+    static Sprite Dib(string archivo, float ancho) { return ArtePng.PorAncho("Arte/" + archivo, ancho, Arte.PivotPies); }
+
+    // Pupitres en filas (aulas)
+    void FilaPupitres(Transform t, Sala s, int cols, int filas, float x0, float yTop, float dx, float dy)
+    {
+        Sprite p = Dib("Pupitre", 0.95f);
+        for (int f = 0; f < filas; f++)
+            for (int c = 0; c < cols; c++)
+                OS(t, p, s.P(x0 + c * dx, yTop - f * dy), new Vector2(0.8f, 0.45f));
+    }
+
+    // Muebles dibujados de cada sala (paquete "Demás salas"). Van contra la pared del fondo
+    // y en los costados, lejos de la puerta (al centro) para no tapar el paso.
+    void DecorarDibujos(Sala s, Transform t)
+    {
+        if (ArtePng.Textura("Arte/Salas/Cafetera") == null) return;
+        float fondo = s.arriba ? 2.7f : -3.9f;          // pegado a la pared del fondo
+        float bx = s.ancho / 2f - 1.2f;                  // costados
+        System.Action<string, float, float, float> M = delegate (string n, float ancho, float x, float y)
+        {
+            Sprite sp = Dib("Salas/" + n, ancho);
+            if (sp != null) OS(t, sp, s.P(x, y), new Vector2(ancho * 0.85f, 0.45f));
+        };
+        System.Action<string, float, float, float> M2 = delegate (string n, float ancho, float x, float y)
+        {
+            Sprite sp = Dib(n, ancho);
+            if (sp != null) OS(t, sp, s.P(x, y), new Vector2(ancho * 0.85f, 0.45f));
+        };
+        System.Action<string, float, float, float> Pared = delegate (string n, float ancho, float x, float y)
+        {
+            Sprite sp = ArtePng.PorAncho("Arte/Salas/" + n, ancho, Arte.PivotCentro);
+            if (sp != null) Util.Plano(n, t, sp, s.P(x, y), -1480);
+        };
+        switch (s.id)
+        {
+            case "patio":
+                M("FarolPatio", 0.45f, -5f, -3.6f); M("FarolPatio", 0.45f, 5f, -3.6f);
+                M("MesaPatio", 1.8f, 2.6f, -1.2f); M("BasureroPatio", 0.6f, 5.2f, 2.6f);
+                break;
+            case "cafeteria":
+                M("Cafetera", 0.7f, -5.2f, 2.5f);
+                break;
+            case "auditorio":
+                M("EstructuraLuces", 3f, -7.5f, 2.6f); M("EstructuraLuces", 3f, 7.5f, 2.6f);
+                break;
+            case "seguridad":
+                M("ConsolaCCTV", 1.6f, bx - 0.6f, fondo); Pared("CamaraPared", 0.7f, -bx, s.arriba ? 3.8f : 3.2f);
+                break;
+            case "ingreso":
+                // Molinetes en la puerta al pasillo: sin colisión propia (la barra la pone Molinetes.cs)
+                { Sprite tq = Dib("Salas/Torniquete", 1.15f); if (tq != null) { O(t, tq, s.P(-0.62f, 2.85f)); O(t, tq, s.P(0.62f, 2.85f)); } }
+                M("BancaEspera", 2f, -3.6f, -3.6f);
+                if (Dib("Recepcion/Directorio", 1.1f) != null) M2("Recepcion/Directorio", 1.1f, -bx, 2.4f);
+                else M("Directorio", 1.1f, -bx, 2.4f);
+                break;
+            case "banos0": case "banos1":
+                Pared("Secamanos", 0.55f, bx, 3.2f);
+                break;
+            case "biblioteca":
+                M("MostradorBiblioteca", 2.4f, bx - 1.2f, 2.4f); M("CarroLibros", 0.9f, -bx, 2.4f);
+                M("MesaBiblioteca", 2.2f, -3f, -1.6f); M("MesaBiblioteca", 2.2f, 3f, -1.6f);
+                break;
+            case "psicologia":
+                M("SillonPsicologia", 1f, 2.4f, -0.8f); M("MesaPsicologia", 1.2f, 0.2f, 0.2f); M("Separador", 1.8f, bx - 0.5f, fondo);
+                break;
+            case "economia": case "administracion": case "comercial":
+                M(s.id == "comercial" ? "MostradorComercial" : "MesaReuniones", 2.2f, bx - 0.8f, fondo);
+                M("Proyector", 0.7f, -bx, fondo);
+                break;
+            case "contaduria":
+                M("MesaContabilidad", 2f, bx - 0.8f, fondo); M("ArchivadorAdministracion", 0.7f, -bx, fondo);
+                break;
+            case "diseno":
+                M("Caballete", 0.8f, -bx, fondo); M("Plotter", 1.8f, bx - 0.7f, fondo); M("Muestrario", 1f, -bx + 1.4f, fondo);
+                break;
+            case "publicidad":
+                M("FondoFotografia", 1.8f, -bx + 0.4f, fondo); M("CajaLuz", 0.7f, -bx + 2.3f, fondo); M("PanelesExposicion", 1.3f, bx - 0.4f, fondo);
+                break;
+            case "hoteleria":
+                M("CarroEquipaje", 1f, -bx, -3.6f); M("CarroLimpieza", 1.1f, bx, 2.4f); M("MesaMontaje", 1.6f, 0.5f, -3.4f);
+                break;
+            case "radio":
+                Pared("PanelAcustico", 1f, -3.5f, 3.6f); Pared("PanelAcustico", 1f, 3.5f, 3.6f);
+                break;
+            case "odontologia":
+                M("BandejaDental", 0.8f, -1.2f, 0.2f); M("LavamanosDental", 1.4f, bx - 0.6f, fondo); M("RayosXDental", 0.9f, -bx + 0.4f, fondo);
+                break;
+            case "bioquimica":
+                M("CampanaExtractora", 1.3f, -bx + 0.5f, fondo); M("RefrigeradorMuestras", 0.8f, 1.4f, fondo);
+                break;
+            case "archivo":
+                M("CajoneraMuestras", 1.2f, bx - 0.5f, 2.4f); M("ArchivadorClinico", 1f, -bx, 2.4f);
+                break;
+            case "servidores":
+                M("PanelRed", 0.9f, -bx, fondo - 2.6f); M("GabineteCableado", 0.9f, bx, fondo - 2.6f);
+                break;
+        }
+        if (s.id.StartsWith("aulas"))
+        {
+            M("MesaDocente", 1.7f, bx - 1f, s.arriba ? 2.7f : 2.4f);
+            M("Proyector", 0.7f, -bx, s.arriba ? 2.7f : 2.4f);
+        }
+    }
+
     void Decorar(Sala s, Transform t)
     {
+        // Polvo y suciedad en todas las salas
+        int hs = 17; foreach (char ch in s.id) hs = hs * 31 + ch;
+        System.Random rs = new System.Random(hs);
+        for (int i = 0; i < Mathf.Max(2, (int)(s.ancho / 5f)); i++)
+        {
+            Vector2 pm = s.P(-s.ancho / 2f + 1.5f + (float)rs.NextDouble() * (s.ancho - 3f), -3.2f + (float)rs.NextDouble() * 6f);
+            SpriteRenderer m = Util.Plano("Mancha", t, Arte.ManchaSuelo(i % 4), pm, -1985);
+            m.transform.localScale = new Vector3(1.2f + (float)rs.NextDouble(), 1f + (float)rs.NextDouble() * 0.5f, 1f);
+        }
+        if (s.id != "patio" && rs.Next(2) == 0) Util.Plano("Papeles", t, Arte.Papeles(rs.Next(4)), s.P(-2f + (float)rs.NextDouble() * 4f, -2.8f), -1970);
+
         // Para las salas de arriba la pared del fondo está en y=+4.5 (su frente baja hasta ~3.3).
         // Para las de abajo, la pared con frente es la del pasillo (y=+4.5) y el fondo está en y=-4.5.
         switch (s.id)
@@ -436,7 +641,8 @@ public class Mapa : MonoBehaviour
                 O(t, Arte.Planta(), s.P(-5f, 2.8f)); O(t, Arte.Planta(), s.P(5f, 2.8f));
                 break;
             case "cafeteria":
-                OS(t, Arte.Mostrador(), s.P(-2.4f, 2.2f), new Vector2(3f, 0.6f));
+                OS(t, Dib("MostradorCafeteria", 3.4f) ?? Arte.Mostrador(), s.P(-2.4f, 2.2f), new Vector2(3f, 0.6f));
+                if (Dib("Expendedora", 1.3f) != null) OS(t, Dib("Expendedora", 1.3f), s.P(2.2f, 2.4f), new Vector2(1.2f, 0.5f));
                 for (int i = 0; i < 3; i++)
                 {
                     Vector2 m = s.P(-3.5f + i * 3.5f, -1.4f);
@@ -451,7 +657,8 @@ public class Mapa : MonoBehaviour
                 Util.Rect("Escenario", t, s.P(0f, 2.1f), new Vector2(15f, 2.6f), Util.Hex("#4a2c2a"), -1950);
                 Util.Rect("Borde escenario", t, s.P(0f, 0.75f), new Vector2(15f, 0.15f), Util.Hex("#ffd166"), -1940);
                 Util.Mosaico("Telón", t, Arte.Cortina(), s.P(0f, 3.9f), new Vector2(s.ancho - 0.4f, AltoPared), -1490);
-                Util.Texto("BIENVENIDA A LOS CACHIMBOS", t, s.P(0f, 3.9f), 1.1f, Util.Hex("#ffd166"), 0);
+                Util.TextoEnPared("BIENVENIDA A LOS CACHIMBOS", t, s.P(0f, 3.9f), 1.1f, Util.Hex("#ffd166"), -1460);
+                if (Dib("Atril", 0.9f) != null) O(t, Dib("Atril", 0.9f), s.P(4.5f, 1.6f));
                 for (int f = 0; f < 3; f++)
                     for (int x = -9; x <= 9; x++)
                     {
@@ -463,19 +670,44 @@ public class Mapa : MonoBehaviour
                 OS(t, Arte.Mostrador(), s.P(0f, -3f), new Vector2(3f, 0.6f));
                 OS(t, Arte.Escritorio(true, "#9be15d"), s.P(-3.8f, 2.3f), new Vector2(1.8f, 0.6f));
                 OS(t, Arte.Escritorio(true, "#9be15d"), s.P(-1.7f, 2.3f), new Vector2(1.8f, 0.6f));
+                if (Dib("MonitoresCCTV", 1.4f) != null) OS(t, Dib("MonitoresCCTV", 1.4f), s.P(1.4f, 2.4f), new Vector2(1.3f, 0.5f));
                 O(t, Arte.Planta(), s.P(4.8f, 2.4f));
                 break;
             case "ingreso":
-                Util.Plano("Alfombra", t, Arte.Alfombrilla("#0b3d91"), s.P(0f, -1f), -1950).transform.localScale = new Vector3(3f, 3f, 1f);
-                OS(t, Arte.Sofa("#0b3d91"), s.P(3.2f, -4.2f), new Vector2(2.4f, 0.6f));
-                O(t, Arte.Planta(), s.P(-5f, -4f)); O(t, Arte.Planta(), s.P(5.2f, 2.3f));
+                Util.Plano("Alfombra", t, Arte.Alfombrilla("#2b3652"), s.P(0f, -1f), -1950).transform.localScale = new Vector3(3f, 3f, 1f);
+                OS(t, Arte.Sofa("#34405e"), s.P(3.2f, -4.2f), new Vector2(2.4f, 0.6f));
+                O(t, Arte.Planta(), s.P(-5f, -4f));
+                // Recepción (la recepcionista y los molinetes los pone Historia)
+                if (Dib("Recepcion/MostradorFrente", 2.7f) != null)
+                {
+                    // El mostrador va en dos capas: la silla detrás de la recepcionista y el frente delante
+                    OS(t, Dib("Recepcion/MostradorFrente", 2.7f), s.P(3.3f, 1.05f), new Vector2(2.5f, 0.7f));
+                    if (Dib("Recepcion/MostradorSilla", 2.7f) != null)
+                        Util.Plano("Silla de recepción", t, Dib("Recepcion/MostradorSilla", 2.7f), s.P(3.3f, 1.05f), OrdenPorY.Orden(s.P(0f, 2.4f).y));
+                    if (Dib("Recepcion/Planta", 0.95f) != null) OS(t, Dib("Recepcion/Planta", 0.95f), s.P(5.3f, 1.4f), new Vector2(0.6f, 0.35f));
+                    if (Dib("Recepcion/SeparadorFila", 1.4f) != null) OS(t, Dib("Recepcion/SeparadorFila", 1.4f), s.P(1.5f, 0.35f), new Vector2(1.2f, 0.25f));
+                    if (Dib("Recepcion/Silla", 0.7f) != null) { O(t, Dib("Recepcion/Silla", 0.7f), s.P(-4.6f, -3.75f)); }
+                }
+                else { OS(t, Arte.Mostrador(), s.P(3.3f, 1.2f), new Vector2(2.6f, 0.6f)); O(t, Arte.Planta(), s.P(5.2f, 2.3f)); }
                 Util.Plano("Directorio", t, Arte.Pizarra(), s.P(-3.4f, 3.9f), -1480);
                 // Puerta de vidrio hacia la Av. Héroes del Acre
-                Util.Rect("Puerta de vidrio", t, s.P(0f, -4.5f), new Vector2(3f, 0.42f), Util.Hex("#9ad1e6"), -1380);
-                Util.Rect("Marco vidrio", t, s.P(0f, -4.5f), new Vector2(0.12f, 0.42f), Util.Hex("#4a6572"), -1375);
+                // La puerta de vidrio dibujada (con sus dos estados) la pone Historia: PuertaEntrada.cs
+                if (ArtePng.Textura("Arte/Recepcion/PuertaCerrada") == null)
+                {
+                    Util.Rect("Puerta de vidrio", t, s.P(0f, -4.5f), new Vector2(3f, 0.42f), Util.Hex("#9ad1e6"), -1380);
+                    Util.Rect("Marco vidrio", t, s.P(0f, -4.5f), new Vector2(0.12f, 0.42f), Util.Hex("#4a6572"), -1375);
+                }
                 break;
             case "banos0": case "banos1":
                 for (int i = 0; i < 4; i++) Util.Rect("Cubículo", t, s.P(-4.5f + i * 3f, -2f), new Vector2(0.15f, 4f), Util.Hex("#9aa5b1"), -1300);
+                if (Dib("Inodoro", 0.8f) != null)
+                    for (int i = 0; i < 3; i++) OS(t, Dib("Inodoro", 0.8f), s.P(-3f + i * 3f, -4.1f), new Vector2(0.6f, 0.4f));
+                if (Dib("Lavamanos", 1f) != null)
+                    for (int i = 0; i < 3; i++)
+                    {
+                        OS(t, Dib("Lavamanos", 1f), s.P(-2.5f + i * 2.5f, 2.6f), new Vector2(0.8f, 0.4f));
+                        if (Dib("Espejo", 0.8f) != null) Util.Plano("Espejo", t, Dib("Espejo", 0.8f), s.P(-2.5f + i * 2.5f, 3.5f), -1480);
+                    }
                 break;
             case "biblioteca": case "archivo":
                 for (int i = 0; i < (s.ancho > 12 ? 5 : 3); i++) OS(t, Arte.Estante(), s.P(-3.8f + i * 3.8f, -4.3f), new Vector2(1.9f, 0.5f));
@@ -502,16 +734,19 @@ public class Mapa : MonoBehaviour
                 O(t, Arte.Planta(), s.P(-5f, -4f));
                 break;
             case "radio":
-                OS(t, Arte.Escritorio(true, "#ff3b3b"), s.P(0f, 0f), new Vector2(1.8f, 0.6f));
+                OS(t, Dib("MezcladoraRadio", 2f) ?? Arte.Escritorio(true, "#ff3b3b"), s.P(0f, 0f), new Vector2(1.8f, 0.6f));
                 O(t, Arte.Microfono(), s.P(-1.5f, -1f)); O(t, Arte.Microfono(), s.P(1.5f, -1f));
                 break;
             case "odontologia":
                 OS(t, Arte.SillonDental(), s.P(-2.5f, 0.3f), new Vector2(1f, 0.6f));
                 OS(t, Arte.SillonDental(), s.P(2.5f, 0.3f), new Vector2(1f, 0.6f));
+                if (Dib("VitrinaClinica", 1.3f) != null) OS(t, Dib("VitrinaClinica", 1.3f), s.P(-4.8f, 2.4f), new Vector2(1.2f, 0.5f));
                 break;
             case "bioquimica":
                 OS(t, Arte.MesaLab(), s.P(-2.5f, 0.8f), new Vector2(2.4f, 0.6f));
                 OS(t, Arte.MesaLab(), s.P(2.5f, -1.8f), new Vector2(2.4f, 0.6f));
+                if (Dib("VitrinaClinica", 1.3f) != null) OS(t, Dib("VitrinaClinica", 1.3f), s.P(4.8f, 2.4f), new Vector2(1.2f, 0.5f));
+                if (Dib("Microscopio", 0.6f) != null) O(t, Dib("Microscopio", 0.6f), s.P(-0.4f, -1.6f));
                 break;
             case "servidores":
                 for (int i = 0; i < 4; i++) OS(t, Arte.Rack(), s.P(-4f + i * 2.6f, 1.2f), new Vector2(1.4f, 0.6f));
@@ -522,11 +757,13 @@ public class Mapa : MonoBehaviour
                     int cols = Mathf.Max(2, Mathf.FloorToInt(s.ancho / 3.2f) - 1);
                     float x0 = -(cols - 1) * 1.6f;
                     float yTop = s.arriba ? 1.4f : 2.0f;
-                    FilaEscritorios(t, s, cols, 3, x0, yTop, 3.2f, 2.3f, false, "#000000", "#457b9d");
+                    if (Dib("Pupitre", 0.95f) != null) FilaPupitres(t, s, cols * 2, 3, x0 - 0.8f, yTop, 1.6f, 2.3f);
+                    else FilaEscritorios(t, s, cols, 3, x0, yTop, 3.2f, 2.3f, false, "#000000", "#457b9d");
                     if (!s.arriba) Util.Plano("Pizarra", t, Arte.Pizarra(), s.P(0f, 3.9f), -1480);
                 }
                 break;
         }
+        DecorarDibujos(s, t);
     }
 
     void DecorarPasillo(int p, Transform t)
@@ -535,9 +772,36 @@ public class Mapa : MonoBehaviour
         // Afiches en la pared de arriba del pasillo (evitando puertas)
         float yAfiche = AnchoPasillo / 2f - Grosor / 2f - AltoPared / 2f;
         int v = p;
+        // La máquina expendedora (punto de guardado) va contra la pared de arriba, en el primer lugar libre
+        // de los afiches: lejos de puertas y placas, y en el mismo orden en todos los pisos
+        float xMaq = 0f; bool hayMaq = false;
+        for (float x = -14f; x < 24f && !hayMaq; x += 7f)
+            if (!HayPuertaArriba(p, x) && !HayPlacaArriba(p, x, 1.5f) && !(p == 0 && Mathf.Abs(x - 6f) < 4.5f)) { xMaq = x; hayMaq = true; }
+        LugarGuardado[p] = hayMaq ? o + new Vector2(xMaq, AnchoPasillo / 2f - Grosor / 2f - AltoPared - 0.08f) : Guardado.PosVieja(p);
+        // Casilleros: también contra la pared de arriba, en lugares libres (sin puertas, placas ni la expendedora),
+        // repartidos a lo largo del pasillo: el primero, el del medio y el último de los lugares libres
+        List<float> libres = new List<float>();
+        for (float x = -14f; x <= 21.1f; x += 3.5f)
+        {
+            if (HayPuertaArriba(p, x) || HayPlacaArriba(p, x, 0.8f)) continue;
+            if (hayMaq && Mathf.Abs(x - xMaq) < 1.8f) continue;
+            if (p == 0 && Mathf.Abs(x - 6f) < 4.5f) continue;
+            libres.Add(x);
+        }
+        List<float> cas = new List<float>();
+        if (libres.Count > 0) cas.Add(libres[0]);
+        if (libres.Count > 2) cas.Add(libres[libres.Count / 2]);
+        if (libres.Count > 1) cas.Add(libres[libres.Count - 1]);
+        List<Vector2> lugaresCas = new List<Vector2>();
+        foreach (float x in cas) lugaresCas.Add(o + new Vector2(x, AnchoPasillo / 2f - Grosor / 2f - AltoPared - 0.05f));
+        LugaresCasilleros[p] = lugaresCas;
         for (float x = -14f; x < 24f; x += 7f)
         {
             if (HayPuertaArriba(p, x)) continue;
+            if (hayMaq && Mathf.Abs(x - xMaq) < 0.1f) continue;
+            bool tapa = false;
+            foreach (float xc in cas) if (Mathf.Abs(x - xc) < 1.4f) tapa = true;
+            if (tapa) continue;
             Util.Plano("Afiche", t, Arte.Afiche(v++), o + new Vector2(x, yAfiche), -1480);
         }
         // Luces del techo sobre el pasillo
@@ -546,15 +810,47 @@ public class Mapa : MonoBehaviour
             SpriteRenderer luz = Util.Plano("Luz", t, Arte.Luz(), o + new Vector2(x, -0.3f), -1945);
             luz.transform.localScale = new Vector3(2.2f, 1.4f, 1f);
         }
+        // Suciedad, papeles tirados y charcos (el edificio se ve viejo y abandonado)
+        System.Random r = new System.Random(p * 101 + 7);
+        for (int i = 0; i < 9; i++)
+        {
+            Vector2 pos = o + new Vector2(-21f + i * 5.1f + (float)r.NextDouble() * 2f, -2.2f + (float)r.NextDouble() * 4f);
+            SpriteRenderer m = Util.Plano("Mancha", t, Arte.ManchaSuelo(i % 4), pos, -1985);
+            m.transform.localScale = new Vector3(1f + (float)r.NextDouble(), 1f + (float)r.NextDouble() * 0.6f, 1f);
+        }
+        for (int i = 0; i < 4; i++)
+            Util.Plano("Papeles", t, Arte.Papeles(i), o + new Vector2(-17f + i * 11f + (float)r.NextDouble() * 3f, -2.5f + (float)r.NextDouble() * 1.5f), -1970);
+        for (int i = 0; i < 2; i++)
+            Util.Plano("Charco", t, Arte.Charco(i), o + new Vector2(-6f + i * 17f + (float)r.NextDouble() * 3f, -1.2f + (float)r.NextDouble() * 1.6f), -1975);
+
         // Plantas y basureros en el borde de abajo
         Util.Objeto("Planta", t, Arte.Planta(), o + new Vector2(-9f, -2.6f));
         Util.Objeto("Basurero", t, Arte.Basurero(), o + new Vector2(9f, -2.7f));
         Util.Objeto("Planta", t, Arte.Planta(), o + new Vector2(22.5f, -2.6f));
         if (p == 0)
         {
-            Util.Rect("Banner", t, o + new Vector2(6f, yAfiche), new Vector2(7f, 0.7f), Util.Hex("#ffb703"), -1470);
-            Util.Texto("SEMANA DE INDUCCIÓN", t, o + new Vector2(6f, yAfiche), 0.9f, Util.Hex("#3d0e0e"), 0);
+            Util.Rect("Banner", t, o + new Vector2(6f, yAfiche), new Vector2(7f, 0.7f), Util.Hex("#a8832e"), -1470);
+            Util.TextoEnPared("SEMANA DE INDUCCIÓN", t, o + new Vector2(6f, yAfiche), 0.9f, Util.Hex("#3d0e0e"), -1460);
         }
+    }
+
+    // Dónde va la máquina de guardar en cada piso (lo calcula DecorarPasillo)
+    public static readonly System.Collections.Generic.Dictionary<int, Vector2> LugarGuardado = new System.Collections.Generic.Dictionary<int, Vector2>();
+    // Dónde van los casilleros de cada piso (la base de cada uno, contra la pared de arriba)
+    public static readonly System.Collections.Generic.Dictionary<int, List<Vector2>> LugaresCasilleros = new System.Collections.Generic.Dictionary<int, List<Vector2>>();
+
+    // ¿Hay una placa de sala en la pared de arriba cerca de x? (las placas van a cx + 2,5)
+    bool HayPlacaArriba(int p, float xLocal, float margen)
+    {
+        float x = -LargoPasillo / 2f;
+        foreach (DefSala d in arriba[p])
+        {
+            float cx = x + d.ancho / 2f;
+            if (Mathf.Abs(xLocal - (cx + 2.5f)) < margen + 0.9f) return true;
+            if (Mathf.Abs(xLocal - x) < 0.9f) return true;            // borde entre dos salas (topes del muro)
+            x += d.ancho;
+        }
+        return false;
     }
 
     bool HayPuertaArriba(int p, float xLocal)

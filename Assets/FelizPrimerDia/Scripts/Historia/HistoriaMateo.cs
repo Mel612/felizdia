@@ -31,8 +31,7 @@ public partial class Historia
         // Casilleros (mismo orden que en la historia de Valeria: son objetos dibujados) y el quinto disfraz
         if (piso > 0)
         {
-            float[] xs = { -13f, 3f, 15f };
-            foreach (float x in xs) CrearCasillero(t, Mapa.Origen(piso) + new Vector2(x, -2.1f));
+            CrearCasilleros(t, piso);
             List<Vector2> ruta = new List<Vector2>
             {
                 Mapa.Origen(piso) + new Vector2(-12f, 0.9f), Mapa.Origen(piso) + new Vector2(17f, 0.9f),
@@ -68,6 +67,7 @@ public partial class Historia
     void MontarPlantaBajaMateo(Mapa m, Transform t)
     {
         Sala ingreso = m.Salas["ingreso"];
+        MontarRecepcion(m, t);
         Interactuable dir = Interactuable.Crear(t, ingreso.Centro + new Vector2(-3.4f, 2.6f), "Leer el directorio", delegate { Lanzar(DirectorioMateo()); }, 1.4f);
         dir.textoDinamico = delegate { return Memoria.Tiene("aviso_escrito") ? "Leer el directorio" : "Escribir en el directorio"; };
 

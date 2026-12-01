@@ -170,6 +170,16 @@ public abstract class Facultad : MonoBehaviour
 
     protected SpriteRenderer Obj(Sprite sprite, Vector2 base_) { return Obj(sprite, base_, Vector2.zero); }
 
+    // Mueble dibujado (Resources/Arte/<ruta>.png) con su ancho en el mundo; null si no está
+    protected static Sprite Dib(string ruta, float ancho) { return ArtePng.PorAncho("Arte/" + ruta, ancho, Arte.PivotPies); }
+
+    // Decoración dibujada sin colisión (pared o encima de muebles)
+    protected SpriteRenderer Deco(string ruta, float ancho, Vector2 pos, int orden)
+    {
+        Sprite sp = Dib(ruta, ancho);
+        return sp != null ? Util.Plano(ruta, transform, sp, pos, orden) : null;
+    }
+
     protected IEnumerator Abalanzarse(SpriteRenderer figura)
     {
         juego.Bloquear(this);

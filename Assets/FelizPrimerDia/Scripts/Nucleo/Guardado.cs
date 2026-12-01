@@ -53,6 +53,18 @@ public static class Guardado
         try { return File.Exists(Ruta(espacio)); } catch { return false; }
     }
 
+    // Nueva partida: se borran las partidas guardadas de antes (todos los espacios)
+    public static int BorrarTodo()
+    {
+        int n = 0;
+        for (int i = 1; i <= Espacios; i++)
+        {
+            try { if (File.Exists(Ruta(i))) { File.Delete(Ruta(i)); n++; } }
+            catch (Exception e) { Debug.LogWarning("[Feliz Primer Día] No se pudo borrar la partida " + i + ": " + e.Message); }
+        }
+        return n;
+    }
+
     public static bool HayAlguno
     {
         get { for (int i = 1; i <= Espacios; i++) if (Existe(i)) return true; return false; }
@@ -165,8 +177,14 @@ public static class Guardado
         return true;
     }
 
-    // ---------- La máquina de escribir (se dibuja en cada piso) ----------
-    public static Vector2 PosMaquina(int piso) { return Mapa.Origen(piso) + new Vector2(-10.7f, -2.75f); }
+    // ---------- La máquina expendedora para guardar (una por piso, contra la pared de arriba del pasillo) ----------
+    public static Vector2 PosVieja(int piso) { return Mapa.Origen(piso) + new Vector2(-10.7f, -2.75f); }
+    public static Vector2 PosMaquina(int piso)
+    {
+        Vector2 v;
+        return Mapa.LugarGuardado.TryGetValue(piso, out v) ? v : PosVieja(piso);
+    }
+    const float AnchoMaquina = 1.5f;
 
     public static void Montar(Transform t, int piso)
     {
@@ -174,9 +192,20 @@ public static class Guardado
         try
         {
             Vector2 pos = PosMaquina(piso);
-            Util.Objeto("Máquina de escribir (guardar partida)", t, Arte.MaquinaEscribir(), pos, new Vector2(1.4f, 0.4f));
+            Sprite exp = ArtePng.PorAncho("Arte/Expendedora", AnchoMaquina, Arte.PivotPies);
+            bool expendedora = exp != null && Mapa.LugarGuardado.ContainsKey(piso);
+            if (expendedora)
+            {
+                Util.Objeto("Máquina expendedora (guardar partida)", t, exp, pos, new Vector2(AnchoMaquina * 0.9f, 0.45f));
+                // luz de la máquina sobre el piso
+                SpriteRenderer luz = Util.Plano("Luz de la expendedora", t, Arte.Luz(), pos + new Vector2(0f, -0.55f), -1944);
+                luz.color = new Color(1f, 0.55f, 0.5f, 0.22f);
+                luz.transform.localScale = new Vector3(1.6f, 0.9f, 1f);
+            }
+            else Util.Objeto("Máquina de escribir (guardar partida)", t, Arte.MaquinaEscribir(), pos, new Vector2(1.4f, 0.4f));
             if (Horno.Horneando) return;
-            Interactuable it = Interactuable.Crear(t, pos + new Vector2(0f, 0.9f), "Usar la máquina de escribir (guardar)", delegate
+            Interactuable it = Interactuable.Crear(t, pos + new Vector2(0f, expendedora ? -0.55f : 0.9f),
+                expendedora ? "Usar la máquina expendedora (guardar)" : "Usar la máquina de escribir (guardar)", delegate
             {
                 Juego j = Juego.I;
                 if (j != null && !escribiendo) j.StartCoroutine(Escribir(j));
@@ -202,16 +231,18 @@ public static class Guardado
             }
             ops[Espacios] = "No guardar";
             Resultado<int> r = new Resultado<int>();
-            yield return j.dialogo.ElegirCo("Máquina de escribir",
-                "Una máquina de escribir vieja con una hoja en blanco. ¿Guardar lo que has vivido hasta ahora?", ops, r);
+            yield return j.dialogo.ElegirCo("Máquina expendedora",
+                "La máquina zumba. En la pantallita parpadea: ¿GUARDAR PROGRESO? Le metes una moneda...", ops, r);
             if (r.valor >= Espacios) yield break;
             int espacio = r.valor + 1;
-            for (int k = 0; k < 6; k++)
+            // moneda, botones y una lata que cae
+            Sonido.Efecto("blip", 0.6f, 1.6f);
+            for (int k = 0; k < 3; k++)
             {
-                Sonido.Efecto("click", 0.7f, UnityEngine.Random.Range(0.8f, 1.3f));
-                yield return new WaitForSeconds(0.09f);
+                Sonido.Efecto("click", 0.7f, UnityEngine.Random.Range(1.1f, 1.4f));
+                yield return new WaitForSeconds(0.12f);
             }
-            Sonido.Efecto("sello", 0.5f, 1.4f);
+            Sonido.Efecto("golpe", 0.35f, 1.6f);
             if (Guardar(espacio))
             {
                 try { PlayerPrefs.SetInt("fpd_ultimo_espacio", espacio); } catch { }

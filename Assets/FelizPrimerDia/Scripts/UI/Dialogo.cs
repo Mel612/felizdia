@@ -24,25 +24,26 @@ public class Dialogo : MonoBehaviour
     int frameMostrado;
 
     public bool Abierto { get { return actual != null || cola.Count > 0; } }
+    public string Quien { get { return actual != null ? actual.quien : null; } }   // quién habla ahora
 
     public static Dialogo Crear(UIJuego ui)
     {
         Dialogo d = ui.gameObject.AddComponent<Dialogo>();
-        // Hoja de papel clara y un poco transparente (deja ver el juego detrás)
-        d.panel = Util.PanelArte(ui.transform, "Dialogo", new Color(0.97f, 0.94f, 0.87f, 0.9f), Util.Hex("#6b4a2f"),
+        // Caja oscura con borde rojo (estilo terror)
+        d.panel = Util.PanelArte(ui.transform, "Dialogo", Util.Tema.Fondo, Util.Tema.Borde,
                              new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-640, 24), new Vector2(640, 254));
         // Retrato de quien habla (a la izquierda)
-        RectTransform marco = Util.PanelArte(d.panel, "Retrato", new Color(0.86f, 0.8f, 0.7f, 0.9f), Util.Hex("#6b4a2f"),
+        RectTransform marco = Util.PanelArte(d.panel, "Retrato", new Color(0.09f, 0.07f, 0.09f, 1f), Util.Hex("#3a2a30"),
                              new Vector2(0, 1), new Vector2(0, 1), new Vector2(22, -202), new Vector2(186, -30));
         d.retrato = Util.Imagen(marco, "Cara", null, Vector2.zero, Vector2.one, new Vector2(10, 10), new Vector2(-10, -10));
         d.retrato.preserveAspect = true;
-        // Pestaña roja con el nombre (sobresale arriba)
-        d.pestana = Util.PanelArte(d.panel, "Nombre", Util.Hex("#a4161a"), Util.Hex("#5c0b0e"),
-                             new Vector2(0, 1), new Vector2(0, 1), new Vector2(24, -14), new Vector2(384, 42));
-        d.txtNombre = Util.TextoUI(d.pestana, "", 28, Color.white, TextAnchor.MiddleLeft, Vector2.zero, Vector2.one, new Vector2(20, 0), new Vector2(-12, 0));
-        d.txtNombre.fontStyle = FontStyle.Bold;
-        d.txtCuerpo = Util.TextoUI(d.panel, "", 29, Util.Hex("#2b2118"), TextAnchor.UpperLeft, Vector2.zero, Vector2.one, new Vector2(206, 40), new Vector2(-34, -40));
-        d.txtPie = Util.TextoUI(d.panel, "", 22, new Color(0.42f, 0.29f, 0.18f, 0.8f), TextAnchor.LowerRight, Vector2.zero, Vector2.one, new Vector2(30, 12), new Vector2(-24, -12));
+        // Pestaña con el nombre en rojo (sobresale arriba)
+        d.pestana = Util.PanelArte(d.panel, "Nombre", new Color(0.06f, 0.03f, 0.04f, 0.97f), Util.Tema.Borde,
+                             new Vector2(0, 1), new Vector2(0, 1), new Vector2(24, -14), new Vector2(384, 46));
+        d.txtNombre = Util.Titulo(Util.TextoUI(d.pestana, "", 38, Util.Tema.Rojo, TextAnchor.MiddleLeft, Vector2.zero, Vector2.one, new Vector2(20, 0), new Vector2(-12, 0)));
+        d.txtCuerpo = Util.TextoUI(d.panel, "", 29, Util.Tema.Hueso, TextAnchor.UpperLeft, Vector2.zero, Vector2.one, new Vector2(206, 40), new Vector2(-34, -40));
+        d.txtCuerpo.lineSpacing = 1.12f;
+        d.txtPie = Util.TextoUI(d.panel, "", 22, new Color(0.55f, 0.5f, 0.56f, 0.85f), TextAnchor.LowerRight, Vector2.zero, Vector2.one, new Vector2(30, 12), new Vector2(-24, -12));
         d.panel.gameObject.SetActive(false);
         return d;
     }
@@ -156,8 +157,8 @@ public class Dialogo : MonoBehaviour
             cuerpo += "\n";
             for (int i = 0; i < p.opciones.Length; i++)
                 cuerpo += i == opcion
-                    ? "\n<color=#c1121f><b>>  " + p.opciones[i] + "</b></color>"
-                    : "\n<color=#7a6a55>    " + p.opciones[i] + "</color>";
+                    ? "\n<color=" + Util.Tema.RojoHex + ">▸  " + p.opciones[i] + "</color>"
+                    : "\n<color=" + Util.Tema.GrisHex + ">    " + p.opciones[i] + "</color>";
             txtPie.text = "↑ ↓ elegir   ·   E aceptar";
         }
         else txtPie.text = "E / Espacio ►";
@@ -181,6 +182,18 @@ public class Dialogo : MonoBehaviour
     {
         if (string.IsNullOrEmpty(quien)) return null;
         string q = quien.ToLower();
+        // Retrato dibujado (Resources/Retratos/<Nombre>.png)
+        string clave = ArtePng.Clave(quien);
+        if (q.Contains("voz de camila")) clave = "Camila";
+        if (clave == "Pepino" && Protagonista.EsMateo) clave = "PepinoDorado";
+        Sprite dibujado = ArtePng.Retrato(clave);
+        if (dibujado != null) return dibujado;
+        Sprite cuerpo = RetratoCuerpo(q);
+        return cuerpo != null ? Arte.Busto(cuerpo) : null;
+    }
+
+    static Sprite RetratoCuerpo(string q)
+    {
         if (q.StartsWith("valeria")) return Arte.Valeria().Frente;
         if (q.StartsWith("mateo")) return Arte.Mateo().Frente;
         if (q.StartsWith("camila") || q.Contains("voz de camila")) return Arte.Camila().Frente;

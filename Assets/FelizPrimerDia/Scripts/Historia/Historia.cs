@@ -21,6 +21,7 @@ public partial class Historia : MonoBehaviour
         go.transform.SetParent(j.Raiz, false);
         Historia h = go.AddComponent<Historia>();
         h.juego = j;
+        go.AddComponent<RecordatorioPulsera>();
         Horno.Empezar("Historia");
         try { h.Montar(); }
         finally { Horno.Terminar(); }
@@ -64,8 +65,7 @@ public partial class Historia : MonoBehaviour
         // ---------- Casilleros y el Pepino de este piso ----------
         if (piso > 0)
         {
-            float[] xs = { -13f, 3f, 15f };
-            foreach (float x in xs) CrearCasillero(t, Mapa.Origen(piso) + new Vector2(x, -2.1f));
+            CrearCasilleros(t, piso);
 
             List<Vector2> ruta = new List<Vector2>
             {
@@ -158,7 +158,9 @@ public partial class Historia : MonoBehaviour
         if (EnEstePiso(m, "cafeteria", out s))
         {
             Misiones.Mision toga = Misiones.DeSello(Ids.SelloDerecho), prensa = Misiones.DeSello(Ids.SelloPeriodismo);
-            ObjetoMision(t, s.P(-3.2f, -1.6f), "Recoger el libro olvidado en la mesa", toga, "Es un CÓDIGO PENAL con el sello de la Biblioteca. Se lo llevo a Doña Rosa.");
+            Interactuable libro = ObjetoMision(t, s.P(-3.2f, -1.6f), "Recoger el libro olvidado en la mesa", toga, "Es un CÓDIGO PENAL con el sello de la Biblioteca. Se lo llevo a Doña Rosa.");
+            // El libro se ve encima de la mesa (s.P(-3.5, -1.4)) mientras no lo recojas
+            DibujoMientras(t, "Libro olvidado", "Objetos/CodigoPenal", 0.42f, s.P(-3.4f, -0.62f), OrdenPorY.Orden(s.P(0f, -1.4f).y) + 60, libro);
             ObjetoMision(t, s.P(-4.6f, 2.2f), "Comprar un café", prensa, "Un café cargado para Joaquín. Cuidado, quema.");
         }
         if (EnEstePiso(m, "diseno", out s))
@@ -247,7 +249,18 @@ public partial class Historia : MonoBehaviour
             yield return D.DecirCo("Valeria", "Me despierto en el piso del cuarto, sudando. Fue solo una pesadilla...", "...¿verdad?");
     }
 
-    void ObjetoMision(Transform t, Vector2 pos, string accion, Misiones.Mision mis, string texto)
+    // Un dibujo que solo se ve mientras su interactuable está disponible (ej. el libro sobre la mesa)
+    static void DibujoMientras(Transform t, string nombre, string ruta, float ancho, Vector2 pos, int orden, Interactuable it)
+    {
+        Sprite sp = ArtePng.PorAncho(ruta, ancho, Arte.PivotPies);
+        if (sp == null || it == null) return;
+        Horno.Suspender();
+        SpriteRenderer sr = Util.Plano(nombre, t, sp, pos, orden);
+        sr.gameObject.AddComponent<VisibleSi>().cuando = delegate { return it != null && it.Disponible; };
+        Horno.Reanudar();
+    }
+
+    Interactuable ObjetoMision(Transform t, Vector2 pos, string accion, Misiones.Mision mis, string texto)
     {
         Misiones.Mision mm = mis;
         Interactuable it = Interactuable.Crear(t, pos, accion, delegate
@@ -261,6 +274,7 @@ public partial class Historia : MonoBehaviour
         {
             return Memoria.Tiene(Misiones.Activa(mm)) && !Memoria.Tiene(Misiones.Objeto(mm)) && !Memoria.Tiene(Misiones.Prenda(mm));
         };
+        return it;
     }
 
     IEnumerator EscucharAudio(int i)
@@ -322,7 +336,8 @@ public partial class Historia : MonoBehaviour
     void MontarPlantaBaja(Mapa m, Transform t)
     {
         Sala ingreso = m.Salas["ingreso"];
-        Personaje.Crear(t, "Diego", ingreso.Centro + new Vector2(2.6f, 0.8f), Persona("#e76f51", "#c68a5a", "#2b1d14", "#264653", false, Accesorio.Mochila, "#2a9d8f"),
+        MontarRecepcion(m, t);
+        Personaje.Crear(t, "Diego", ingreso.Centro + new Vector2(-2.2f, -0.8f), Persona("#e76f51", "#c68a5a", "#2b1d14", "#264653", false, Accesorio.Mochila, "#2a9d8f"),
             delegate { Lanzar(HablarDiego()); });
         Interactuable.Crear(t, ingreso.Centro + new Vector2(-3.4f, 2.6f), "Leer el directorio", delegate
         {
@@ -419,9 +434,20 @@ public partial class Historia : MonoBehaviour
 
     public static string UltimoCasillero;     // para que el tutorial no le enseñe un casillero al Pepino
 
-    void CrearCasillero(Transform t, Vector2 pos)
+    // Casilleros ordenados contra la pared de arriba del pasillo (los lugares los calcula el Mapa)
+    void CrearCasilleros(Transform t, int piso)
     {
-        Util.Objeto("Casillero", t, Arte.Casillero(), pos + new Vector2(0f, -0.85f));
+        List<Vector2> l;
+        if (Mapa.LugaresCasilleros.TryGetValue(piso, out l) && l.Count > 0)
+            foreach (Vector2 b in l) CrearCasillero(t, b + new Vector2(0f, 0.6f), 0.6f);   // pegado a la pared, Valeria queda justo delante
+        else
+            foreach (float x in new[] { -13f, 3f, 15f }) CrearCasillero(t, Mapa.Origen(piso) + new Vector2(x, -2.1f));
+    }
+
+    // pos: dónde se le habla y dónde queda Valeria escondida; el casillero se dibuja con su base 0,85 m más abajo
+    void CrearCasillero(Transform t, Vector2 pos, float bajo = 0.85f)
+    {
+        Util.Objeto("Casillero", t, Arte.Casillero(), pos + new Vector2(0f, -bajo));
         Interactuable i = Interactuable.Crear(t, pos, "Esconderte en el casillero", null, 1.2f);
         i.textoDinamico = delegate { return J.Escondido ? "Salir del casillero" : "Esconderte en el casillero"; };
         string clave = "casillero_" + juego.piso + "_" + Mathf.RoundToInt(pos.x);
@@ -658,6 +684,17 @@ public partial class Historia : MonoBehaviour
                 "¡Hola, cachimba! Soy Camila, la delegada. ¿Ya tienes tu pasaporte?",
                 "Necesitas los 4 sellos para entrar a la Bienvenida. Empieza a las 18:00 en el auditorio.",
                 extra);
+            if (!Protagonista.EsMateo)
+            {
+                // Lo que Valeria le dice al conocerla: sirve para comprobar quién está en las llamadas
+                yield return D.DecirCo("Valeria", "Linda bufanda roja. ¿No te da calor con este sol?");
+                yield return D.DecirCo("Camila", "(Se la acomoda hasta el mentón.) Me la regaló alguien que ya no está. No me la saco nunca.");
+                if (!Memoria.Sabe("camila_saludo"))
+                {
+                    Memoria.Aprender("camila_saludo");
+                    if (Memoria.Sabe("reverso_horario")) UI.Toast("Ya sabes qué le dijiste a Camila. Si te llama, pregúntale.", 4f);
+                }
+            }
             yield break;
         }
 
@@ -714,5 +751,18 @@ public partial class Historia : MonoBehaviour
         }
         yield return D.DecirCo("Valeria", "Se escucha la música desde adentro. Las luces parpadean por debajo de la puerta.");
         Partida.IrABienvenida();
+    }
+}
+
+// Muestra u oculta el dibujo según una condición (se revisa cada pocos cuadros)
+public class VisibleSi : MonoBehaviour
+{
+    public System.Func<bool> cuando;
+    SpriteRenderer sr;
+    void Update()
+    {
+        if (sr == null) sr = GetComponent<SpriteRenderer>();
+        if (sr == null || cuando == null || Time.frameCount % 6 != 0) return;
+        sr.enabled = cuando();
     }
 }

@@ -18,6 +18,13 @@ public class Personaje : MonoBehaviour
         go.transform.position = pos;
         go.layer = Util.CapaSinVision;
 
+        // ¿Tiene dibujo propio? (Resources/Personajes/<Nombre>_caminar.png, ej. "Joaquín (Radio)" -> Joaquin)
+        if (sprites == null || !sprites.hoja)
+        {
+            SpritesPersonaje dib = HojasPersonajes.Cargar(ArtePng.Clave(nombre));
+            if (dib != null) sprites = dib;
+        }
+
         Personaje p = go.AddComponent<Personaje>();
         p.nombre = nombre;
         p.sr = go.AddComponent<SpriteRenderer>();
@@ -28,12 +35,14 @@ public class Personaje : MonoBehaviour
         c.radius = 0.35f;
         c.offset = new Vector2(0f, -0.35f);
 
-        p.etiqueta = Util.Texto(nombre, go.transform, pos + new Vector2(0f, 1.05f), 0.8f, Util.Hex("#ffe8a3"), 9);
+        p.etiqueta = Util.Texto(nombre, go.transform, pos + new Vector2(0f, sprites != null && sprites.hoja ? 1.45f : 1.05f), 0.8f, Util.Hex("#ffe8a3"), 9);
 
         p.interaccion = go.AddComponent<Interactuable>();
         p.interaccion.accion = "Hablar con " + nombre;
         p.interaccion.alInteractuar = alHablar;
         p.interaccion.radio = 1.5f;
+        string n = nombre.ToLower();
+        if (n.Contains("maniqu") || n.Contains("juez") || n.Contains("pepino")) p.pasea = false;
         Horno.Reanudar();
         return p;
     }
@@ -43,7 +52,78 @@ public class Personaje : MonoBehaviour
         gameObject.SetActive(visible);
     }
 
-    public void MoverA(Vector2 pos) { transform.position = pos; }
+    public void MoverA(Vector2 pos) { transform.position = pos; origen = pos; destino = pos; espera = 2f; }
+
+    // ---------- Paseo: los NPC dibujados caminan un poco alrededor de su lugar ----------
+    public bool pasea = true;              // ponlo en false para que se quede quieto (juez, maniquí...)
+    Vector2 origen, destino;
+    bool conOrigen, conArea;
+    Rect area;
+    float espera = 1.5f;
+    const float Velocidad = 1.05f;
+
+    void Update()
+    {
+        // Solo pasean los que tienen pasos dibujados; los de un solo dibujo se quedan quietos
+        if (animador == null || animador.sprites == null || !animador.sprites.hoja || !animador.sprites.animada || !pasea) return;
+        if (!conOrigen) { origen = destino = transform.position; conOrigen = true; espera = UnityEngine.Random.Range(0.5f, 3f); }
+        Juego j = Juego.I;
+        if (j == null || j.Bloqueado || Cine.Activa || Time.timeScale == 0f) return;
+        // Si Valeria está cerca se queda quieto y la mira (para poder hablar)
+        if (j.jugador != null)
+        {
+            Vector2 d = (Vector2)j.jugador.transform.position - (Vector2)transform.position;
+            if (d.magnitude < 2.4f)
+            {
+                destino = transform.position;
+                if (Mathf.Abs(d.x) > Mathf.Abs(d.y)) animador.Mirar(2, d.x < 0f); else animador.Mirar(d.y > 0f ? 1 : 0, false);
+                return;
+            }
+        }
+        Vector2 p = transform.position;
+        if ((destino - p).sqrMagnitude > 0.0004f)
+        {
+            transform.position = Vector2.MoveTowards(p, destino, Velocidad * Time.deltaTime);
+            return;
+        }
+        espera -= Time.deltaTime;
+        if (espera > 0f) return;
+        espera = UnityEngine.Random.Range(2.5f, 6f);
+        // nuevo punto cerca de su lugar, sin meterse en muebles ni paredes
+        // Su área: la sala donde está (sin pegarse a las paredes), hasta ~3,5 m de su lugar
+        if (!conArea)
+        {
+            conArea = true;
+            area = new Rect(origen.x - 1.5f, origen.y - 0.7f, 3f, 1.4f);
+            if (j.mapa != null)
+                foreach (Sala s in j.mapa.Salas.Values)
+                    if (s.area.Contains(origen)) { area = Rect.MinMaxRect(s.area.xMin + 1.2f, s.area.yMin + 1.2f, s.area.xMax - 1.2f, s.area.yMax - 1.6f); break; }
+        }
+        for (int i = 0; i < 8; i++)
+        {
+            Vector2 q = origen + new Vector2(UnityEngine.Random.Range(-3.5f, 3.5f), UnityEngine.Random.Range(-1.6f, 1.6f));
+            q = new Vector2(Mathf.Clamp(q.x, area.xMin, area.xMax), Mathf.Clamp(q.y, area.yMin, area.yMax));
+            if (Libre(q) && CaminoLibre(transform.position, q)) { destino = q; break; }
+        }
+    }
+
+    // Que no atraviese muebles en el camino (revisa unos puntos de la línea)
+    bool CaminoLibre(Vector2 a, Vector2 b)
+    {
+        for (int k = 1; k <= 4; k++) if (!Libre(Vector2.Lerp(a, b, k / 4f))) return false;
+        return true;
+    }
+
+    bool Libre(Vector2 q)
+    {
+        foreach (Collider2D c in Physics2D.OverlapCircleAll(q + new Vector2(0f, -0.35f), 0.32f))
+        {
+            if (c == null || c.isTrigger || c.transform == transform || c.transform.IsChildOf(transform)) continue;
+            return false;
+        }
+        // tampoco por donde pasa el camino del medio (no estorbar la línea recta hacia la puerta)
+        return true;
+    }
 
     public void CambiarNombre(string nuevo)
     {

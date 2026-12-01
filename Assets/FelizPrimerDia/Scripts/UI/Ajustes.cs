@@ -14,6 +14,14 @@ public static class Ajustes
     public static float Brillo = 1f;          // 0.5 (oscuro) .. 1.5 (claro)
     public static int Camara = 0;             // 0 cerca · 1 normal · 2 lejos
     public static readonly string[] NombresCamara = { "CERCA", "NORMAL", "LEJOS" };
+    public static int Graficos = 0;           // 0 alto (luces y filtro de terror) · 1 bajo (para celulares lentos)
+    public static readonly string[] NombresGraficos = { "ALTO", "BAJO" };
+    public static bool Efectos3D { get { return Graficos == 0; } }   // luces 2D + filtro de cámara
+    public static int Tactiles = 0;           // 0 auto (solo en celular) · 1 siempre · 2 nunca
+    public static readonly string[] NombresTactiles = { "AUTO", "SÍ", "NO" };
+    public static int TamBotones = 1;         // 0 chicos · 1 normales · 2 grandes
+    public static readonly string[] NombresTam = { "CHICOS", "NORMALES", "GRANDES" };
+    public static float FactorBotones { get { return new[] { 0.85f, 1f, 1.2f }[Mathf.Clamp(TamBotones, 0, 2)]; } }
     public static float ZoomJuego { get { return new[] { 4.3f, 5.2f, 6.2f }[Mathf.Clamp(Camara, 0, 2)]; } }
     static bool cargado;
 
@@ -27,6 +35,9 @@ public static class Ajustes
             Efectos = PlayerPrefs.GetFloat("fpd_vol_efectos", Efectos);
             Brillo = PlayerPrefs.GetFloat("fpd_brillo", Brillo);
             Camara = PlayerPrefs.GetInt("fpd_camara", Camara);
+            Graficos = PlayerPrefs.GetInt("fpd_graficos", Graficos);
+            Tactiles = PlayerPrefs.GetInt("fpd_tactiles", Tactiles);
+            TamBotones = PlayerPrefs.GetInt("fpd_tam_botones", TamBotones);
         }
         catch { }
         Aplicar();
@@ -40,6 +51,9 @@ public static class Ajustes
             PlayerPrefs.SetFloat("fpd_vol_efectos", Efectos);
             PlayerPrefs.SetFloat("fpd_brillo", Brillo);
             PlayerPrefs.SetInt("fpd_camara", Camara);
+            PlayerPrefs.SetInt("fpd_graficos", Graficos);
+            PlayerPrefs.SetInt("fpd_tactiles", Tactiles);
+            PlayerPrefs.SetInt("fpd_tam_botones", TamBotones);
             PlayerPrefs.Save();
         }
         catch { }
@@ -54,6 +68,7 @@ public static class Ajustes
         if (j != null && j.camara != null && !Cine.Activa && j.camaraSeguir == null &&
             j.tipoEscena == TipoEscena.Piso)
             j.camara.orthographicSize = j.zoomCamara;
+        Atmosfera.AplicarCalidad();
     }
 
     public static string Barra(float v, float min, float max)
@@ -66,6 +81,7 @@ public static class Ajustes
 // Panel para cambiar las opciones (flechas arriba/abajo eligen, izquierda/derecha cambian, E o Esc cierra)
 public class PanelOpciones : MonoBehaviour
 {
+    const int N = 7;          // cantidad de opciones (después viene "Volver")
     Text txt;
     int sel;
     bool listo;
@@ -89,23 +105,28 @@ public class PanelOpciones : MonoBehaviour
         RectTransform rt = go.GetComponent<RectTransform>();
         rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
         PanelOpciones p = go.AddComponent<PanelOpciones>();
-        RectTransform panel = Util.PanelArteCentro(go.transform, "Panel", new Color(0.04f, 0.03f, 0.07f, 0.95f), Util.Hex("#ffd166"), new Vector2(0, 0), new Vector2(900, 680));
-        p.txt = Util.TextoRelleno(panel, "", 32, Color.white, TextAnchor.UpperLeft, 40);
+        RectTransform panel = Util.PanelArteCentro(go.transform, "Panel", new Color(0.04f, 0.03f, 0.07f, 0.95f), Util.Hex("#ffd166"), new Vector2(0, 0), new Vector2(940, 1010));
+        p.txt = Util.TextoRelleno(panel, "", 27, Color.white, TextAnchor.UpperLeft, 34);
         p.Dibujar();
         return p;
     }
 
     void Dibujar()
     {
-        string[] nombres = { "Música", "Efectos", "Brillo", "Cámara" };
-        string cam = "";
+        string[] nombres = { "Música", "Efectos", "Brillo", "Cámara", "Gráficos", "Botones táctiles", "Tamaño de los botones" };
+        string cam = "", gra = "", tac = "", tam = "";
+        for (int i = 0; i < 3; i++) tac += (i == Ajustes.Tactiles ? "<color=#ffd166>[" + Ajustes.NombresTactiles[i] + "]</color>" : "<color=#777777> " + Ajustes.NombresTactiles[i] + " </color>") + "  ";
+        tac += "<size=18><color=#777777>" + (Ajustes.Tactiles == 0 ? "solo en el celular" : Ajustes.Tactiles == 1 ? "también en la PC (con el mouse)" : "ocultos") + "</color></size>";
+        for (int i = 0; i < 3; i++) tam += (i == Ajustes.TamBotones ? "<color=#ffd166>[" + Ajustes.NombresTam[i] + "]</color>" : "<color=#777777> " + Ajustes.NombresTam[i] + " </color>") + "  ";
         for (int i = 0; i < 3; i++) cam += (i == Ajustes.Camara ? "<color=#ffd166>[" + Ajustes.NombresCamara[i] + "]</color>" : "<color=#777777> " + Ajustes.NombresCamara[i] + " </color>") + "  ";
-        string[] barras = { Ajustes.Barra(Ajustes.Musica, 0f, 1f), Ajustes.Barra(Ajustes.Efectos, 0f, 1f), Ajustes.Barra(Ajustes.Brillo, 0.5f, 1.5f), cam };
+        for (int i = 0; i < 2; i++) gra += (i == Ajustes.Graficos ? "<color=#ffd166>[" + Ajustes.NombresGraficos[i] + "]</color>" : "<color=#777777> " + Ajustes.NombresGraficos[i] + " </color>") + "  ";
+        gra += "<size=20><color=#777777>" + (Ajustes.Graficos == 0 ? "luces y filtro de terror" : "sin luces (celulares lentos)") + "</color></size>";
+        string[] barras = { Ajustes.Barra(Ajustes.Musica, 0f, 1f), Ajustes.Barra(Ajustes.Efectos, 0f, 1f), Ajustes.Barra(Ajustes.Brillo, 0.5f, 1.5f), cam, gra, tac, tam };
         System.Text.StringBuilder sb = new System.Text.StringBuilder("<b>OPCIONES</b>\n\n");
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < N; i++)
             sb.Append(i == sel ? "<color=#ff4d4d>> " : "   ").Append(nombres[i]).Append(i == sel ? "</color>" : "")
               .Append("\n      ").Append(barras[i]).Append("\n\n");
-        sb.Append(sel == 4 ? "<color=#ff4d4d>> Volver</color>" : "   Volver");
+        sb.Append(sel == N ? "<color=#ff4d4d>> Volver</color>" : "   Volver");
         sb.Append("\n\n<size=22><color=#888888>Arriba/abajo: elegir · Izquierda/derecha: cambiar · E: aceptar</color></size>");
         txt.text = sb.ToString();
     }
@@ -113,20 +134,23 @@ public class PanelOpciones : MonoBehaviour
     void Update()
     {
         transform.SetAsLastSibling();
-        if (Entrada.Bajada(Tecla.Arriba)) { sel = (sel + 4) % 5; Sonido.Efecto("click", 0.5f, 1f); Dibujar(); }
-        if (Entrada.Bajada(Tecla.Abajo)) { sel = (sel + 1) % 5; Sonido.Efecto("click", 0.5f, 1f); Dibujar(); }
+        if (Entrada.Bajada(Tecla.Arriba)) { sel = (sel + N) % (N + 1); Sonido.Efecto("click", 0.5f, 1f); Dibujar(); }
+        if (Entrada.Bajada(Tecla.Abajo)) { sel = (sel + 1) % (N + 1); Sonido.Efecto("click", 0.5f, 1f); Dibujar(); }
         int dir = Entrada.Bajada(Tecla.Derecha) ? 1 : Entrada.Bajada(Tecla.Izquierda) ? -1 : 0;
-        if (dir != 0 && sel < 4)
+        if (dir != 0 && sel < N)
         {
+            if (sel == 5) Ajustes.Tactiles = (Ajustes.Tactiles + dir + 3) % 3;
+            if (sel == 6) Ajustes.TamBotones = Mathf.Clamp(Ajustes.TamBotones + dir, 0, 2);
             if (sel == 0) Ajustes.Musica = Mathf.Clamp01(Mathf.Round((Ajustes.Musica + dir * 0.1f) * 10f) / 10f);
             if (sel == 1) Ajustes.Efectos = Mathf.Clamp01(Mathf.Round((Ajustes.Efectos + dir * 0.1f) * 10f) / 10f);
             if (sel == 2) Ajustes.Brillo = Mathf.Clamp(Mathf.Round((Ajustes.Brillo + dir * 0.1f) * 10f) / 10f, 0.5f, 1.5f);
             if (sel == 3) Ajustes.Camara = Mathf.Clamp(Ajustes.Camara + dir, 0, 2);
+            if (sel == 4) Ajustes.Graficos = Mathf.Clamp(Ajustes.Graficos + dir, 0, 1);
             Ajustes.Aplicar();
             Sonido.Efecto("blip", 0.6f, 1f);
             Dibujar();
         }
-        if (Entrada.Bajada(Tecla.Saltar) || (sel == 4 && Entrada.Avanzar())) listo = true;
+        if (Entrada.Bajada(Tecla.Saltar) || (sel == N && Entrada.Avanzar())) listo = true;
     }
 }
 

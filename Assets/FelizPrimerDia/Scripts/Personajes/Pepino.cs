@@ -62,7 +62,11 @@ public class Pepino : MonoBehaviour
     public void HacerQuinto()
     {
         EsQuinto = true;
-        if (sr != null) sr.color = new Color(1f, 0.82f, 0.45f);
+        // El quinto disfraz (dorado): con hoja dibujada se usa esa; si no, se tiñe
+        SpritesPersonaje dorado = HojasPersonajes.Cargar("PepinoDorado");
+        AnimadorPersonaje an = GetComponent<AnimadorPersonaje>();
+        if (dorado != null && an != null) an.CambiarSprites(dorado);
+        else if (sr != null) sr.color = new Color(1f, 0.82f, 0.45f);
         velocidadCaza *= 1.05f;
     }
 
@@ -239,6 +243,7 @@ public class Pepino : MonoBehaviour
         // Si te escondes en sus narices, te encuentra.
         if (jugador.Escondido && estado == Estado.Caza && Time.time - tVisto < 0.6f && Vector2.Distance(yo, pj) < 2.2f)
         {
+            Juego.EscenaMuerte = "Casillero";
             Juego.I.Morir("Te vio meterte al casillero. Abrió la puerta despacio... y sonrió.", null, TipoMuerte.Cuchillo);
             return;
         }
@@ -326,6 +331,62 @@ public class Pepino : MonoBehaviour
         alerta.gameObject.SetActive(estado == Estado.Caza || investigando);
     }
 
+    // ---------- Captura dibujada (Resources/Muertes/Captura_01..04.png, los dos personajes juntos) ----------
+    static Sprite[] cuadrosCaptura;
+    static Sprite[] CuadrosCaptura()
+    {
+        if (cuadrosCaptura != null) return cuadrosCaptura;
+        Sprite[] l = new Sprite[4];
+        for (int i = 0; i < 4; i++)
+        {
+            Texture2D t = ArtePng.Textura("Muertes/Captura_0" + (i + 1));
+            if (t == null) return null;
+            t.wrapMode = TextureWrapMode.Clamp;
+            // 358 px de alto con el gorro ~ 1,9 m; los pies a 42 px del borde de abajo
+            l[i] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 42f / t.height), 190f, 0, SpriteMeshType.FullRect);
+            l[i].name = "captura_" + (i + 1);
+        }
+        cuadrosCaptura = l;
+        return l;
+    }
+
+    IEnumerator AnimCaptura(System.Func<bool> sigue)
+    {
+        Sprite[] f = CuadrosCaptura();
+        if (f == null || jugador == null) yield break;
+        Horno.Suspender();
+        GameObject go = new GameObject("Captura (dibujo)");
+        Horno.Reanudar();
+        go.transform.SetParent(transform.parent, false);
+        Vector2 v = jugador.Posicion, p = transform.position;
+        Vector2 pies = new Vector2((v.x + p.x) / 2f, Mathf.Min(v.y, p.y) - 0.75f);
+        go.transform.position = pies;
+        SpriteRenderer c = go.AddComponent<SpriteRenderer>();
+        Util.AplicarMaterial(c);
+        c.flipX = p.x < v.x;                     // en el dibujo Valeria está a la izquierda
+        c.sortingOrder = OrdenPorY.Orden(pies.y) + 2;
+        // Ocultar a los dos mientras se ve el dibujo
+        SpriteRenderer[] delJugador = jugador.GetComponentsInChildren<SpriteRenderer>();
+        bool[] antes = new bool[delJugador.Length];
+        for (int i = 0; i < delJugador.Length; i++) { antes[i] = delJugador[i].enabled; delJugador[i].enabled = false; }
+        bool srAntes = sr.enabled; sr.enabled = false;
+        int k = 0; float t = 0f;
+        c.sprite = f[0];
+        while (sigue())
+        {
+            t += Time.deltaTime;
+            if (t >= (k < 3 ? 0.12f : 0.2f))
+            {
+                t = 0f; k++;
+                c.sprite = k < 4 ? f[k] : f[2 + k % 2];          // después del agarre: forcejean (cuadros 3 y 4)
+            }
+            yield return null;
+        }
+        Destroy(go);
+        for (int i = 0; i < delJugador.Length; i++) if (delJugador[i] != null) delJugador[i].enabled = antes[i];
+        if (sr != null) sr.enabled = srAntes;
+    }
+
     // Te alcanzó: empieza la persecución de lado. Si llegas a las escaleras, te salvas.
     IEnumerator Atrapada()
     {
@@ -334,8 +395,13 @@ public class Pepino : MonoBehaviour
         Juego.I.ui.Golpe(0.5f);
 
         // Forcejeo: si presionas E rápido, te sueltas y sigues explorando
+        // Mientras tanto se ve el dibujo de la captura (el Pepino agarrando a Valeria)
+        bool forcejeando = true;
+        StartCoroutine(AnimCaptura(() => forcejeando));
         Resultado<bool> libre = new Resultado<bool>();
         yield return Forcejeo.Jugar(Juego.I, transform, libre);
+        forcejeando = false;
+        yield return null;
         if (libre.valor)
         {
             enPersecucion = false;
@@ -360,6 +426,7 @@ public class Pepino : MonoBehaviour
         enPersecucion = false;
         if (!r.valor)
         {
+            Juego.EscenaMuerte = "Caida";
             Juego.I.Morir("El Pepino te alcanzó al final del pasillo. Lo último que viste fue su sonrisa pintada.", null, TipoMuerte.Cuchillo);
             yield break;
         }

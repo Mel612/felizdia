@@ -33,7 +33,7 @@ public class FacSistemas : Facultad
         Util.Texto("UPS", transform, sala.P(8.2f, 4.0f), 0.6f, Util.Hex("#2b2433"), 0);
         Obj(Arte.Escritorio(true, "#7bd389"), sala.P(-9.5f, 2.6f), new Vector2(1.8f, 0.6f));
         Util.Texto("Terminal", transform, sala.P(-9.5f, 4.0f), 0.6f, Util.Hex("#2b2433"), 0);
-        Util.Plano("Pizarra", transform, Arte.Pizarra(), sala.P(-2f, 3.9f), -1480);
+        Util.Plano("Pizarra", transform, Dib("Salas/PizarraSistemas", 2.4f) != null ? ArtePng.PorAncho("Arte/Salas/PizarraSistemas", 2.4f, Arte.PivotCentro) : Arte.Pizarra(), sala.P(-2f, 3.9f), -1480);
 
         guia = Personaje.Crear(transform, "Bruno (Sistemas)", sala.P(-9f, -1.5f),
             Arte.Personaje(Arte.Ap("#2a9d8f", "#b5835a", "#111111", "#1d3557", false, Accesorio.Lentes, null)),

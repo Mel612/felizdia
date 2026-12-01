@@ -132,7 +132,10 @@ public class EscenaBienvenida : MonoBehaviour
             if (Vector2.Distance(pos, Entrada) < 3f) continue;
             Apariencia a = Arte.Ap(ropas[r.Next(ropas.Length)], pieles[r.Next(pieles.Length)], pelos[r.Next(pelos.Length)], "#22223b",
                                    r.Next(2) == 0, r.Next(4) == 0 ? Accesorio.Gorra : Accesorio.Ninguno, ropas[r.Next(ropas.Length)]);
-            Figura("Invitado", pos, Arte.Personaje(a).abajo[0], true);
+            // Invitados dibujados (Resources/Personajes) si existen; si no, los de código
+            string[] dibujados = { "Bailarin01", "Bailarin02", "Bailarin03", "Bailarin04", "Extra01", "Extra02", "Extra03", "Extra04", "ExtraDiseno", "ExtraAdministracion" };
+            SpritesPersonaje dib = HojasPersonajes.Cargar(dibujados[i % dibujados.Length]);
+            Figura("Invitado", pos, dib != null ? dib.abajo[0] : Arte.Personaje(a).abajo[0], true);
         }
 
         Vector2[] todas = { new Vector2(-6f, 1.5f), new Vector2(5f, -3.5f), new Vector2(-2.5f, -4.5f), new Vector2(7f, 1.8f),
@@ -201,6 +204,48 @@ public class EscenaBienvenida : MonoBehaviour
             "Uno de ellos es el verdadero. Tengo que encontrarlo antes de que él me encuentre a mí.");
         juego.Desbloquear(this);
         UI.Toast("Acércate a cada Pepino y examínalo (E). Cuando estés segura, desenmascáralo.", 6f);
+
+        // Si Camila te llamó desde la cabina, la puerta de la cabina de luces está entreabierta
+        if (Memoria.Sabe("camila_llamo_cabina"))
+        {
+            Vector2 cabina = new Vector2(-Ancho / 2f + 2.5f, -Alto / 2f + 2.6f);
+            Horno.Suspender();
+            Util.Rect("Cabina de luces", transform, cabina + new Vector2(0f, 0.9f), new Vector2(2.6f, 1.6f), Util.Hex("#1b1822"), OrdenPorY.Orden(cabina.y));
+            Util.Rect("Ventana de la cabina", transform, cabina + new Vector2(0f, 1.2f), new Vector2(2f, 0.6f), Util.Hex("#4cc9f0"), OrdenPorY.Orden(cabina.y) + 1);
+            Util.Texto("CABINA", transform, cabina + new Vector2(0f, 1.9f), 0.6f, Util.Hex("#ffd166"), 9);
+            Horno.Reanudar();
+            Interactuable ic = Interactuable.Crear(transform, cabina, "Entrar a la cabina de luces", delegate { Lanzar(CabinaValeria()); }, 1.6f);
+            ic.disponible = delegate { return !Memoria.Tiene("cabina_valeria_hoy"); };
+            UI.Toast("La puerta de la CABINA DE LUCES (fondo izquierdo) está entreabierta...", 5f);
+        }
+    }
+
+    // La cabina de Valeria: la grabadora con las tres llamadas de Camila
+    IEnumerator CabinaValeria()
+    {
+        juego.Bloquear(this);
+        Memoria.Obtener("cabina_valeria_hoy");
+        yield return D.DecirCo("Valeria", "No hay nadie. Solo la consola de luces... y una grabadora encendida.",
+            Memoria.Sabe("seba_esta_vez") ? "Seba dijo que me quedara con ella en la cabina. Pero Camila no está." : "Tiene tres archivos. Se llaman igual: \"Llamada - Vale\".");
+        Sonido.Efecto("click", 0.5f, 1.2f);
+        yield return D.DecirCo("Grabación 1 · 15:02", "(Camila:) \"Vale, contesta. Estoy en la cabina.\"");
+        Sonido.Efecto("click", 0.5f, 1.2f);
+        yield return D.DecirCo("Grabación 2 · 15:04", "(Camila:) \"Vale, por favor. Hay alguien en la escalera...\"");
+        Sonido.Efecto("click", 0.5f, 1.2f);
+        Sonido.BajarMusica(0.1f);
+        yield return D.DecirCo("Grabación 3 · 15:07", "(Toc, toc, toc.)");
+        yield return D.DecirCo("Grabación 3 · 15:07", "(Una voz de chica, al otro lado de la puerta:) \"Camila... abre. Soy yo.\"");
+        yield return D.DecirCo("Grabación 3 · 15:07", "(Silencio. La grabación termina.)");
+        UI.Golpe(0.25f);
+        string ll = Memoria.Valor("llamada_camila_");
+        yield return D.DecirCo("Valeria", "Esa... es MI voz.",
+            ll == "ignoro" ? "Pero yo dejé sonar el teléfono. Nunca contesté. Nunca vine aquí."
+                           : "Yo sí contesté... pero no le dije eso. Y nunca subí a la cabina.",
+            "¿Quién usó mi voz? ¿Y por qué Camila recuerda algo que yo no?");
+        Memoria.Aprender("voz_valeria");
+        Sonido.BajarMusica(1f);
+        UI.Toast("Nueva pista en el cuaderno (Tab): Mi voz en la grabación", 3.5f);
+        juego.Desbloquear(this);
     }
 
     // =================================================================
@@ -343,6 +388,27 @@ public class EscenaBienvenida : MonoBehaviour
         yield return StartCoroutine(Confrontar());
     }
 
+    IEnumerator Revelacion()
+    {
+        if (Memoria.Sabe("seba_esta_vez"))
+        {
+            yield return D.DecirCo("Valeria", "Seba me escribió esta mañana: \"Esta vez, quédate con ella\".", "¿Por qué mi hermano sabe lo que pasa en este día?");
+            yield return D.DecirCo("Camila", "Porque él también se despierta a las 6:45. Todos los días.",
+                "Es su castigo: recordarlo todo y ver cómo a su hermanita le pasa lo que él me hizo a mí.",
+                "Cada mañana intenta avisarte. Y cada noche tú vienes igual.");
+        }
+        if (Memoria.Sabe("voz_valeria"))
+        {
+            yield return D.DecirCo("Valeria", "La grabación de la cabina...");
+            yield return D.DecirCo("Valeria", "\"Camila, abre. Soy yo.\"");
+            yield return D.DecirCo("Valeria", "Era mi voz.");
+            yield return D.DecirCo("Camila", "Era tu voz. De un día que tú no recuerdas.",
+                "¿Crees que este es tu día " + Memoria.Dia + "? Llevas muchos más, Vale.",
+                "Tú recuerdas lo que yo te dejo recordar.");
+            yield return D.DecirCo("Valeria", "(Las notas. Los mensajes. El estrado...)", "(Nunca fue mi ventaja. Siempre fue su juego.)");
+        }
+    }
+
     IEnumerator Confrontar()
     {
         // Persecución final (de lado, entre las butacas y el público)
@@ -361,6 +427,10 @@ public class EscenaBienvenida : MonoBehaviour
         int charlas = Memoria.CuantosRecuerdos(Ids.CharlasCamila);
         List<string> opciones = new List<string>();
         List<int> finales = new List<int>();   // 0 bueno, 1 verdadero, 2 oscuro, 3 malo, 4 huir, 5 ñatita
+
+        // Lo que conecta todo: Seba también recuerda, y Camila decide qué recuerda Valeria
+        if (Memoria.Sabe("seba_esta_vez") || Memoria.Sabe("voz_valeria"))
+            yield return StartCoroutine(Revelacion());
 
         if (pruebas >= 4)
         {
@@ -406,6 +476,7 @@ public class EscenaBienvenida : MonoBehaviour
                     "\"Sé lo que te hizo mi hermano. Voy a denunciarlo contigo. Esta vez te van a creer: tengo pruebas.\"\n\n" +
                     "Camila se quita la máscara. Debajo, las cicatrices. Llora.\nEl cuchillo cae al piso.\n\n" +
                     "Nadie más muere.\nAl día siguiente —un jueves, por fin— Valeria y Camila entran juntas a la fiscalía.\nEse semestre, Valeria se inscribe en Derecho.\n\n" +
+                    (Memoria.Sabe("seba_esta_vez") ? "<size=26><color=#aaaaaa>Esa mañana, por primera vez, Seba no le escribe nada.\nSolo un \"perdón\" que nunca llega a enviar.</color></size>\n" : "") +
                     "<size=26><color=#aaaaaa>...pero cada 8 de noviembre, Camila sigue soñando con el mismo día.\n(Hay un final más. Pregúntale a la ñatita.)</color></size>", true, "final_verdadero");
                 break;
             case 2:

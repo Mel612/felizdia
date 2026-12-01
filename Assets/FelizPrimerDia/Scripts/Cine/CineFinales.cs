@@ -466,8 +466,9 @@ public static class CineFinales
     // Personaje de lado, parado en el piso
     public static SpriteRenderer Pj(SpritesPersonaje s, float x, bool mirarIzquierda)
     {
-        SpriteRenderer sr = Obj(s.lado[0], x, 0f, 500);
-        sr.flipX = mirarIzquierda;
+        bool flip;
+        SpriteRenderer sr = Obj(s.Lado(mirarIzquierda, out flip)[0], x, 0f, 500);
+        sr.flipX = flip;
         return sr;
     }
 

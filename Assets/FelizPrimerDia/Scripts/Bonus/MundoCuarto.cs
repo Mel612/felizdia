@@ -13,6 +13,84 @@ public class MundoCuarto
     public static MundoCuarto Actual;
 
     public SpriteRenderer oficina, persianaIzq, persianaDer, enPuertaIzq, enPuertaDer, luz;
+    public readonly System.Collections.Generic.List<SpriteRenderer> partes = new System.Collections.Generic.List<SpriteRenderer>();
+    public SpriteRenderer[] monitores;
+
+    // ---------- Oficina armada con los dibujos (Resources/Arte/Cuarto) ----------
+    static Sprite Dib(string n, float ancho) { return ArtePng.PorAncho("Arte/Cuarto/" + n, ancho, new Vector2(0.5f, 0.5f)); }
+    static bool HayDibujos { get { return ArtePng.Textura("Arte/Cuarto/Escritorio") != null; } }
+
+    SpriteRenderer Parte(Transform t, string n, float anchoPx, float xPx, float yPx, int orden)
+    {
+        Sprite sp = Dib(n, anchoPx / 16f);
+        if (sp == null) return null;
+        SpriteRenderer r = Util.Plano(n, t, sp, Px(xPx, yPx), orden);
+        partes.Add(r);
+        return r;
+    }
+
+    // Estira un dibujo para que ocupe exactamente ancho x alto (en píxeles de la oficina)
+    static void Estirar(SpriteRenderer r, float anchoPx, float altoPx)
+    {
+        if (r == null || r.sprite == null) return;
+        float w = r.sprite.rect.width / r.sprite.pixelsPerUnit, h = r.sprite.rect.height / r.sprite.pixelsPerUnit;
+        r.transform.localScale = new Vector3(anchoPx / 16f / w, altoPx / 16f / h, 1f);
+    }
+
+    void ArmarDibujada(Transform t)
+    {
+        // Pared de ladrillo y piso (mosaico)
+        Sprite pared = ArtePng.Mosaico("CuartoPared", 2.2f);
+        Sprite piso = ArtePng.Mosaico("CuartoPiso", 1.6f);
+        oficina = pared != null ? Util.Mosaico("Pared", t, pared, Px(120f, 82.5f), new Vector2(15f, 105f / 16f), -110) : null;
+        if (oficina == null) oficina = Util.Plano("Oficina (cuarto de monitoreo)", t, Arte.Oficina(), Px(120f, 67.5f), -110);
+        if (piso != null) partes.Add(Util.Mosaico("Piso", t, piso, Px(120f, 15f), new Vector2(15f, 30f / 16f), -109));
+        partes.Add(Util.Rect("Zócalo", t, Px(120f, 29.5f), new Vector2(15f, 0.14f), Util.Hex("#3a3340"), -108));
+        // Vanos de las puertas
+        Estirar(Parte(t, "Entrada_Oscura", 48f, 30f, 69f, -100), 48f, 90f);
+        Estirar(Parte(t, "Entrada_Oscura", 48f, 210f, 69f, -100), 48f, 90f);
+        // Botoneras, afiches, reloj, cámara
+        Parte(t, "Panel_Interruptores", 9f, 58f, 70f, -99);
+        Parte(t, "Panel_Interruptores", 9f, 182f, 70f, -99);
+        Parte(t, "Poster_Rojo", 24f, 80f, 96f, -99);
+        Parte(t, "Aviso_Azul", 22f, 161f, 97f, -99);
+        Parte(t, "Reloj", 15f, 120f, 118f, -99);
+        Parte(t, "Camara_CCTV", 22f, 226f, 124f, -99);
+        Parte(t, "Lampara", 26f, 120f, 131f, -98);
+        // Escritorio con los tres monitores, el ventilador y el botón de alarma
+        Estirar(Parte(t, "Escritorio", 112f, 120f, 24f, -60), 112f, 48f);
+        monitores = new SpriteRenderer[3];
+        for (int i = 0; i < 3; i++) monitores[i] = Parte(t, "Monitor_Verde", 27f, 90f + i * 30f, 54f, -55);
+        Parte(t, "Ventilador", 14f, 166f, 52f, -54);
+        Parte(t, "Boton_Alarma", 9f, 72f, 46f, -54);
+    }
+
+    // Estado de los monitores: 0 normal (verde), 1 alguien en una puerta (rojo), 2 sin energía (reposo)
+    int estadoMon = -1;
+    public void Monitores(int estado)
+    {
+        if (monitores == null || estado == estadoMon) return;
+        estadoMon = estado;
+        string n = estado == 1 ? "Monitor_Rojo" : estado == 2 ? "Monitor_Reposo" : "Monitor_Verde";
+        Sprite sp = Dib(n, 27f / 16f);
+        if (sp == null) return;
+        foreach (SpriteRenderer m in monitores) if (m != null) m.sprite = sp;
+    }
+
+    // Que un disfraz parado en la puerta llene el vano (sirve para el dibujo viejo y para las hojas nuevas)
+    public static void AjustarEnPuerta(SpriteRenderer r)
+    {
+        if (r == null || r.sprite == null) return;
+        float alto = r.sprite.rect.height / r.sprite.pixelsPerUnit;
+        float k = alto > 0.01f ? 4.9f / alto : 3.3f;
+        r.transform.localScale = new Vector3(k, k, 1f);
+    }
+
+    public void Tenir(Color c)
+    {
+        if (oficina != null) oficina.color = c;
+        foreach (SpriteRenderer r in partes) if (r != null) r.color = c;
+    }
 
     // Medidas del dibujo de la oficina (240 x 135 px a 16 px por unidad)
     static Vector2 Px(float x, float y) { return Centro + new Vector2((x - 120f) / 16f, (y - 67.5f) / 16f); }
@@ -26,17 +104,20 @@ public class MundoCuarto
             GameObject g = new GameObject("Cuarto secreto");
             g.transform.SetParent(raiz, false);
             Transform t = g.transform;
-            m.oficina = Util.Plano("Oficina (cuarto de monitoreo)", t, Arte.Oficina(), Px(120f, 67.5f), -100);
+            if (HayDibujos) m.ArmarDibujada(t);
+            else m.oficina = Util.Plano("Oficina (cuarto de monitoreo)", t, Arte.Oficina(), Px(120f, 67.5f), -100);
 
             // Disfraces parados en las puertas (detrás de las persianas)
             m.enPuertaIzq = Util.Plano("Maniquí en la puerta izquierda", t, Arte.Maniqui().Frente, Px(30f, 69f), -90);
             m.enPuertaDer = Util.Plano("Pepino en la puerta derecha", t, Arte.Pepino().Frente, Px(210f, 69f), -90);
-            m.enPuertaIzq.transform.localScale = m.enPuertaDer.transform.localScale = new Vector3(3.3f, 3.3f, 1f);
+            AjustarEnPuerta(m.enPuertaIzq); AjustarEnPuerta(m.enPuertaDer);
             m.enPuertaIzq.color = m.enPuertaDer.color = new Color(0.55f, 0.55f, 0.6f, 1f);
 
             // Persianas metálicas
-            m.persianaIzq = Util.Plano("Persiana izquierda", t, Arte.Persiana(), Px(30f, 69f), -80);
-            m.persianaDer = Util.Plano("Persiana derecha", t, Arte.Persiana(), Px(210f, 69f), -80);
+            Sprite pers = HayDibujos ? Dib("Persiana_Cerrada", 46f / 16f) : null;
+            m.persianaIzq = Util.Plano("Persiana izquierda", t, pers ?? Arte.Persiana(), Px(30f, 69f), -80);
+            m.persianaDer = Util.Plano("Persiana derecha", t, pers ?? Arte.Persiana(), Px(210f, 69f), -80);
+            if (pers != null) { Estirar(m.persianaIzq, 48f, 90f); Estirar(m.persianaDer, 48f, 90f); }
             // En el editor se ve la puerta izquierda abierta (con el Maniquí) y la derecha cerrada
             if (Horno.Horneando) m.persianaIzq.enabled = false;
 

@@ -53,7 +53,7 @@ public class UIJuego : MonoBehaviour
         ui.canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         ui.canvas.sortingOrder = 100;
         CanvasScaler cs = go.AddComponent<CanvasScaler>();
-        if (ControlesTactiles.Activos) ControlesTactiles.Crear(ui);
+        if (ControlesTactiles.Activos) ControlesTactiles.Crear(ui);      // y en Update se revisa si cambió la opción
         ui.escalador = cs;
         cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         cs.referenceResolution = new Vector2(1920, 1080);
@@ -78,7 +78,7 @@ public class UIJuego : MonoBehaviour
 
         // Reloj (arriba izquierda)
         RectTransform cajaHora = Util.PanelArte(t, "Reloj", hudFondo, hudBorde, new Vector2(0, 1), new Vector2(0, 1), new Vector2(20, -150), new Vector2(380, -20));
-        txtHora = Util.TextoRelleno(cajaHora, "", 44, Color.white, TextAnchor.UpperLeft, 14);
+        txtHora = Util.Titulo(Util.TextoRelleno(cajaHora, "", 58, Util.Tema.Hueso, TextAnchor.UpperLeft, 14));
         txtPiso = Util.TextoUI(cajaHora, "", 24, Util.Hex("#cfcfcf"), TextAnchor.LowerLeft, cero, uno, new Vector2(16, 12), new Vector2(-12, -12));
 
         // Pasaporte (arriba derecha)
@@ -176,6 +176,7 @@ public class UIJuego : MonoBehaviour
 
     void Update()
     {
+        if (Time.frameCount % 20 == 0) ControlesTactiles.Revisar(this);   // Opciones ▸ Botones táctiles / tamaño
         AnimarCine();
         Juego j = Juego.I;
         if (j == null) return;
@@ -183,7 +184,7 @@ public class UIJuego : MonoBehaviour
         // Reloj y piso
         int piso = j.jugador != null ? j.jugador.Piso : 0;
         string dia = Dificultad.BuclesMax > 0 ? "Bucle " + Memoria.Dia + "/" + Dificultad.BuclesMax : "Día " + Memoria.Dia;
-        txtHora.text = j.HoraTexto + "   <size=26><color=#ff8080>" + dia + "</color>" +
+        txtHora.text = j.HoraTexto + "   <size=34><color=" + Util.Tema.RojoHex + ">" + dia.ToUpper() + "</color>" +
                        (Dificultad.Contrarreloj ? "  <color=#8ecae6>" + Dificultad.Formato(Dificultad.TiempoTotal) + "</color>" : "") + "</size>";
         string extra = j.jugador != null && j.jugador.Escondido ? "   <color=#8ecae6>(escondida)</color>" : "";
         if (Partida.SimulacroEstado == 1 && Partida.Evento == "simulacro")
@@ -223,9 +224,11 @@ public class UIJuego : MonoBehaviour
 
         // Ambiente: oscurece hacia la noche
         float tarde = Mathf.InverseLerp(15f, 19.5f, j.Hora);
-        ambiente.color = new Color(0.05f, 0.02f, 0.12f, tarde * 0.4f);
+        // (con las luces 2D encendidas la penumbra ya la pone la Atmósfera: aquí solo un toque)
+        bool conLuces = Atmosfera.ConLuz && Ajustes.Efectos3D;
+        ambiente.color = new Color(0.05f, 0.02f, 0.12f, tarde * (conLuces ? 0.1f : 0.4f));
         float parpadeo = (tarde > 0.3f && Random.value < 0.004f) ? 0.25f : 0f;
-        vineta.color = new Color(0, 0, 0, Mathf.Clamp01(0.45f + tarde * 0.4f + parpadeo - Mathf.Max(0f, Ajustes.Brillo - 1f) * 0.5f));
+        vineta.color = new Color(0, 0, 0, Mathf.Clamp01((conLuces ? 0.15f + tarde * 0.15f : 0.45f + tarde * 0.4f) + parpadeo - Mathf.Max(0f, Ajustes.Brillo - 1f) * 0.5f));
 
         // Apagones
         oscuridadActual = Mathf.MoveTowards(oscuridadActual, Mathf.Max(oscuridadObjetivo, oscuridadBase), Time.deltaTime * 2.5f);

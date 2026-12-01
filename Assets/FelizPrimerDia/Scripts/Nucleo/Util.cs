@@ -12,13 +12,54 @@ public static class Util
     // Capa "Ignore Raycast" (2): personajes y zonas. Así la visión del Pepino solo choca con paredes.
     public const int CapaSinVision = 2;
 
+    // Letra del juego: Pixelify Sans (pixel, se lee bien) y Bebas Neue para los títulos.
+    // Están en Assets/FelizPrimerDia/Resources/Fuentes. Si faltan, se usa la letra de Unity.
     public static Font Fuente
     {
         get
         {
+            if (fuente == null) fuente = Resources.Load<Font>("Fuentes/PixelifySans");
             if (fuente == null) fuente = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             return fuente;
         }
+    }
+
+    static Font fuenteTitulo;
+    public static Font FuenteTitulo
+    {
+        get
+        {
+            if (fuenteTitulo == null) fuenteTitulo = Resources.Load<Font>("Fuentes/BebasNeue");
+            if (fuenteTitulo == null) fuenteTitulo = Fuente;
+            return fuenteTitulo;
+        }
+    }
+
+    // Colores de la interfaz (estilo terror: negro, rojo sangre y hueso)
+    public static class Tema
+    {
+        public static readonly Color Fondo = new Color(0.035f, 0.028f, 0.04f, 0.94f);
+        public static readonly Color Borde = Col.H("#7a1b22");
+        public static readonly Color Rojo = Col.H("#d62839");
+        public static readonly Color Hueso = Col.H("#e9e2d3");
+        public static readonly Color Gris = Col.H("#8b8290");
+        public const string RojoHex = "#e0313f", HuesoHex = "#e9e2d3", GrisHex = "#8b8290", OroHex = "#d9b45a";
+
+        // Los bordes amarillos de antes pasan a rojo oscuro
+        public static Color BordeDe(Color c)
+        {
+            if (Mathf.Abs(c.r - 1f) < 0.02f && Mathf.Abs(c.g - 0.82f) < 0.03f && Mathf.Abs(c.b - 0.4f) < 0.03f) return Borde;   // #ffd166
+            if (Mathf.Abs(c.r - 0.9f) < 0.02f && Mathf.Abs(c.g - 0.22f) < 0.03f && Mathf.Abs(c.b - 0.27f) < 0.03f) return Col.H("#a3202b");   // #e63946
+            return c;
+        }
+    }
+
+    // Un texto con la letra de títulos
+    public static Text Titulo(Text t)
+    {
+        t.font = FuenteTitulo;
+        t.fontStyle = FontStyle.Normal;
+        return t;
     }
 
     public static Sprite Cuadrado
@@ -57,6 +98,8 @@ public static class Util
 
     public static void AplicarMaterial(SpriteRenderer sr)
     {
+        // En los pisos los sprites reaccionan a las luces 2D (ver Atmosfera.cs)
+        if (Atmosfera.ConLuz && !Horno.Horneando && !Atmosfera.BrillaSolo(sr.sprite) && Atmosfera.MatLuz != null) { sr.sharedMaterial = Atmosfera.MatLuz; return; }
         if (MatSprite != null) sr.sharedMaterial = MatSprite;
     }
 
@@ -109,14 +152,22 @@ public static class Util
         TextMesh tm = go.AddComponent<TextMesh>();
         tm.text = texto;
         tm.font = Fuente;
-        tm.fontSize = 48;
-        tm.characterSize = 0.06f * tam;
+        tm.fontSize = 96;                     // más resolución: letras nítidas
+        tm.characterSize = 0.03f * tam;
         tm.anchor = TextAnchor.MiddleCenter;
         tm.alignment = TextAlignment.Center;
         tm.color = c;
         MeshRenderer mr = go.GetComponent<MeshRenderer>();
         if (Fuente != null) mr.sharedMaterial = Fuente.material;
         mr.sortingOrder = 3000 + orden;
+        return tm;
+    }
+
+    // Texto pegado a una pared o placa: se dibuja con esa capa (no encima de todo) y le afecta la oscuridad
+    public static TextMesh TextoEnPared(string texto, Transform padre, Vector2 pos, float tam, Color c, int ordenAbsoluto)
+    {
+        TextMesh tm = Texto(texto, padre, pos, tam, c, 0);
+        if (tm != null) tm.GetComponent<MeshRenderer>().sortingOrder = ordenAbsoluto;
         return tm;
     }
 
@@ -228,7 +279,7 @@ public static class Util
     {
         RectTransform rt = Panel(padre, nombre, UnityEngine.Color.white, anclaMin, anclaMax, offMin, offMax);
         Image img = rt.GetComponent<Image>();
-        img.sprite = Arte.Panel(fondo, borde);
+        img.sprite = Arte.Panel(fondo, Tema.BordeDe(borde));
         img.type = Image.Type.Sliced;
         img.pixelsPerUnitMultiplier = 0.3f;
         return rt;

@@ -79,6 +79,7 @@ public class Distracciones : MonoBehaviour
             return;
         }
         Partida.Bateria -= CostoFlash;
+        Atmosfera.Flash(j.jugador.Mirando);
         Sonido.Efecto("click", 1f, 0.6f);
         Sonido.Efecto("estatica", 0.25f, 1.8f);
         j.ui.Destello(Color.white, 0.85f);

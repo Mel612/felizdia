@@ -15,6 +15,7 @@ public class Inventario : MonoBehaviour
     class Item
     {
         public string nombre, descripcion, icono;
+        public string dibujo;          // PNG propio en Resources/Objetos (si existe)
         public Color color;
         public int cantidad;
     }
@@ -91,57 +92,90 @@ public class Inventario : MonoBehaviour
     }
 
     // ---------- Qué llevas hoy ----------
-    static void Agregar(List<Item> l, string nombre, string desc, string icono, string color, int cantidad = 1)
+    static void Agregar(List<Item> l, string nombre, string desc, string icono, string color, int cantidad = 1, string dibujo = null)
     {
-        l.Add(new Item { nombre = nombre, descripcion = desc, icono = icono, color = Util.Hex(color), cantidad = cantidad });
+        l.Add(new Item { nombre = nombre, descripcion = desc, icono = icono, color = Util.Hex(color), cantidad = cantidad, dibujo = dibujo });
     }
 
     static List<Item> Contenido()
     {
         List<Item> l = new List<Item>();
-        Agregar(l, "Celular", "Batería: " + Mathf.FloorToInt(Partida.Bateria) + "%.\nC: ver mensajes del grupo.  X: flash para cegar al Pepino (gasta 25%).", "celular", "#4cc9f0");
+        if (Memoria.Tiene("pulsera_1812"))
+            Agregar(l, "Pulsera de paciente", "VALERIA QUISPE · Ingreso 18:12. Estaba en la muñeca de un maniquí de Medicina.", "tarjeta", "#e9ecef", 1, null);
+        if (Memoria.Tiene(Molinetes.Credencial))
+            Agregar(l, "Credencial de estudiante", "Te la dio la recepcionista. Sin ella los molinetes del Ingreso no giran.", "tarjeta", "#0b3d91", 1, "CredencialEstudiante");
+        Agregar(l, "Celular", "Batería: " + Mathf.FloorToInt(Partida.Bateria) + "%.\nC: ver mensajes del grupo.  X: flash para cegar al Pepino (gasta 25%).", "celular", "#4cc9f0", 1, "Celular");
         if (Partida.Lanzables > 0)
-            Agregar(l, "Botella vacía", "Lánzala con F hacia donde miras. Al romperse, el Pepino va a ver el ruido.", "botella", "#3f8f5a", Partida.Lanzables);
+            Agregar(l, "Botella vacía", "Lánzala con F hacia donde miras. Al romperse, el Pepino va a ver el ruido.", "botella", "#3f8f5a", Partida.Lanzables, "BotellaVacia");
 
         // Sellos
         string[] sellos = { Ids.SelloMedicina, Ids.SelloDerecho, Ids.SelloPeriodismo, Ids.SelloSistemas };
         string[] carreras = { "Medicina", "Derecho", "Periodismo", "Ing. de Sistemas" };
         string[] colores = { "#2a9d8f", "#c1121f", "#1d4ed8", "#7b2cbf" };
+        string[] dibSellos = { "SelloMedicina", "SelloDerecho", "SelloPeriodismo", "SelloSistemas" };
         for (int i = 0; i < 4; i++)
             if (Memoria.Tiene(sellos[i]))
-                Agregar(l, "Sello de " + carreras[i], "Un sello en tu Pasaporte de Carreras. Con los 4 entras a la Bienvenida (18:00).", "sello", colores[i]);
+                Agregar(l, "Sello de " + carreras[i], "Un sello en tu Pasaporte de Carreras. Con los 4 entras a la Bienvenida (18:00).", "sello", colores[i], 1, dibSellos[i]);
 
         // Pruebas
-        if (Memoria.Tiene(Ids.PruebaHistoria)) Agregar(l, "Historia clínica", "De la Bienvenida del año pasado. El nombre de la paciente está tachado con marcador.", "papel", "#f1faee");
-        if (Memoria.Tiene(Ids.PruebaExpediente)) Agregar(l, "Expediente", "Entre los juicios simulados, uno no es simulado: es una denuncia REAL.", "carpeta", "#e9c46a");
-        if (Memoria.Tiene(Ids.PruebaGrabacion)) Agregar(l, "Grabación", "La grabación del set de Periodismo. Lo que pasó esa noche.", "cinta", "#adb5bd");
-        if (Memoria.Tiene(Ids.PruebaRegistros)) Agregar(l, "Registros de \"c.rojas\"", "El registro de cambios de la lista de la Bienvenida, con el usuario que los hizo.", "usb", "#c77dff");
+        if (Memoria.Tiene(Ids.PruebaHistoria)) Agregar(l, "Historia clínica", "De la Bienvenida del año pasado. El nombre de la paciente está tachado con marcador.", "papel", "#f1faee", 1, "HistoriaClinica");
+        if (Memoria.Tiene(Ids.PruebaExpediente)) Agregar(l, "Expediente", "Entre los juicios simulados, uno no es simulado: es una denuncia REAL.", "carpeta", "#e9c46a", 1, "Expediente");
+        if (Memoria.Tiene(Ids.PruebaGrabacion)) Agregar(l, "Grabación", "La grabación del set de Periodismo. Lo que pasó esa noche.", "cinta", "#adb5bd", 1, "GrabacionVideo");
+        if (Memoria.Tiene(Ids.PruebaRegistros)) Agregar(l, "Registros de \"c.rojas\"", "El registro de cambios de la lista de la Bienvenida, con el usuario que los hizo.", "usb", "#c77dff", 1, "RegistrosRojas");
 
         // Ropa y objetos de las misiones
         foreach (Misiones.Mision m in Misiones.Lista)
         {
             if (Memoria.Tiene(Misiones.Prenda(m)))
-                Agregar(l, m.prenda, "Te deja entrar al laboratorio de " + m.facultad + ".", "ropa", "#ffd166");
+                Agregar(l, m.prenda, "Te deja entrar al laboratorio de " + m.facultad + ".", "ropa", "#ffd166", 1, DibPrenda(m.id));
             else if (Memoria.Tiene(Misiones.Objeto(m)))
-                Agregar(l, Mayuscula(m.objeto), "Llévaselo a " + m.guiaNombre + " (" + Misiones.NombreSala(m.guiaSala) + ").", IconoObjeto(m.id), "#f4a261");
+                Agregar(l, Mayuscula(m.objeto), "Llévaselo a " + m.guiaNombre + " (" + Misiones.NombreSala(m.guiaSala) + ").", IconoObjeto(m.id), "#f4a261", 1, DibObjeto(m.id));
         }
 
         // La ofrenda de la ñatita
-        if (Memoria.Tiene("ofrenda_flores")) Agregar(l, "Flores", "Para la ñatita de Odontología.", "flor", "#ff70a6");
-        if (Memoria.Tiene("ofrenda_coca")) Agregar(l, "Hojas de coca", "Para la ñatita. Don Teodoro te las dio.", "hoja", "#52b788");
-        if (Memoria.Tiene("ofrenda_vela")) Agregar(l, "Vela", "Para la ñatita. Hay que encenderla frente a ella.", "vela", "#ffe8a3");
+        if (Memoria.Tiene("ofrenda_flores")) Agregar(l, "Flores", "Para la ñatita de Odontología.", "flor", "#ff70a6", 1, "RamoOfrenda");
+        if (Memoria.Tiene("ofrenda_coca")) Agregar(l, "Hojas de coca", "Para la ñatita. Don Teodoro te las dio.", "hoja", "#52b788", 1, "HojasCoca");
+        if (Memoria.Tiene("ofrenda_vela")) Agregar(l, "Vela", "Para la ñatita. Hay que encenderla frente a ella.", "vela", "#ffe8a3", 1, "VelaOfrenda");
 
         // Llaves y accesos
-        if (Memoria.Tiene("llave_cuarto")) Agregar(l, "Llave vieja", "Don Teodoro dice que abre una puerta en Seguridad que nadie usa.", "llave", "#c9a227");
-        if (Memoria.Tiene("llave_cabina")) Agregar(l, "Llave de la cabina", "Abre la cabina de luces del auditorio.", "llave", "#c9a227");
-        if (Memoria.Tiene("tarjeta")) Agregar(l, "Tarjeta del ascensor", "Te deja usar el ascensor (cuando no está en mantenimiento).", "tarjeta", "#8ecae6");
-        if (Memoria.Tiene("clave_vargas")) Agregar(l, "Clave del Ing. Vargas", "Abre las computadoras con los videos de las cámaras.", "papel", "#c77dff");
+        if (Memoria.Tiene("llave_cuarto")) Agregar(l, "Llave vieja", "Don Teodoro dice que abre una puerta en Seguridad que nadie usa.", "llave", "#c9a227", 1, "LlaveCuarto");
+        if (Memoria.Tiene("llave_cabina")) Agregar(l, "Llave de la cabina", "Abre la cabina de luces del auditorio.", "llave", "#c9a227", 1, "LlaveCabina");
+        if (Memoria.Tiene("tarjeta")) Agregar(l, "Tarjeta del ascensor", "Te deja usar el ascensor (cuando no está en mantenimiento).", "tarjeta", "#8ecae6", 1, "TarjetaAscensor");
+        if (Memoria.Tiene("clave_vargas")) Agregar(l, "Clave del Ing. Vargas", "Abre las computadoras con los videos de las cámaras.", "papel", "#c77dff", 1, "ClaveVargas");
         for (int i = 0; i < Historia.ArchivosMateo.Length; i++)
-            if (Memoria.Tiene(Historia.ArchivosMateo[i])) Agregar(l, "Video " + (i + 1), "Recuperado de " + Historia.LugarArchivo[i] + ".", "usb", "#4cc9f0");
+            if (Memoria.Tiene(Historia.ArchivosMateo[i])) Agregar(l, "Video " + (i + 1), "Recuperado de " + Historia.LugarArchivo[i] + ".", "usb", "#4cc9f0", 1, "VideoMateo0" + (i + 1));
         return l;
     }
 
     static string Mayuscula(string s) { return string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0]) + s.Substring(1); }
+
+    static string DibPrenda(string mision)
+    {
+        switch (mision) { case "toga": return "TogaCorbata"; case "prensa": return "CredencialPrensa"; case "bata": return "BataBarbijo"; default: return "TarjetaLaboratorio"; }
+    }
+
+    static string DibObjeto(string mision)
+    {
+        switch (mision) { case "toga": return "CodigoPenal"; case "prensa": return "Cafe"; case "bata": return "ManualBioseguridad"; default: return "USBMision"; }
+    }
+
+    static bool TieneDibujo(Item it) { return it.dibujo != null && ArtePng.Textura("Objetos/" + it.dibujo) != null; }
+
+    static Sprite IconoDe(Item it)
+    {
+        if (TieneDibujo(it))
+        {
+            Sprite s;
+            string k = "dib_" + it.dibujo;
+            if (cache.TryGetValue(k, out s) && s != null) return s;
+            s = ArtePng.PorAncho("Objetos/" + it.dibujo, 1f, Arte.PivotCentro);
+            cache[k] = s;
+            return s;
+        }
+        return Icono(it.icono);
+    }
+
+    static Color ColorDe(Item it) { return TieneDibujo(it) || EsDibujo(it.icono) ? Color.white : it.color; }
 
     static string IconoObjeto(string mision)
     {
@@ -183,14 +217,15 @@ public class Inventario : MonoBehaviour
             bool hay = i < items.Count;
             iconos[i].enabled = hay;
             cantidades[i].text = hay && items[i].cantidad > 1 ? "x" + items[i].cantidad : "";
-            if (hay) { iconos[i].sprite = Icono(items[i].icono); iconos[i].color = items[i].color; }
+            if (hay) { iconos[i].sprite = IconoDe(items[i]); iconos[i].color = ColorDe(items[i]); iconos[i].preserveAspect = true; }
         }
         if (sel < items.Count)
         {
             Item it = items[sel];
             iconoGrande.enabled = true;
-            iconoGrande.sprite = Icono(it.icono);
-            iconoGrande.color = it.color;
+            iconoGrande.sprite = IconoDe(it);
+            iconoGrande.color = ColorDe(it);
+            iconoGrande.preserveAspect = true;
             txtNombre.text = it.nombre.ToUpper() + (it.cantidad > 1 ? "  x" + it.cantidad : "");
             txtDescripcion.text = it.descripcion;
         }
@@ -230,10 +265,26 @@ public class Inventario : MonoBehaviour
     // ---------- Íconos dibujados por código (blancos: se tiñen con el color del objeto) ----------
     static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
 
+    // Íconos dibujados (Resources/Objetos): se muestran con sus colores, sin teñir
+    static readonly Dictionary<string, string> dibujos = new Dictionary<string, string>
+    {
+        { "celular", "Celular" }, { "botella", "Botella" }, { "papel", "Nota" }, { "cinta", "Cinta" }, { "usb", "USB" },
+        { "libro", "Pasaporte" }, { "flor", "Ramo" }, { "vela", "Vela" }, { "llave", "Llaves" }, { "carpeta", "Disquete" },
+        { "ropa", "Mochila" }, { "tarjeta", "Laptop" }
+    };
+
+    static bool EsDibujo(string tipo) { string n; return dibujos.TryGetValue(tipo, out n) && ArtePng.Textura("Objetos/" + n) != null; }
+
     static Sprite Icono(string tipo)
     {
         Sprite s;
         if (cache.TryGetValue(tipo, out s) && s != null) return s;
+        string archivo;
+        if (dibujos.TryGetValue(tipo, out archivo))
+        {
+            s = ArtePng.PorAncho("Objetos/" + archivo, 1f, Arte.PivotCentro);
+            if (s != null) { cache[tipo] = s; return s; }
+        }
         Lienzo L = new Lienzo(24, 24);
         Color w = Color.white, g = new Color(0.65f, 0.65f, 0.65f, 1f), o = new Color(0.25f, 0.25f, 0.25f, 1f);
         switch (tipo)

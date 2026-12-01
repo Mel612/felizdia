@@ -267,6 +267,12 @@ public class MiniMapa : MonoBehaviour
             Agregar(l, j, "¡Simulacro! Baja al Ingreso", "ingreso");
             return l;
         }
+        // Sin credencial no se pasa de los molinetes del Ingreso
+        if (!Memoria.Tiene(Molinetes.Credencial) && j.piso == 0)
+        {
+            Agregar(l, j, "Pide tu credencial en Recepción", "ingreso");
+            return l;
+        }
         if (Protagonista.EsMateo) { PendientesMateo(l, j); return l; }
 
         string[] sellos = { Ids.SelloDerecho, Ids.SelloPeriodismo, Ids.SelloMedicina, Ids.SelloSistemas };

@@ -228,8 +228,9 @@ public class Mapa : MonoBehaviour
     // con un tramo de pared entre ambos. Estos puntos son las zonas para usarlos (frente a cada acceso).
     public static Vector2 Escaleras(int piso) { return Origen(piso) + new Vector2(-22.65f, 0.9f); }
     public static Vector2 Ascensor(int piso) { return Origen(piso) + new Vector2(-20.55f, 0.9f); }
-    public static Vector2 LlegadaEscaleras(int piso) { return Origen(piso) + new Vector2(-22.65f, -0.4f); }
-    public static Vector2 LlegadaAscensor(int piso) { return Origen(piso) + new Vector2(-20.55f, -0.4f); }
+    // Al llegar quedas un poco más lejos que el radio para usarlos: así no se vuelve a abrir el menú solo
+    public static Vector2 LlegadaEscaleras(int piso) { return Origen(piso) + new Vector2(-22.65f, -1.1f); }
+    public static Vector2 LlegadaAscensor(int piso) { return Origen(piso) + new Vector2(-20.55f, -1.1f); }
     const float BaseAccesos = 1.35f;          // y del borde de abajo de los dibujos (justo delante de la pared)
     const float AltoAccesos = 1.95f;
 

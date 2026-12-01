@@ -77,7 +77,8 @@ public class Jugador : MonoBehaviour
         // Interacción
         cercano = juego.Bloqueado ? null : Interactuable.MasCercano(Posicion);
         juego.ui.Prompt(cercano != null ? "[E] " + cercano.Texto : null);
-        if (cercano != null && juego.PuedeInteractuar && Entrada.Bajada(Tecla.Interactuar))
+        // recién llegado a un piso: medio segundo sin usar cosas (que el E del menú anterior no se repita)
+        if (cercano != null && juego.PuedeInteractuar && Time.timeSinceLevelLoad > 0.6f && Entrada.Bajada(Tecla.Interactuar))
             cercano.Usar();
     }
 

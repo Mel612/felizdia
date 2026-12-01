@@ -43,9 +43,15 @@ public static class Guardado
         public float bateria = 100f;
     }
 
+    // Las partidas van separadas por versión del juego (Project Settings ▸ Player ▸ Version):
+    // al instalar una versión nueva, las partidas de la anterior no aparecen y se empieza con NUEVA PARTIDA.
+    // Para que una versión nueva SÍ conserve las partidas, no cambies el número de Version.
     static string Ruta(int espacio)
     {
-        return Path.Combine(Application.persistentDataPath, "feliz_primer_dia_" + espacio + ".json");
+        string v = Application.version;
+        if (string.IsNullOrEmpty(v)) v = "0";
+        foreach (char c in Path.GetInvalidFileNameChars()) v = v.Replace(c, '_');
+        return Path.Combine(Application.persistentDataPath, "feliz_primer_dia_v" + v + "_" + espacio + ".json");
     }
 
     public static bool Existe(int espacio)

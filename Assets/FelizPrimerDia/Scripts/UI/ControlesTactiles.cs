@@ -243,8 +243,23 @@ public class ControlesTactiles : MonoBehaviour
     // ---------- Dedos en la pantalla ----------
     struct Dedo { public int id; public Vector2 pos; public bool empezo; }
     readonly List<Dedo> dedos = new List<Dedo>();
+    // Dedos que ya estaban en la pantalla cuando aparecieron estos controles (por ejemplo, el dedo sobre E
+    // al elegir piso en el ascensor): se ignoran hasta que se levanten, si no "aprietan" E otra vez en el piso nuevo
+    readonly HashSet<int> dedosViejos = new HashSet<int>();
+    bool primerCuadro = true;
+    float creado;
 
     void LeerDedos()
+    {
+        LeerDedosCrudo();
+        if (primerCuadro) { primerCuadro = false; creado = Time.unscaledTime; foreach (Dedo d in dedos) dedosViejos.Add(d.id); }
+        HashSet<int> vivos = new HashSet<int>();
+        foreach (Dedo d in dedos) vivos.Add(d.id);
+        dedosViejos.RemoveWhere(id => !vivos.Contains(id));
+        dedos.RemoveAll(d => dedosViejos.Contains(d.id));
+    }
+
+    void LeerDedosCrudo()
     {
         dedos.Clear();
 #if ENABLE_INPUT_SYSTEM

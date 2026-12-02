@@ -87,6 +87,13 @@ public class UIJuego : MonoBehaviour
         RectTransform cajaPas = Util.PanelArte(t, "Pasaporte", hudFondo, hudBorde, new Vector2(1, 1), new Vector2(1, 1),
                                                movil ? new Vector2(-400, -290) : new Vector2(-470, -345), new Vector2(-20, -20));
         txtPasaporte = Util.TextoRelleno(cajaPas, "", movil ? 17 : 20, Color.white, TextAnchor.UpperLeft, movil ? 10 : 12);
+        // Cuando el pasaporte se llena (ofrenda, tarjeta, objetivo largo...), la letra se achica sola
+        // para que todo quepa dentro del recuadro en lugar de salirse por abajo.
+        txtPasaporte.horizontalOverflow = HorizontalWrapMode.Wrap;
+        txtPasaporte.verticalOverflow = VerticalWrapMode.Truncate;
+        txtPasaporte.resizeTextForBestFit = true;
+        txtPasaporte.resizeTextMinSize = movil ? 12 : 14;
+        txtPasaporte.resizeTextMaxSize = movil ? 17 : 20;
 
         // Prompt de interacción (abajo centro)
         txtPrompt = Util.TextoUI(t, "", 32, Util.Hex("#ffe8a3"), TextAnchor.MiddleCenter, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-600, 250), new Vector2(600, 310));

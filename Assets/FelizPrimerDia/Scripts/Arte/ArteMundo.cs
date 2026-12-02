@@ -9,166 +9,264 @@ public static partial class Arte
     // =================================================================
     public static Sprite Suelo(TipoSuelo tipo, Color c)
     {
+        Sprite d = SueloDibujado(SueloPng(tipo, c));
+        if (d != null) return d;
         string k = "suelo_" + tipo + ColorUtility.ToHtmlStringRGB(c);
         Sprite s;
         if (EnCache(k, out s)) return s;
         return Crear(k, DibujarSuelo(tipo, c), PivotCentro);
     }
 
+    // Los suelos miden 64x64 px (4x4 m) para que no se note la repetición.
+    // Todos llevan "desgaste": manchas de suciedad, rayones y polvo en las juntas.
     public static Lienzo DibujarSuelo(TipoSuelo tipo, Color c)
     {
-        Lienzo L = new Lienzo(32, 32);
-        System.Random r = new System.Random(Semilla(tipo.ToString()));
+        const int N = 64;
+        Lienzo L = new Lienzo(N, N);
+        int sem = Semilla(tipo.ToString());
+        System.Random r = new System.Random(sem);
+        c = Col.Gastado(c, 0.22f);
         Color junta;
         switch (tipo)
         {
             case TipoSuelo.Ceramica:
-                junta = Col.Oscuro(c, 0.78f);
-                for (int y = 0; y < 32; y++)
-                    for (int x = 0; x < 32; x++)
+                junta = Col.Oscuro(c, 0.62f);
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++)
                     {
-                        Color p = c;
-                        if (x % 16 == 0 || y % 16 == 0) p = junta;
-                        else if (x % 16 == 1 || y % 16 == 15) p = Col.Claro(c, 0.08f);
+                        int tx = x / 16, ty = y / 16, lx = x % 16, ly = y % 16;
+                        // cada baldosa con un tono distinto (algunas más viejas)
+                        float var = 0.9f + 0.12f * Lienzo.RuidoSuave(tx * 16 + 8, ty * 16 + 8, 4, N, sem + 3);
+                        Color p = Col.Oscuro(c, var);
+                        if (lx == 0 || ly == 0) p = junta;
+                        else if (lx == 1 || ly == 15) p = Col.Claro(p, 0.07f);
+                        else if (lx == 15 || ly == 1) p = Col.Oscuro(p, 0.93f);
                         L.P(x, y, p);
                     }
-                L.Ruido(0.05f, 1);
+                // una baldosa rajada
+                Grieta(L, 21, 37, 6, Col.Alfa(junta, 0.55f), r);
                 break;
 
             case TipoSuelo.Piedra:
-                junta = Col.Oscuro(c, 0.8f);
-                for (int y = 0; y < 32; y++)
-                    for (int x = 0; x < 32; x++)
+                junta = Col.Oscuro(c, 0.7f);
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++)
                     {
                         int fila = y / 16;
-                        int xx = (x + fila * 8) % 32;
-                        Color p = (xx % 16 == 0 || y % 16 == 0) ? junta : c;
+                        int xx = (x + fila * 8) % N;
+                        float var = 0.9f + 0.14f * Lienzo.RuidoSuave((xx / 16) * 16 + 8, fila * 16 + 8, 4, N, sem);
+                        Color p = (xx % 16 == 0 || y % 16 == 0) ? junta : Col.Oscuro(c, var);
                         L.P(x, y, p);
                     }
-                L.Ruido(0.07f, 2);
-                for (int i = 0; i < 18; i++) L.P(r.Next(32), r.Next(32), Col.Oscuro(c, 0.88f));
+                for (int i = 0; i < 60; i++) L.Multiplicar(r.Next(N), r.Next(N), 0.86f);
                 break;
 
             case TipoSuelo.Pasto:
-                L.R(0, 0, 31, 31, c);
-                L.Ruido(0.16f, 3);
-                for (int i = 0; i < 60; i++)
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++)
+                    {
+                        float m = Lienzo.Manchas(x, y, N, sem);
+                        Color p = Col.Mezcla(Col.Oscuro(c, 0.72f), Col.Claro(c, 0.08f), m);
+                        if (m < 0.3f) p = Col.Mezcla(p, Col.H("#5b4a36"), 0.45f);      // tierra pisada
+                        L.P(x, y, p);
+                    }
+                for (int i = 0; i < 220; i++)
                 {
-                    int x = r.Next(32), y = r.Next(31);
-                    Color b = r.Next(2) == 0 ? Col.Oscuro(c, 0.78f) : Col.Claro(c, 0.15f);
+                    int x = r.Next(N), y = r.Next(N - 1);
+                    Color b = r.Next(2) == 0 ? Col.Oscuro(c, 0.62f) : Col.Claro(c, 0.12f);
                     L.P(x, y, b); L.P(x, y + 1, b);
                 }
-                for (int i = 0; i < 4; i++) L.P(r.Next(32), r.Next(32), i % 2 == 0 ? Col.H("#ffe066") : Col.H("#ffffff"));
+                for (int i = 0; i < 5; i++) L.P(r.Next(N), r.Next(N), Col.H("#d8cfa0"));
                 break;
 
             case TipoSuelo.Terracota:
-                junta = Col.Claro(c, 0.25f);
-                for (int y = 0; y < 32; y++)
-                    for (int x = 0; x < 32; x++)
+                junta = Col.Claro(Col.Gastado(c, 0.5f), 0.12f);
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++)
                     {
                         bool alterna = ((x / 16) + (y / 16)) % 2 == 0;
-                        Color p = alterna ? c : Col.Oscuro(c, 0.9f);
+                        Color p = alterna ? c : Col.Oscuro(c, 0.88f);
                         if (x % 16 == 0 || y % 16 == 0) p = junta;
                         L.P(x, y, p);
                     }
-                L.Ruido(0.06f, 4);
                 break;
 
             case TipoSuelo.Alfombra:
-                L.R(0, 0, 31, 31, c);
-                L.Ruido(0.07f, 5);
-                for (int y = 4; y < 32; y += 8)
-                    for (int x = 4; x < 32; x += 8)
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++)
                     {
-                        Color d = Col.Claro(c, 0.12f);
+                        float m = Lienzo.RuidoSuave(x, y, 16, N, sem);
+                        L.P(x, y, Col.Oscuro(c, 0.9f + 0.12f * m));
+                    }
+                for (int y = 4; y < N; y += 8)
+                    for (int x = 4; x < N; x += 8)
+                    {
+                        Color d = Col.Claro(c, 0.08f);
                         L.P(x, y, d); L.P(x - 1, y, d); L.P(x + 1, y, d); L.P(x, y - 1, d); L.P(x, y + 1, d);
                     }
                 break;
 
             case TipoSuelo.Madera:
-                for (int y = 0; y < 32; y++)
+                for (int y = 0; y < N; y++)
                 {
                     int tabla = y / 4;
-                    float var = 0.88f + (tabla * 37 % 10) / 70f;
-                    for (int x = 0; x < 32; x++)
+                    float var = 0.84f + (tabla * 37 % 10) / 55f;
+                    for (int x = 0; x < N; x++)
                     {
-                        Color p = Col.Oscuro(c, var);
-                        if (y % 4 == 0) p = Col.Oscuro(c, 0.7f);
-                        if ((x + tabla * 11) % 32 == 0) p = Col.Oscuro(c, 0.65f);
+                        float veta = Lienzo.RuidoSuave(x * 0.25f, y * 4f, 8, N, sem + tabla) * 0.1f;
+                        Color p = Col.Oscuro(c, var - veta);
+                        if (y % 4 == 0) p = Col.Oscuro(c, 0.58f);
+                        if ((x + tabla * 23) % 32 == 0) p = Col.Oscuro(c, 0.55f);
                         L.P(x, y, p);
                     }
                 }
-                for (int i = 0; i < 40; i++)
-                {
-                    int x = r.Next(31), y = r.Next(32);
-                    if (y % 4 == 0) continue;
-                    L.P(x, y, Col.Oscuro(L.G(x, y), 0.9f)); L.P(x + 1, y, Col.Oscuro(L.G(x + 1, y), 0.9f));
-                }
+                for (int i = 0; i < 18; i++) { int x = r.Next(N), y = r.Next(N); if (y % 4 != 0) L.P(x, y, Col.Oscuro(c, 0.5f)); }   // nudos
                 break;
 
             case TipoSuelo.Clinico:
-                junta = Col.Oscuro(c, 0.86f);
-                for (int y = 0; y < 32; y++)
-                    for (int x = 0; x < 32; x++)
-                        L.P(x, y, (x % 8 == 0 || y % 8 == 0) ? junta : c);
-                L.Ruido(0.03f, 6);
+                junta = Col.Oscuro(c, 0.8f);
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++)
+                    {
+                        float var = 0.94f + 0.08f * Lienzo.RuidoSuave((x / 8) * 8, (y / 8) * 8, 8, N, sem);
+                        L.P(x, y, (x % 8 == 0 || y % 8 == 0) ? junta : Col.Oscuro(c, var));
+                    }
                 break;
 
             case TipoSuelo.Tecnico:
-                for (int y = 0; y < 32; y++)
-                    for (int x = 0; x < 32; x++)
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++)
                     {
                         Color p = c;
                         int lx = x % 16, ly = y % 16;
-                        if (lx == 0 || ly == 0) p = Col.Oscuro(c, 0.65f);
-                        else if (lx == 15 || ly == 15) p = Col.Oscuro(c, 0.85f);
-                        else if (lx % 4 == 2 && ly % 4 == 2 && lx > 1 && ly > 1 && lx < 14 && ly < 14) p = Col.Oscuro(c, 0.75f);
+                        if (lx == 0 || ly == 0) p = Col.Oscuro(c, 0.55f);
+                        else if (lx == 15 || ly == 15) p = Col.Oscuro(c, 0.8f);
+                        else if (lx == 1 || ly == 14) p = Col.Claro(c, 0.08f);
+                        else if (lx % 4 == 2 && ly % 4 == 2 && lx > 1 && ly > 1 && lx < 14 && ly < 14) p = Col.Oscuro(c, 0.7f);
                         L.P(x, y, p);
                     }
                 break;
 
             case TipoSuelo.Estudio:
-                L.R(0, 0, 31, 31, c);
-                L.Ruido(0.1f, 7);
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++) L.P(x, y, Col.Oscuro(c, 0.88f + 0.14f * Lienzo.RuidoSuave(x, y, 16, N, sem)));
                 break;
 
             case TipoSuelo.Azulejo:
-                junta = Col.Claro(c, 0.45f);
-                for (int y = 0; y < 32; y++)
-                    for (int x = 0; x < 32; x++)
-                        L.P(x, y, (x % 8 == 0 || y % 8 == 0) ? junta : c);
-                L.Ruido(0.05f, 8);
+                junta = Col.Claro(c, 0.35f);
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++)
+                    {
+                        float var = 0.92f + 0.1f * Lienzo.RuidoSuave((x / 8) * 8, (y / 8) * 8, 8, N, sem);
+                        L.P(x, y, (x % 8 == 0 || y % 8 == 0) ? Col.Oscuro(junta, 0.85f) : Col.Oscuro(c, var));
+                    }
                 break;
 
             case TipoSuelo.Calle:
-                L.R(0, 0, 31, 31, c);
-                L.Ruido(0.12f, 9);
-                for (int i = 0; i < 30; i++) L.P(r.Next(32), r.Next(32), Col.Oscuro(c, 0.8f));
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++) L.P(x, y, Col.Oscuro(c, 0.86f + 0.16f * Lienzo.Manchas(x, y, N, sem)));
+                for (int i = 0; i < 120; i++) L.Multiplicar(r.Next(N), r.Next(N), r.Next(2) == 0 ? 0.8f : 1.15f);
+                Grieta(L, 30, 20, 12, Col.Alfa(Col.Oscuro(c, 0.55f), 0.7f), r);
                 break;
         }
+        Desgaste(L, sem, tipo == TipoSuelo.Pasto ? 0.3f : tipo == TipoSuelo.Alfombra ? 0.6f : 1f, r);
         return L;
+    }
+
+    // Suciedad general: manchas grandes y suaves, polvo y rayones
+    static void Desgaste(Lienzo L, int sem, float fuerza, System.Random r)
+    {
+        int N = L.w;
+        for (int y = 0; y < L.h; y++)
+            for (int x = 0; x < N; x++)
+            {
+                float m = Lienzo.Manchas(x, y, N, sem + 101);
+                float sucio = Mathf.Clamp01((m - 0.45f) * 2.2f);
+                L.Multiplicar(x, y, 1f - 0.22f * sucio * fuerza);
+                if (sucio > 0.55f) L.Tenir(x, y, new Color(0.25f, 0.22f, 0.16f), 0.12f * fuerza);
+            }
+        // rayones de zapatos
+        for (int i = 0; i < (int)(7 * fuerza); i++)
+        {
+            int x = r.Next(N), y = r.Next(L.h), largo = 3 + r.Next(6);
+            for (int k = 0; k < largo; k++) L.Multiplicar((x + k) % N, y, 0.84f);
+        }
+        // motas de polvo
+        for (int i = 0; i < (int)(40 * fuerza); i++) L.Multiplicar(r.Next(N), r.Next(L.h), r.Next(3) == 0 ? 1.08f : 0.9f);
+    }
+
+    static void Grieta(Lienzo L, int x, int y, int largo, Color c, System.Random r)
+    {
+        for (int i = 0; i < largo; i++)
+        {
+            L.P(x, y, c);
+            x += r.Next(3) - 1 == 0 ? 1 : 1;
+            y += r.Next(3) - 1;
+            if (r.Next(5) == 0) L.P(x, y + 1, Col.Alfa(c, 0.5f));
+        }
     }
 
     // =================================================================
     //  PAREDES (vista 3/4: se ve el frente de las paredes horizontales)
     // =================================================================
+    // Pared vista de frente (64x20 px = 4 m x 1,25 m): pintura de dos tonos de colegio viejo,
+    // humedad que chorrea desde arriba, suciedad abajo y pintura descascarada.
     public static Sprite ParedFrente(Color pintura)
     {
-        string k = "pared_" + ColorUtility.ToHtmlStringRGB(pintura);
+        Sprite d = ParedDibujada(pintura, Mapa.AltoPared, false);
+        if (d != null) return d;
+        string k = "pared3_" + ColorUtility.ToHtmlStringRGB(pintura);
         Sprite s;
         if (EnCache(k, out s)) return s;
-        Lienzo L = new Lienzo(16, 16);
-        for (int y = 0; y < 16; y++)
-            for (int x = 0; x < 16; x++)
+        const int W = 64, H = 20;
+        Lienzo L = new Lienzo(W, H);
+        int sem = Semilla(k);
+        System.Random r = new System.Random(sem);
+        Color arriba = Col.Gastado(pintura, 0.25f);
+        Color abajoC = Col.Gastado(Col.Mezcla(Col.Oscuro(pintura, 0.62f), Col.H("#3d4a44"), 0.35f), 0.2f);
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++)
             {
-                Color p = pintura;
-                if (y <= 2) p = Col.Oscuro(pintura, 0.5f);          // zócalo
-                else if (y == 3) p = Col.Oscuro(pintura, 0.68f);
-                else if (y == 15) p = Col.Oscuro(pintura, 0.75f);   // sombra bajo el techo
-                else if (y == 14) p = Col.Claro(pintura, 0.08f);
+                Color p;
+                if (y <= 1) p = Col.Oscuro(abajoC, 0.55f);                 // zócalo
+                else if (y <= 8) p = abajoC;                                 // franja inferior pintada
+                else if (y == 9) p = Col.Oscuro(abajoC, 0.7f);              // moldura
+                else if (y == 10) p = Col.Claro(arriba, 0.1f);
+                else if (y == H - 1) p = Col.Oscuro(arriba, 0.6f);          // sombra bajo el techo
+                else p = arriba;
                 L.P(x, y, p);
             }
-        L.Ruido(0.04f, 11);
+        // Manchas de humedad que bajan desde el techo
+        for (int i = 0; i < 4; i++)
+        {
+            int x0 = r.Next(W), ancho = 2 + r.Next(5), largo = 3 + r.Next(7);
+            for (int dx = 0; dx < ancho; dx++)
+            {
+                int l = largo - Mathf.Abs(dx - ancho / 2) * 2 + r.Next(3);
+                for (int dy = 0; dy < l; dy++)
+                {
+                    float t = 1f - (float)dy / Mathf.Max(1, l);
+                    L.Tenir((x0 + dx) % W, H - 2 - dy, new Color(0.32f, 0.28f, 0.18f), 0.32f * t);
+                }
+            }
+        }
+        // Suciedad general y manos sucias a la altura de la cadera
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++)
+            {
+                float m = Lienzo.Manchas(x, y * 3, W, sem);
+                L.Multiplicar(x, y, 0.9f + 0.12f * m);
+                if (y >= 2 && y <= 5) L.Multiplicar(x, y, 0.94f);
+            }
+        // Pintura descascarada (se ve el revoque)
+        for (int i = 0; i < 3; i++)
+        {
+            int x = r.Next(W - 3), y = 11 + r.Next(5);
+            Color rev = Col.H("#8f8778");
+            L.P(x, y, rev); L.P(x + 1, y, rev); L.P(x + 1, y + 1, rev); L.P(x + 2, y, Col.Oscuro(rev, 0.8f));
+        }
+        // Rayones y una grieta
+        Grieta(L, r.Next(W - 10), 12 + r.Next(5), 6 + r.Next(5), Col.Oscuro(arriba, 0.6f), r);
         return Crear(k, L, PivotCentro);
     }
 
@@ -224,8 +322,27 @@ public static partial class Arte
     // =================================================================
     static Sprite Mueble(string k, Lienzo L, bool contorno)
     {
+        Envejecer(L, Semilla(k), 1f);
         if (contorno) L.Borde(Col.H("#120d16"));
         return Crear(k, L, PivotPies);
+    }
+
+    // Muebles viejos: colores apagados, sombra en la base, rayones y polvo
+    public static void Envejecer(Lienzo L, int sem, float fuerza)
+    {
+        System.Random r = new System.Random(sem);
+        for (int y = 0; y < L.h; y++)
+            for (int x = 0; x < L.w; x++)
+            {
+                Color c = L.G(x, y);
+                if (c.a <= 0f) continue;
+                Color g = Col.Gastado(c, 0.28f * fuerza);
+                float base_ = y < L.h * 0.25f ? Mathf.Lerp(0.78f, 1f, y / (L.h * 0.25f)) : 1f;   // oclusión abajo
+                float m = 0.94f + 0.1f * Lienzo.RuidoSuave(x, y, 4, Mathf.Max(L.w, L.h), sem);
+                float f = Mathf.Lerp(1f, base_ * m, fuerza);
+                L.px[y * L.w + x] = new Color(g.r * f, g.g * f, g.b * f, c.a);
+            }
+        for (int i = 0; i < (int)(L.w * L.h / 60 * fuerza); i++) L.Multiplicar(r.Next(L.w), r.Next(L.h), r.Next(2) == 0 ? 0.85f : 1.1f);
     }
 
     public static Sprite Escritorio(bool conPC, string pantallaHex)
@@ -362,13 +479,17 @@ public static partial class Arte
         Sprite s;
         if (EnCache("casillero", out s)) return s;
         Lienzo L = new Lienzo(16, 28);
-        Color m = Col.H("#5c7a99"), mO = Col.H("#3d5570"), mC = Col.H("#88a3bf");
+        Color m = Col.H("#56676b"), mO = Col.H("#3a4649"), mC = Col.H("#7d8f92");
         L.R(0, 0, 15, 27, mO);
         L.R(1, 1, 14, 26, m);
         L.R(1, 26, 14, 26, mC);
         for (int y = 20; y <= 24; y += 2) L.R(4, y, 11, y, mO);
-        L.R(11, 10, 12, 14, Col.H("#d9d9d9"));
+        L.R(11, 10, 12, 14, Col.H("#b9b9b0"));
         L.R(7, 1, 8, 26, mO);
+        // óxido y una abolladura
+        Color oxido = Col.H("#7a4a2a");
+        L.P(2, 3, oxido); L.P(3, 3, oxido); L.P(2, 4, Col.Alfa(oxido, 0.6f)); L.P(13, 25, oxido); L.P(12, 2, Col.Alfa(oxido, 0.7f));
+        L.R(3, 14, 5, 16, Col.Oscuro(m, 0.85f)); L.P(4, 16, mC);
         return Mueble("casillero", L, true);
     }
 
@@ -504,18 +625,117 @@ public static partial class Arte
         return Crear("pizarra", L, PivotCentro);
     }
 
+    // Afiches de la pared: viejos, despegados, y uno de "SE BUSCA" (alguien desapareció).
     public static Sprite Afiche(int variante)
     {
-        string k = "afiche_" + variante;
+        int v = ((variante % 6) + 6) % 6;
+        string k = "afiche2_" + v;
         Sprite s;
         if (EnCache(k, out s)) return s;
-        string[] fondos = { "#ffb703", "#3a86ff", "#e63946", "#2a9d8f", "#8338ec" };
-        Lienzo L = new Lienzo(12, 14);
-        Color f = Col.H(fondos[variante % fondos.Length]);
-        L.R(0, 0, 11, 13, Col.H("#f1f1f1"));
-        L.R(1, 1, 10, 12, f);
-        L.R(2, 9, 9, 10, Col.H("#ffffff"));
-        L.Circulo(6f, 5.5f, 2.6f, Col.Claro(f, 0.5f));
+        Lienzo L = new Lienzo(14, 16);
+        System.Random r = new System.Random(v * 31 + 5);
+        Color papel = Col.H("#d8d2c0"), tinta = Col.H("#2a2522"), cinta = Col.Alfa(Col.H("#e8e0b8"), 0.85f);
+        switch (v)
+        {
+            case 1:   // SE BUSCA: hoja blanca, foto, franja roja
+                L.R(1, 0, 12, 15, papel);
+                L.R(2, 12, 11, 14, Col.H("#8d1b1b"));
+                for (int x = 3; x <= 10; x += 2) L.P(x, 13, Col.H("#e9d8d0"));
+                L.R(4, 5, 9, 11, Col.H("#6f6a62"));                  // foto
+                L.Circulo(6.5f, 9f, 1.6f, Col.H("#3b3632")); L.R(5, 5, 8, 7, Col.H("#3b3632"));
+                L.R(3, 3, 10, 3, tinta); L.R(3, 1, 8, 1, tinta);
+                break;
+            case 2:   // afiche de evento, roto por la mitad
+                L.R(0, 0, 13, 15, Col.Gastado(Col.H("#c99a2e"), 0.4f));
+                L.R(2, 10, 11, 13, Col.H("#3a2f28")); L.R(3, 11, 10, 12, Col.H("#d9c79a"));
+                L.Circulo(7f, 5f, 3f, Col.H("#8e3b2e"));
+                for (int y = 0; y < 16; y++) { int corte = 7 + (int)(2.5f * Mathf.Sin(y * 1.7f)); for (int x = corte; x < 14; x++) if (y < 9) L.Borrar(x, y); }
+                break;
+            case 3:   // hoja con letras escritas a mano (rojo)
+                L.R(1, 1, 12, 15, papel);
+                for (int y = 3; y <= 13; y += 3) for (int x = 2; x <= 11; x++) if (r.Next(4) != 0) L.P(x, y, Col.H("#7d1010"));
+                break;
+            case 4:   // comunicado de la U
+                L.R(0, 0, 13, 15, Col.H("#c9ccc8"));
+                L.R(0, 12, 13, 15, Col.H("#1d3557"));
+                L.R(2, 13, 6, 14, Col.H("#d9d9d9"));
+                for (int y = 2; y <= 10; y += 2) L.R(2, y, 2 + 5 + r.Next(5), y, Col.H("#4a4e55"));
+                break;
+            case 5:   // restos de un afiche arrancado
+                L.R(2, 2, 5, 6, papel); L.R(9, 10, 12, 14, Col.Gastado(Col.H("#2a6f97"), 0.4f)); L.R(3, 12, 5, 14, papel);
+                break;
+            default:  // afiche de la Semana de Inducción, descolorido
+                L.R(0, 0, 13, 15, Col.Gastado(Col.H("#4b2a6b"), 0.35f));
+                L.R(2, 10, 11, 13, Col.H("#d8b45a")); L.R(2, 2, 11, 3, Col.H("#d8d2c0")); L.Circulo(7f, 6.5f, 2.2f, Col.H("#a83a3a"));
+                break;
+        }
+        // cinta en las esquinas y papel ondulado
+        L.P(1, 15, cinta); L.P(12, 15, cinta); L.P(0, 14, cinta); L.P(13, 14, cinta);
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 14; x++) L.Multiplicar(x, y, 0.88f + 0.12f * Lienzo.RuidoSuave(x, y, 4, 16, v));
+        // esquina despegada
+        if (v != 5) { L.Borrar(13, 0); L.Borrar(12, 0); L.Borrar(13, 1); L.P(12, 1, Col.Oscuro(papel, 0.7f)); }
+        return Crear(k, L, PivotCentro);
+    }
+
+    // ---------- Detalles del suelo (suciedad, papeles, charcos) ----------
+    public static Sprite ManchaSuelo(int v)
+    {
+        string k = "mancha_suelo_" + v;
+        Sprite s;
+        if (EnCache(k, out s)) return s;
+        Lienzo L = new Lienzo(40, 24);
+        for (int y = 0; y < 24; y++)
+            for (int x = 0; x < 40; x++)
+            {
+                float dx = (x - 20f) / 20f, dy = (y - 12f) / 12f;
+                float d = dx * dx + dy * dy;
+                float m = Lienzo.Manchas(x * 1.6f, y * 1.6f, 64, v * 17 + 3);
+                float a = Mathf.Clamp01((1f - d) * 1.4f) * Mathf.Clamp01((m - 0.35f) * 2.5f);
+                if (a > 0.02f) L.P(x, y, new Color(0.12f, 0.1f, 0.07f, a * 0.4f));
+            }
+        return Crear(k, L, PivotCentro);
+    }
+
+    public static Sprite Papeles(int v)
+    {
+        string k = "papeles_" + v;
+        Sprite s;
+        if (EnCache(k, out s)) return s;
+        Lienzo L = new Lienzo(20, 12);
+        System.Random r = new System.Random(v * 7 + 1);
+        Color papel = Col.H("#cfc8b5"), linea = Col.H("#8a8f9a");
+        for (int i = 0; i < 3; i++)
+        {
+            int x = r.Next(12), y = r.Next(6), w = 4 + r.Next(3), h = 3 + r.Next(3);
+            L.R(x, y, x + w, y + h, Col.Oscuro(papel, 0.85f + 0.15f * (float)r.NextDouble()));
+            for (int yy = y + 1; yy < y + h; yy += 2) L.R(x + 1, yy, x + w - 1, yy, linea);
+            L.P(x + w, y + h, Col.Oscuro(papel, 0.6f));
+        }
+        if (v % 2 == 0) { L.P(15, 2, Col.H("#6b0f0f")); L.P(16, 2, Col.H("#6b0f0f")); L.P(16, 3, Col.Alfa(Col.H("#6b0f0f"), 0.6f)); }   // gotas
+        return Crear(k, L, PivotCentro);
+    }
+
+    // Charco de agua: oscuro y con brillos (con las luces parece que refleja)
+    public static Sprite Charco(int v)
+    {
+        string k = "agua_charco_" + v;
+        Sprite s;
+        if (EnCache(k, out s)) return s;
+        Lienzo L = new Lienzo(36, 16);
+        for (int y = 0; y < 16; y++)
+            for (int x = 0; x < 36; x++)
+            {
+                float dx = (x - 18f) / 18f, dy = (y - 8f) / 8f;
+                float m = Lienzo.RuidoSuave(x, y * 2f, 4, 36, v + 9);
+                float d = dx * dx + dy * dy + (m - 0.5f) * 0.7f;
+                if (d > 0.85f) continue;
+                Color c = new Color(0.1f, 0.13f, 0.18f, 0.28f);
+                if (d > 0.7f) c = new Color(0.55f, 0.62f, 0.7f, 0.18f);         // borde brillante
+                L.P(x, y, c);
+            }
+        // reflejos
+        for (int x = 9; x < 17; x++) L.P(x, 10, new Color(0.85f, 0.9f, 1f, 0.45f));
+        for (int x = 20; x < 24; x++) L.P(x, 6, new Color(0.85f, 0.9f, 1f, 0.35f));
         return Crear(k, L, PivotCentro);
     }
 

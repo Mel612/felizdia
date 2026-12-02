@@ -2,28 +2,85 @@ using UnityEngine;
 
 public static partial class Arte
 {
-    // Panel con esquinas pixeladas y borde (se estira con 9-slice).
+    // Panel oscuro con borde fino (se estira con 9-slice): marco negro, borde de color,
+    // una línea interior más tenue y el fondo con una textura sucia muy suave.
     public static Sprite Panel(Color fondo, Color borde)
     {
-        string k = "panel_" + ColorUtility.ToHtmlStringRGBA(fondo) + ColorUtility.ToHtmlStringRGBA(borde);
+        string k = "panel3_" + ColorUtility.ToHtmlStringRGBA(fondo) + ColorUtility.ToHtmlStringRGBA(borde);
         Sprite s;
         if (EnCache(k, out s)) return s;
-        Lienzo L = new Lienzo(24, 24);
-        Color sombra = Col.Alfa(Color.black, 0.35f);
-        for (int y = 0; y < 24; y++)
-            for (int x = 0; x < 24; x++)
+        const int N = 24;
+        Lienzo L = new Lienzo(N, N);
+        Color negro = new Color(0.01f, 0.008f, 0.012f, Mathf.Max(fondo.a, 0.85f));
+        Color interior = Col.Alfa(Col.Mezcla(borde, fondo, 0.6f), Mathf.Max(fondo.a, 0.6f));
+        bool claro = fondo.r + fondo.g + fondo.b > 1.6f;     // papeles (cuaderno): sin textura oscura
+        for (int y = 0; y < N; y++)
+            for (int x = 0; x < N; x++)
             {
-                int dx = Mathf.Min(x, 23 - x), dy = Mathf.Min(y, 23 - y);
-                bool esquina = dx + dy < 3;
-                if (esquina) continue;
-                bool enBorde = dx < 2 || dy < 2 || dx + dy < 5;
-                Color c = enBorde ? borde : fondo;
-                if (!enBorde && (dx == 2 || dy == 2) && y > 12) c = Col.Mezcla(fondo, borde, 0.25f);   // brillo arriba
+                int dx = Mathf.Min(x, N - 1 - x), dy = Mathf.Min(y, N - 1 - y);
+                int d = Mathf.Min(dx, dy);
+                if (dx + dy < 2) continue;                          // esquina recortada
+                Color c;
+                if (d == 0) c = negro;
+                else if (d <= 2) c = borde;
+                else if (d == 3) c = interior;
+                else
+                {
+                    c = fondo;
+                    if (!claro) { float v = 0.96f + 0.08f * (y / (float)N); c = new Color(c.r * v, c.g * v, c.b * v, c.a); }
+                }
+                if (d <= 2 && d >= 1 && dx + dy < 4) c = Col.Oscuro(borde, 0.7f);
                 L.P(x, y, c);
             }
-        // Sombra inferior
-        for (int x = 3; x < 21; x++) if (L.G(x, 0).a < 0.1f) L.P(x, 0, sombra);
+        // brillo en el borde de arriba
+        for (int x = 3; x < N - 3; x++) L.P(x, N - 2, Col.Claro(borde, 0.18f));
         return Crear(k, L, PivotCentro, 100f, new Vector4(8, 8, 8, 8));
+    }
+
+    // Lluvia: textura que se repite (se desliza en el menú para que parezca que llueve)
+    static Texture2D lluvia;
+    public static Texture2D TexturaLluvia()
+    {
+        if (lluvia != null) return lluvia;
+        const int N = 128;
+        Lienzo L = new Lienzo(N, N);
+        System.Random r = new System.Random(19);
+        for (int i = 0; i < 70; i++)
+        {
+            int x = r.Next(N), y = r.Next(N), largo = 5 + r.Next(9);
+            float a = 0.12f + 0.25f * (float)r.NextDouble();
+            for (int k = 0; k < largo; k++)
+            {
+                int xx = ((x - k / 3) % N + N) % N, yy = ((y - k) % N + N) % N;
+                L.P(xx, yy, new Color(0.75f, 0.82f, 0.95f, a * (1f - k / (float)largo * 0.5f)));
+            }
+        }
+        lluvia = new Texture2D(N, N, TextureFormat.RGBA32, false);
+        lluvia.filterMode = FilterMode.Point;
+        lluvia.wrapMode = TextureWrapMode.Repeat;
+        Color32[] c32 = new Color32[L.px.Length];
+        for (int i = 0; i < c32.Length; i++) c32[i] = L.px[i];
+        lluvia.SetPixels32(c32);
+        lluvia.Apply();
+        return lluvia;
+    }
+
+    // Degradado vertical (niebla abajo) u horizontal (sombra a la izquierda del menú)
+    public static Sprite Degradado(string clave, bool horizontal, Color c, float potencia)
+    {
+        Sprite s;
+        if (EnCache(clave, out s)) return s;
+        int n = 64;
+        Lienzo L = horizontal ? new Lienzo(n, 4) : new Lienzo(4, n);
+        for (int i = 0; i < n; i++)
+        {
+            float t = 1f - i / (float)(n - 1);
+            Color k = Col.Alfa(c, c.a * Mathf.Pow(t, potencia));
+            if (horizontal) L.R(i, 0, i, 3, k); else L.R(0, i, 3, i, k);
+        }
+        Sprite sp = Crear(clave, L, PivotCentro, 100f, Vector4.zero);
+        sp.texture.filterMode = FilterMode.Bilinear;
+        return sp;
     }
 
     // Hoja de cuaderno con líneas (se repite).

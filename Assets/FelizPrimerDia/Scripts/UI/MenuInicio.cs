@@ -21,11 +21,91 @@ public class MenuInicio : MonoBehaviour
     Juego juego;
     RectTransform raiz, panelInfo;
     Text txtOpciones, txtInfo, txtTitulo, txtMateo;
+    RawImage lluvia;
     int seleccion;
     bool empezar;
     bool infoAbierta, eligiendoNoche, eligiendoEspacio, ocupado;
     float tTrueno = 4f, tPepino = 2f, tTitulo;
     SpriteRenderer pepino, farol;
+
+    // ---------- Fondo ilustrado (Resources/Fondos/Menu_Noche.png, 1600x540, se ve en pixel art) ----------
+    // Se ajusta a cualquier pantalla: llena el alto y, si sobra ancho, muestra más ciudad a la izquierda.
+    // El edificio queda siempre a la derecha y el menú sobre la ciudad y el Illimani.
+    const float FondoW = 1600f, FondoH = 540f;
+    const float FocoX = 1480f;                 // borde derecho del edificio (+ farol): siempre visible
+    RectTransform fondo, pepinoUI, farolUI, lobbyUI;
+    Image imgPepino;
+    float tLobby;
+
+    public static bool HayFondo { get { return TexturaFondo() != null; } }
+
+    static Texture2D TexturaFondo()
+    {
+        Texture2D t = Resources.Load<Texture2D>("Fondos/Menu_Noche");
+        if (t != null) { t.filterMode = FilterMode.Point; t.wrapMode = TextureWrapMode.Clamp; }
+        return t;
+    }
+
+    // Un elemento puesto en coordenadas del dibujo (x desde la izquierda, y desde arriba, en px del fondo)
+    RectTransform EnFondo(string nombre, Sprite s, float x, float yPies, float alto, Color c, Vector2 pivote)
+    {
+        Image im = Util.Imagen(fondo, nombre, s, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+        im.color = c;
+        im.raycastTarget = false;
+        im.preserveAspect = true;
+        RectTransform r = im.rectTransform;
+        float ancho = s != null ? alto * s.rect.width / s.rect.height : alto;
+        Vector2 a = new Vector2(x / FondoW, 1f - yPies / FondoH);
+        r.anchorMin = r.anchorMax = a;
+        r.pivot = pivote;
+        r.sizeDelta = Vector2.zero;
+        r.gameObject.AddComponent<TamFondo>().Iniciar(ancho / FondoW, alto / FondoH);
+        return r;
+    }
+
+    void ArmarFondo(Vector2 cero, Vector2 uno)
+    {
+        Texture2D tx = TexturaFondo();
+        if (tx == null) return;
+        Util.Panel(raiz, "Negro", Color.black, cero, uno, cero, cero).GetComponent<Image>().raycastTarget = false;
+        RawImage ri = new GameObject("Fondo (Menu_Noche.png)", typeof(RectTransform)).AddComponent<RawImage>();
+        ri.transform.SetParent(raiz, false);
+        ri.texture = tx;
+        ri.uvRect = new Rect(0f, 0f, 1f, 1f);
+        ri.raycastTarget = false;
+        fondo = ri.rectTransform;
+        fondo.anchorMin = fondo.anchorMax = new Vector2(0f, 0f);
+        fondo.pivot = Vector2.zero;
+        AjustarFondo();
+
+        // Lobby encendido (el tubo falla de vez en cuando)
+        lobbyUI = EnFondo("Lobby (parpadeo)", Arte.Luz(), 1255f, 462f, 120f, new Color(0.55f, 0.85f, 0.85f, 0.18f), new Vector2(0.5f, 0f));
+        // El Pepino parado en la calle, bajo la lluvia, frente a la U
+        Sprite sp = Arte.Pepino() != null ? Arte.Pepino().Frente : null;
+        pepinoUI = EnFondo("Pepino", sp, 1392f, 506f, 84f, new Color(0.5f, 0.48f, 0.58f, 1f), new Vector2(0.5f, 0f));
+        imgPepino = pepinoUI.GetComponent<Image>();
+        EnFondo("Sombra del Pepino", Arte.Sombra(), 1392f, 509f, 8f, new Color(0f, 0f, 0f, 0.55f), new Vector2(0.5f, 0.5f));
+        pepinoUI.SetAsLastSibling();
+        // Halo del farol de la derecha (parpadea)
+        farolUI = EnFondo("Luz del farol", Arte.Luz(), 1498f, 360f, 120f, new Color(1f, 0.82f, 0.5f, 0.25f), new Vector2(0.5f, 0.5f));
+    }
+
+    void AjustarFondo()
+    {
+        if (fondo == null || raiz == null) return;
+        Rect r = raiz.rect;
+        if (r.width <= 1f || r.height <= 1f) { r = new Rect(0, 0, 1920, 1080); }
+        float esc = Mathf.Max(r.height / FondoH, r.width / FondoW);
+        float dw = FondoW * esc, dh = FondoH * esc;
+        float x = r.width * 0.985f - FocoX * esc;               // el edificio pegado a la derecha
+        x = Mathf.Clamp(x, r.width - dw, 0f);
+        fondo.sizeDelta = new Vector2(dw, dh);
+        fondo.anchoredPosition = new Vector2(x, 0f);           // la calle siempre abajo; si sobra, se corta el cielo
+    }
+
+    // Encuadre del fondo: se ve el cielo con la luna, el edificio y la vereda mojada
+    public static Vector2 CamaraOffset { get { return FachadaUnifranz.EdificioDibujado(true) ? new Vector2(-6.2f, 4.4f) : new Vector2(-0.6f, 5.1f); } }
+    public const float CamaraZoom = 7.5f;
 
     public static IEnumerator Mostrar(Juego j)
     {
@@ -34,8 +114,9 @@ public class MenuInicio : MonoBehaviour
         j.ui.HudVisible = false;
         // La entrada de la Unifranz de noche (se arma lejos del campus)
         Vector2 o = FachadaUnifranz.OrigenNoche;
-        FachadaUnifranz.Construir(c, o, true);
-        c.Camara(o + new Vector2(-1.2f, 4.2f), 6.6f);
+        bool conFondo = TexturaFondo() != null;          // ilustración del menú: no hace falta armar la fachada
+        if (!conFondo) FachadaUnifranz.Construir(c, o, true);
+        c.Camara(o + CamaraOffset, CamaraZoom);
         j.ui.Telon(1f, 0f);
         j.ui.Telon(0f, 2.5f);
         Sonido.Musica("m_menu", 2f);
@@ -51,10 +132,13 @@ public class MenuInicio : MonoBehaviour
         rt.offsetMax = Vector2.zero;
         MenuInicio m = go.AddComponent<MenuInicio>();
         m.juego = j;
-        m.pepino = c.Actor("Pepino", Arte.Pepino(), o + new Vector2(5.6f, -0.9f));      // bajo el farol
-        m.farol = c.Objeto("Luz del farol (parpadeo)", Arte.Luz(), o + new Vector2(5.6f, 0.6f), 30001);
-        m.farol.color = new Color(1f, 0.85f, 0.55f, 0.2f);
-        m.farol.transform.localScale = new Vector3(2.4f, 2.4f, 1f);
+        if (!conFondo)
+        {
+            m.pepino = c.Actor("Pepino", Arte.Pepino(), o + new Vector2(5.6f, -0.9f));      // bajo el farol
+            m.farol = c.Objeto("Luz del farol (parpadeo)", Arte.Luz(), o + new Vector2(5.6f, 0.6f), 30001);
+            m.farol.color = new Color(1f, 0.85f, 0.55f, 0.2f);
+            m.farol.transform.localScale = new Vector3(2.4f, 2.4f, 1f);
+        }
         m.Construir();
 
         while (!m.empezar) yield return null;
@@ -119,35 +203,47 @@ public class MenuInicio : MonoBehaviour
     void Construir()
     {
         Vector2 cero = Vector2.zero, uno = Vector2.one;
-        raiz = Util.Panel(transform, "Menú", new Color(0.01f, 0.01f, 0.05f, 0.45f), cero, uno, cero, cero);
-        Util.Imagen(raiz, "Sangre", Arte.Chorreado(), new Vector2(0, 0.8f), new Vector2(1, 1), cero, cero);
+        raiz = Util.Panel(transform, "Menú", new Color(0.01f, 0.01f, 0.04f, 0.2f), cero, uno, cero, cero);
+        ArmarFondo(cero, uno);
 
-        // El título se achica solo si la ventana es angosta (antes se cortaba a la derecha)
-        txtTitulo = Util.TextoUI(raiz, "FELIZ PRIMER DÍA", 110, Util.Hex("#f1faee"), TextAnchor.MiddleLeft, new Vector2(0.05f, 0.64f), new Vector2(0.97f, 0.86f), cero, cero);
-        txtTitulo.fontStyle = FontStyle.Bold;
+        // Lluvia (se mueve en Update), niebla abajo y sombra a la izquierda para leer el menú
+        lluvia = new GameObject("Lluvia", typeof(RectTransform)).AddComponent<RawImage>();
+        lluvia.transform.SetParent(raiz, false);
+        RectTransform rl = lluvia.rectTransform;
+        rl.anchorMin = cero; rl.anchorMax = uno; rl.offsetMin = rl.offsetMax = cero;
+        lluvia.texture = Arte.TexturaLluvia();
+        lluvia.uvRect = new Rect(0f, 0f, 1920f / 384f, 1080f / 384f);
+        lluvia.raycastTarget = false;
+        Util.Imagen(raiz, "Niebla", Arte.Degradado("niebla", false, new Color(0.55f, 0.6f, 0.72f, 0.28f), 1.6f), cero, new Vector2(1f, 0.32f), cero, cero).raycastTarget = false;
+        Util.Imagen(raiz, "Sombra del menú", Arte.Degradado("sombra_menu", true, new Color(0f, 0f, 0.01f, fondo != null ? 0.78f : 0.88f), 1.2f), cero, new Vector2(fondo != null ? 0.55f : 0.62f, 1f), cero, cero).raycastTarget = false;
+
+        // Título: FELIZ PRIMER en hueso y DÍA en rojo (letra de cartel)
+        txtTitulo = Util.Titulo(Util.TextoUI(raiz, "FELIZ PRIMER <color=" + Util.Tema.RojoHex + ">DÍA</color>", 200, Util.Tema.Hueso, TextAnchor.LowerLeft, new Vector2(0.05f, 0.62f), new Vector2(0.97f, 0.9f), cero, cero));
         txtTitulo.horizontalOverflow = HorizontalWrapMode.Wrap;
         txtTitulo.verticalOverflow = VerticalWrapMode.Truncate;
         txtTitulo.resizeTextForBestFit = true;
-        txtTitulo.resizeTextMinSize = 40;
-        txtTitulo.resizeTextMaxSize = 110;
+        txtTitulo.resizeTextMinSize = 60;
+        txtTitulo.resizeTextMaxSize = 200;
         Shadow sh = txtTitulo.gameObject.AddComponent<Shadow>();
-        sh.effectColor = new Color(0.5f, 0f, 0f, 0.95f);
-        sh.effectDistance = new Vector2(7, -7);
-        Util.TextoUI(raiz, "UNIFRANZ  ·  SEDE LA PAZ", 34, Util.Hex("#ffd166"), TextAnchor.UpperLeft, new Vector2(0.055f, 0.57f), new Vector2(0.9f, 0.64f), cero, cero);
+        sh.effectColor = new Color(0f, 0f, 0f, 0.9f);
+        sh.effectDistance = new Vector2(6, -6);
+        Util.Panel(raiz, "Línea roja", Util.Tema.Rojo, new Vector2(0.055f, 0.605f), new Vector2(0.055f, 0.605f), new Vector2(0, -3), new Vector2(560, 3));
+        Util.TextoUI(raiz, "UNIFRANZ  <color=" + Util.Tema.RojoHex + ">·</color>  SEDE LA PAZ     <color=#5f5866>SURVIVAL HORROR 2D</color>", 28, Util.Tema.Gris, TextAnchor.UpperLeft, new Vector2(0.055f, 0.53f), new Vector2(0.9f, 0.59f), cero, cero);
 
         // Opciones: caja con tamaño automático para que nunca se encimen con el pie
-        txtOpciones = Util.TextoUI(raiz, "", 40, Color.white, TextAnchor.UpperLeft, new Vector2(0.06f, 0.1f), new Vector2(0.5f, 0.55f), cero, cero);
+        txtOpciones = Util.Titulo(Util.TextoUI(raiz, "", 60, Color.white, TextAnchor.UpperLeft, new Vector2(0.06f, 0.09f), new Vector2(0.5f, 0.51f), cero, cero));
         txtOpciones.verticalOverflow = VerticalWrapMode.Truncate;
         txtOpciones.resizeTextForBestFit = true;
-        txtOpciones.resizeTextMinSize = 20;
-        txtOpciones.resizeTextMaxSize = 40;
-        txtOpciones.lineSpacing = 1.25f;
-        txtOpciones.gameObject.AddComponent<Outline>().effectColor = Color.black;
+        txtOpciones.resizeTextMinSize = 24;
+        txtOpciones.resizeTextMaxSize = 60;
+        txtOpciones.lineSpacing = 0.95f;
+        Shadow so = txtOpciones.gameObject.AddComponent<Shadow>();
+        so.effectColor = new Color(0f, 0f, 0f, 0.85f);
+        so.effectDistance = new Vector2(3, -3);
 
-        Util.TextoUI(raiz, "Flechas: elegir     E: aceptar     M: sonido", 22, new Color(1, 1, 1, 0.5f), TextAnchor.LowerLeft, new Vector2(0.06f, 0.015f), new Vector2(0.5f, 0.07f), cero, cero);
+        Util.TextoUI(raiz, "↑ ↓  elegir      E  aceptar      M  sonido", 22, new Color(0.6f, 0.56f, 0.62f, 0.8f), TextAnchor.LowerLeft, new Vector2(0.06f, 0.015f), new Vector2(0.5f, 0.07f), cero, cero);
         txtMateo = Util.TextoUI(raiz, "", 22, Color.white, TextAnchor.LowerRight, new Vector2(0.5f, 0.015f), new Vector2(0.97f, 0.07f), cero, cero);
         txtMateo.gameObject.AddComponent<Outline>().effectColor = Color.black;
-
         panelInfo = Util.PanelArteCentro(raiz, "Info", new Color(0.04f, 0.03f, 0.07f, 0.95f), Util.Hex("#ffd166"), new Vector2(380, -40), new Vector2(1000, 820));
         txtInfo = Util.TextoRelleno(panelInfo, "", 26, Color.white, TextAnchor.UpperLeft, 30);
         panelInfo.gameObject.SetActive(false);
@@ -160,8 +256,8 @@ public class MenuInicio : MonoBehaviour
         System.Text.StringBuilder sb = new System.Text.StringBuilder();
         for (int i = 0; i < nombres.Count; i++)
         {
-            string color = ids[i] == "cuarto" ? "#c77dff" : "#bbbbbb";
-            sb.Append(i == seleccion ? "<color=#ff4d4d>>  " + nombres[i] + "</color>" : "<color=" + color + ">     " + nombres[i] + "</color>");
+            string color = ids[i] == "cuarto" ? "#b07de0" : "#b9b1a6";
+            sb.Append(i == seleccion ? "<color=" + Util.Tema.RojoHex + ">▸ " + nombres[i] + "</color>" : "<color=" + color + ">   " + nombres[i] + "</color>");
             if (i < nombres.Count - 1) sb.Append("\n");
         }
         txtOpciones.text = sb.ToString();
@@ -184,7 +280,8 @@ public class MenuInicio : MonoBehaviour
 
         // Título que late, truenos y el Pepino que se mueve
         tTitulo += Time.deltaTime;
-        txtTitulo.color = Color.Lerp(Util.Hex("#f1faee"), Util.Hex("#ffb3b3"), (Mathf.Sin(tTitulo * 2f) + 1f) * 0.25f);
+        txtTitulo.color = Color.Lerp(Util.Tema.Hueso, Util.Hex("#f5c9c9"), (Mathf.Sin(tTitulo * 2f) + 1f) * 0.2f);
+        if (lluvia != null) { Rect u = lluvia.uvRect; u.x = tTitulo * -0.35f; u.y = tTitulo * 1.9f; lluvia.uvRect = u; }
         tTrueno -= Time.deltaTime;
         if (tTrueno <= 0f)
         {
@@ -193,12 +290,24 @@ public class MenuInicio : MonoBehaviour
             juego.ui.Destello(Color.white, 0.35f);
         }
         tPepino -= Time.deltaTime;
-        if (tPepino <= 0f && pepino != null)
-        {
-            tPepino = Random.Range(1.5f, 3.5f);
-            pepino.flipX = !pepino.flipX;
-        }
+        if (tPepino <= 0f && pepino != null) pepino.flipX = !pepino.flipX;
         if (farol != null) farol.color = new Color(1f, 0.85f, 0.55f, Random.value < 0.03f ? 0.05f : 0.35f);
+        if (fondo != null)
+        {
+            AjustarFondo();
+            if (farolUI != null) farolUI.GetComponent<Image>().color = new Color(1f, 0.82f, 0.5f, Random.value < 0.03f ? 0.04f : 0.25f);
+            tLobby -= Time.deltaTime;
+            if (lobbyUI != null)
+            {
+                if (tLobby <= 0f) tLobby = Random.value < 0.15f ? 0.12f : Random.Range(0.4f, 2f);
+                lobbyUI.GetComponent<Image>().color = new Color(0.55f, 0.85f, 0.85f, tLobby < 0.15f && Random.value < 0.6f ? 0.02f : 0.18f);
+            }
+            if (tPepino <= 0f && imgPepino != null)
+            {
+                Vector3 s = pepinoUI.localScale; s.x = -s.x; pepinoUI.localScale = s;   // mira a un lado y al otro
+            }
+        }
+        if (tPepino <= 0f) tPepino = Random.Range(1.5f, 3.5f);
 
         int n = Entrada.NumeroBajado();
         if (eligiendoNoche || eligiendoEspacio)
@@ -272,6 +381,23 @@ public class MenuInicio : MonoBehaviour
         ocupado = false;
     }
 
+    // Nueva partida con algo guardado: avisa que se va a borrar y pregunta
+    IEnumerator ConfirmarNueva()
+    {
+        ocupado = true;
+        Resultado<bool> r = new Resultado<bool>();
+        yield return StartCoroutine(PanelConfirmar.Preguntar(transform, "¿Empezar una NUEVA PARTIDA?",
+            "<color=#ff6b6b>Se borrará tu partida guardada</color> y empezarás desde el Día 1.\nTus logros y lo que desbloqueaste no se pierden.", r));
+        if (r.valor)
+        {
+            Guardado.BorrarTodo();
+            ArmarOpciones();
+            Dibujar();
+            empezar = true;
+        }
+        ocupado = false;
+    }
+
     IEnumerator PreguntarSalir()
     {
         ocupado = true;
@@ -335,7 +461,10 @@ public class MenuInicio : MonoBehaviour
         string id = ids[seleccion];
         switch (id)
         {
-            case "nueva": empezar = true; return;
+            case "nueva":
+                if (Guardado.HayAlguno) { StartCoroutine(ConfirmarNueva()); return; }
+                empezar = true;
+                return;
             case "continuar":
             {
                 int ultimo = Guardado.Ultimo();
@@ -358,12 +487,29 @@ public class MenuInicio : MonoBehaviour
                 "Valeria Quispe vive su primer día en la U... una y otra vez.\n" +
                 "Consigue los 4 sellos del Pasaporte de Carreras (Medicina, Derecho,\nPeriodismo e Ing. de Sistemas) y entra a la Bienvenida a las 18:00.\n" +
                 "Cada vez que mueres, el día vuelve a empezar, pero lo que aprendes queda en tu cuaderno.\n" +
-                "Para guardar, usa las <color=#ffd166>máquinas de escribir</color> junto a las escaleras.\n\n" +
+                "Para guardar, usa las <color=#ffd166>máquinas expendedoras</color> del pasillo (una en cada piso).\n\n" +
                 "<color=#ffd166>WASD / Flechas</color>  moverse     <color=#ffd166>Shift</color>  correr\n" +
                 "<color=#ffd166>E</color>  hablar / usar     <color=#ffd166>1-4</color>  elegir opciones\n" +
                 "<color=#ffd166>Tab</color>  cuaderno de pistas y logros     <color=#ffd166>M</color>  sonido\n" +
                 "<color=#ffd166>P</color>  pausa (opciones, volver al menú)\n" +
                 "<color=#ffd166>Espacio</color>  saltar (persecuciones)     <color=#ffd166>Esc</color>  saltar cinemáticas\n\n" +
                 "<color=#888888>E para volver</color>";
+    }
+}
+
+// Tamaño de un elemento del fondo del menú como fracción del fondo (sigue al fondo al cambiar la pantalla)
+public class TamFondo : MonoBehaviour
+{
+    float fw, fh;
+    RectTransform rt, padre;
+    public void Iniciar(float anchoFrac, float altoFrac) { fw = anchoFrac; fh = altoFrac; Aplicar(); }
+    void LateUpdate() { Aplicar(); }
+    void Aplicar()
+    {
+        if (rt == null) rt = GetComponent<RectTransform>();
+        if (padre == null && rt != null) padre = rt.parent as RectTransform;
+        if (rt == null || padre == null) return;
+        Vector2 p = padre.sizeDelta;
+        rt.sizeDelta = new Vector2(p.x * fw, p.y * fh);
     }
 }

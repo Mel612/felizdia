@@ -305,9 +305,10 @@ public class NocheMonitoreo : MonoBehaviour
             mundo.persianaDer.enabled = puertaDer;
             mundo.enPuertaIzq.enabled = izq != null && !puertaIzq;
             mundo.enPuertaDer.enabled = der != null && !puertaDer;
-            if (izq != null) { mundo.enPuertaIzq.sprite = izq.sprite; mundo.enPuertaIzq.color = sombra; }
-            if (der != null) { mundo.enPuertaDer.sprite = der.sprite; mundo.enPuertaDer.color = sombra; }
-            mundo.oficina.color = luzOficina;
+            if (izq != null) { mundo.enPuertaIzq.sprite = izq.sprite; mundo.enPuertaIzq.color = sombra; MundoCuarto.AjustarEnPuerta(mundo.enPuertaIzq); }
+            if (der != null) { mundo.enPuertaDer.sprite = der.sprite; mundo.enPuertaDer.color = sombra; MundoCuarto.AjustarEnPuerta(mundo.enPuertaDer); }
+            mundo.Tenir(luzOficina);
+            mundo.Monitores(sinEnergia ? 2 : (izq != null && !puertaIzq) || (der != null && !puertaDer) ? 1 : 0);
             if (mundo.luz != null) mundo.luz.enabled = !sinEnergia;
         }
         else
@@ -391,7 +392,8 @@ public class NocheMonitoreo : MonoBehaviour
         }
         else
         {
-            yield return new WaitForSeconds(0.9f);
+            yield return new WaitForSeconds(0.5f);
+            yield return StartCoroutine(CinematicaMuerte.DesenlaceSimple(transform, "Cuarto_Secreto"));
             txtCentro.text = "<color=#ff4d4d>TE ATRAPARON</color>\n<size=40>Noche " + noche + "</size>";
         }
         yield return new WaitForSeconds(2.5f);

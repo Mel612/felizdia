@@ -13,6 +13,29 @@ public static class Pistas
 
     public static readonly Dictionary<string, Pista> Catalogo = new Dictionary<string, Pista>
     {
+        { "nota_estrado", new Pista("La nota bajo el estrado",
+            "Alguien pegó un papel debajo del estrado de testigos, justo donde me escondí. Sabe cuánto tiempo estuve ahí y qué hice con las llamadas de Camila. " +
+            "El Pepino no solo me persigue: recuerda lo que hago en cada bucle.") },
+        { "camila_llamo_cabina", new Pista("Camila en la cabina",
+            "Camila me llamó: \"Hay alguien afuera de la cabina\". Luego: \"No vengas. Esta vez ya sé lo que pasa si vienes\". " +
+            "¿Esta vez? La cabina de luces está al fondo del auditorio, en la Bienvenida.") },
+        { "pulsera_1812", new Pista("La pulsera de las 18:12",
+            "En Medicina, el maniquí de la derecha llevaba una pulsera de paciente: VALERIA QUISPE · Ingreso 18:12. " +
+            "La Bienvenida empieza a las 18:00. ¿Qué me pasa doce minutos después? Camila sabía que estaba ahí.") },
+        { "reverso_horario", new Pista("El reverso del horario",
+            "La recepcionista me devolvió mi horario antes de que lo sacara y me llamó \"Vale\". Dijo que YO le pedí mostrarme el reverso. " +
+            "Atrás, con mi letra: «Si Camila te llama, pregúntale qué le dijiste cuando se conocieron». En la puerta de vidrio asomó media máscara.") },
+        { "camila_saludo", new Pista("Lo que le dije a Camila",
+            "Cuando conocí a Camila en el Patio le dije: \"Linda bufanda roja. ¿No te da calor?\". Ella dijo que se la regaló alguien que ya no está.") },
+        { "llamada_falsa", new Pista("Esa no era Camila",
+            "Le pregunté a la voz del celular qué le dije al conocernos. Contestó \"que te gustaba mi sonrisa\". Mentira: le hablé de su bufanda. " +
+            "Se rió con una risa que no era suya. Alguien usa la voz de Camila... igual que usaron la mía en la cabina.") },
+        { "voz_valeria", new Pista("Mi voz en la grabación",
+            "En la grabadora de la cabina están las tres llamadas de Camila. En la última se oye MI voz: \"Camila, abre. Soy yo\". " +
+            "Yo nunca dije eso. ¿Quién usó mi voz? ¿Y por qué Camila recuerda algo que yo no?") },
+        { "seba_esta_vez", new Pista("El mensaje de Seba",
+            "Seba me escribió otra vez a la misma hora, pero no lo mismo: \"Esta vez, si ves a Camila en la cabina, quédate con ella\". " +
+            "¿Esta vez? Empezó a escribir y se detuvo. ¿Cómo sabe lo que acabo de vivir? ¿Cuántas veces me ha intentado avisar?") },
         { "escaleras", new Pista("Las escaleras",
             "Antes de las 9:00 alguien me empujó por el hueco de las escaleras. No debo subir sola. " +
             "¿Diego podría acompañarme? Don Teodoro, el guardia, tiene tarjetas del ascensor.") },

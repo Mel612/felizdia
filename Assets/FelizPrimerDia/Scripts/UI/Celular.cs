@@ -1,3 +1,4 @@
+using System.Collections;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -189,6 +190,73 @@ public class Celular : MonoBehaviour
     }
 
     public static bool HayUnoAbierto;
+
+    // ---------- El segundo mensaje de Seba (desde el Día 2) ----------
+    public const string MensajeSeba1 = "Suerte en tu primer día, hermanita. Y cuidado con la Bienvenida, jaja.";
+    public const string MensajeSeba2 = "Suerte en tu primer día, hermanita. Esta vez, si ves a Camila en la cabina, quédate con ella.";
+
+    // Chat privado con Seba a pantalla completa: llega el mensaje, Valeria contesta "¿Esta vez?",
+    // Seba empieza a escribir... y los tres puntitos desaparecen. Se ve completo la primera vez;
+    // los días siguientes solo llega el mensaje (queda en el chat con C).
+    public static IEnumerator SegundoMensajeSeba(Juego j)
+    {
+        string lineaSeba = "<color=#ffd166><b>Seba</b></color>  <size=18><color=#777777>06:46</color></size>\n" + MensajeSeba2;
+        string lineaVal = "<color=#c77dff><b>Valeria</b></color>  <size=18><color=#777777>06:46</color></size>\n¿Esta vez?";
+        bool primera = Memoria.Aprender("seba_esta_vez");
+        if (!primera)
+        {
+            historial.Add(lineaSeba); historial.Add(lineaVal);
+            j.ui.Toast("Seba: " + MensajeSeba2, 4.5f);
+            Sonido.Efecto("blip", 0.5f, 1.5f);
+            yield break;
+        }
+
+        j.Bloquear("seba");
+        Vector2 cero = Vector2.zero;
+        RectTransform fondo = Util.Panel(j.ui.transform, "Chat con Seba", new Color(0f, 0f, 0f, 0.85f), cero, Vector2.one, cero, cero);
+        RectTransform tel = Util.PanelArteCentro(fondo, "Celular", new Color(0.05f, 0.07f, 0.06f, 0.98f), Util.Hex("#25d366"), cero, new Vector2(720, 860));
+        RectTransform barra = Util.Panel(tel, "Barra", Util.Hex("#075e54"), new Vector2(0, 1), new Vector2(1, 1), new Vector2(6, -96), new Vector2(-6, -6));
+        Text estado = Util.TextoUI(barra, "", 30, Color.white, TextAnchor.MiddleLeft, cero, Vector2.one, new Vector2(24, 0), new Vector2(-10, 0));
+        Text chat = Util.TextoUI(tel, "", 27, Color.white, TextAnchor.UpperLeft, cero, Vector2.one, new Vector2(30, 70), new Vector2(-26, -120));
+        Text pie = Util.TextoUI(tel, "", 22, new Color(1f, 1f, 1f, 0.55f), TextAnchor.LowerCenter, cero, new Vector2(1, 0), new Vector2(0, 16), new Vector2(0, 56));
+        System.Action<string> Estado = delegate (string e) { estado.text = "<b>Seba</b>\n<size=20><color=#cfe9e1>" + e + "</color></size>"; };
+
+        Estado("en línea");
+        yield return Esperar(0.9f);
+        Sonido.Efecto("blip", 0.6f, 1.5f);
+        Sonido.Efecto("zumbido", 0.3f, 1.6f);
+        chat.text = lineaSeba;
+        yield return Esperar(2.8f);
+        Sonido.Efecto("click", 0.5f, 1.4f);
+        chat.text = lineaSeba + "\n\n" + "<color=#c77dff><b>Valeria</b></color>  <size=18><color=#777777>06:46</color></size>\n" + "<size=20><color=#777777>escribiendo...</color></size>";
+        yield return Esperar(1.2f);
+        chat.text = lineaSeba + "\n\n" + lineaVal + "  <size=18><color=#53bdeb>visto</color></size>";
+        yield return Esperar(1.2f);
+        // Seba empieza a escribir...
+        for (int k = 0; k < 14; k++)
+        {
+            Estado("escribiendo" + new string('.', 1 + k % 3));
+            yield return Esperar(0.28f);
+        }
+        // ...y se detiene
+        Estado("en línea");
+        yield return Esperar(1.3f);
+        Estado("últ. vez hace un momento");
+        Sonido.Efecto("zumbido", 0.15f, 0.7f);
+        yield return Esperar(1.6f);
+        chat.text += "\n\n<size=22><color=#8b8290><i>(Seba no responde.)</i></color></size>";
+        yield return Esperar(1.2f);
+        chat.text += "\n\n<color=#e9e2d3><i>¿Cómo sabe lo que acabo de vivir?\n¿Cuántas veces me ha intentado avisar?</i></color>";
+        pie.text = "Presiona E";
+        yield return new WaitForSecondsRealtime(0.4f);
+        while (!Entrada.Avanzar()) yield return null;
+        UnityEngine.Object.Destroy(fondo.gameObject);
+        historial.Add(lineaSeba); historial.Add(lineaVal);
+        j.ui.Toast("Nueva pista en el cuaderno (Tab): El mensaje de Seba", 3.5f);
+        j.Desbloquear("seba");
+    }
+
+    static IEnumerator Esperar(float s) { float t = 0f; while (t < s) { t += Time.unscaledDeltaTime; if (Entrada.Avanzar()) t += 0.5f; yield return null; } }
 
     void Abrir()
     {

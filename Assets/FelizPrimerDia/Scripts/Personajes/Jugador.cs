@@ -58,6 +58,9 @@ public class Jugador : MonoBehaviour
     {
         Juego juego = Juego.I;
         if (juego == null) return;
+        if (anim == null) anim = GetComponent<AnimadorPersonaje>();
+        if (anim != null) anim.corriendo = Corriendo;
+        Vestir(juego);
 
         bool puedeMoverse = !juego.Bloqueado && !Escondido;
         entrada = puedeMoverse ? Entrada.Movimiento() : Vector2.zero;
@@ -74,11 +77,47 @@ public class Jugador : MonoBehaviour
         // Interacción
         cercano = juego.Bloqueado ? null : Interactuable.MasCercano(Posicion);
         juego.ui.Prompt(cercano != null ? "[E] " + cercano.Texto : null);
-        if (cercano != null && juego.PuedeInteractuar && Entrada.Bajada(Tecla.Interactuar))
+        // recién llegado a un piso: medio segundo sin usar cosas (que el E del menú anterior no se repita)
+        if (cercano != null && juego.PuedeInteractuar && Time.timeSinceLevelLoad > 0.6f && Entrada.Bajada(Tecla.Interactuar))
             cercano.Usar();
     }
 
     float tPaso;
+
+    // ---------- Ropa de las misiones ----------
+    // Con la toga (ind_toga) o la bata (ind_bata) Valeria se las pone. Si tiene las dos,
+    // usa la de la facultad donde está; afuera sigue con la última que usó.
+    AnimadorPersonaje anim;
+    string atuendo = "";
+    static string ultimoAtuendo = "";
+    float tVestir;
+
+    void Vestir(Juego juego)
+    {
+        if (Protagonista.EsMateo || anim == null) return;
+        tVestir -= Time.deltaTime;
+        if (tVestir > 0f) return;
+        tVestir = 0.25f;
+        bool toga = Memoria.Tiene("ind_toga"), bata = Memoria.Tiene("ind_bata");
+        string sala = null;
+        if (juego.mapa != null)
+            foreach (Sala s in juego.mapa.Salas.Values)
+                if (s.area.Contains(transform.position)) { sala = s.id; break; }
+        string quiere;
+        if (sala == "medicina" && bata) quiere = "ValeriaMedicina";
+        else if (sala == "derecho" && toga) quiere = "ValeriaDerecho";
+        else if (toga && bata) quiere = ultimoAtuendo != "" ? ultimoAtuendo : "ValeriaMedicina";
+        else if (bata) quiere = "ValeriaMedicina";
+        else if (toga) quiere = "ValeriaDerecho";
+        else quiere = "Valeria";
+        if (quiere == "ValeriaMedicina" && !bata || quiere == "ValeriaDerecho" && !toga) quiere = "Valeria";
+        if (quiere == atuendo) return;
+        SpritesPersonaje sp = HojasPersonajes.Cargar(quiere);
+        if (sp == null) { atuendo = quiere; return; }
+        atuendo = quiere;
+        if (quiere != "Valeria") ultimoAtuendo = quiere;
+        anim.CambiarSprites(sp);
+    }
 
     void FixedUpdate()
     {

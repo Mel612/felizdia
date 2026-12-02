@@ -40,7 +40,7 @@ public static class Pantallas
             PantallaTexto(Cuadro(raiz, n++, "2 · PERSONAJE Y DIFICULTAD  (Nueva partida)", true), "DIFICULTAD", TextoDificultad(), "Presiona 1, 2, 3 o 4");
             PanelPausa.Crear(Cuadro(raiz, n++, "3 · PAUSA  (tecla P)", false), true, "");
             PanelOpciones.Crear(Cuadro(raiz, n++, "4 · OPCIONES  (volumen, brillo, cámara)", false));
-            PanelEspacios.Crear(Cuadro(raiz, n++, "5 · GUARDAR PARTIDA  (máquina de escribir o P)", false), "GUARDAR PARTIDA");
+            PanelEspacios.Crear(Cuadro(raiz, n++, "5 · GUARDAR PARTIDA  (máquina expendedora o P)", false), "GUARDAR PARTIDA");
             MiniMapa.ArmarEn(Cuadro(raiz, n++, "6 · MAPA  (tecla Q)", true), j, Mapa.Origen(0) + new Vector2(-6f, -1.5f));
             Creditos.Crear(Cuadro(raiz, n++, "7 · CRÉDITOS  (suben por la pantalla)", true)).Desplazar(1050f);
             PantallaTexto(Cuadro(raiz, n++, "8 · LOGROS  (menú de inicio)", true), "LOGROS", "<size=24>" + Logros.Texto() + "</size>", "E para volver");

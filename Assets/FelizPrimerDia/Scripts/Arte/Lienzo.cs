@@ -83,6 +83,56 @@ public class Lienzo
         }
     }
 
+    // Ruido suave que se repite sin cortes cada "periodo" píxeles (manchas, suciedad).
+    public static float RuidoSuave(float x, float y, int celdas, int periodo, int semilla)
+    {
+        float fx = x / periodo * celdas, fy = y / periodo * celdas;
+        int x0 = Mathf.FloorToInt(fx), y0 = Mathf.FloorToInt(fy);
+        float tx = fx - x0, ty = fy - y0;
+        tx = tx * tx * (3f - 2f * tx); ty = ty * ty * (3f - 2f * ty);
+        float a = Azar(x0, y0, celdas, semilla), b = Azar(x0 + 1, y0, celdas, semilla);
+        float c = Azar(x0, y0 + 1, celdas, semilla), d = Azar(x0 + 1, y0 + 1, celdas, semilla);
+        return Mathf.Lerp(Mathf.Lerp(a, b, tx), Mathf.Lerp(c, d, tx), ty);
+    }
+
+    static float Azar(int x, int y, int celdas, int semilla)
+    {
+        x = ((x % celdas) + celdas) % celdas; y = ((y % celdas) + celdas) % celdas;
+        unchecked
+        {
+            int h = x * 374761393 + y * 668265263 + semilla * 982451653;
+            h = (h ^ (h >> 13)) * 1274126177;
+            h ^= h >> 16;
+            return (h & 0xffff) / 65535f;
+        }
+    }
+
+    // Varias capas de ruido (más natural)
+    public static float Manchas(float x, float y, int periodo, int semilla)
+    {
+        return RuidoSuave(x, y, 2, periodo, semilla) * 0.5f + RuidoSuave(x, y, 4, periodo, semilla + 7) * 0.3f + RuidoSuave(x, y, 8, periodo, semilla + 13) * 0.2f;
+    }
+
+    // Oscurece (f < 1) o aclara (f > 1) un píxel sin tocar su transparencia
+    public void Multiplicar(int x, int y, float f)
+    {
+        if (!Dentro(x, y)) return;
+        Color c = px[y * w + x];
+        if (c.a <= 0f) return;
+        px[y * w + x] = new Color(Mathf.Clamp01(c.r * f), Mathf.Clamp01(c.g * f), Mathf.Clamp01(c.b * f), c.a);
+    }
+
+    // Tiñe un píxel hacia un color (t = cuánto) sin tocar su transparencia
+    public void Tenir(int x, int y, Color hacia, float t)
+    {
+        if (!Dentro(x, y)) return;
+        Color c = px[y * w + x];
+        if (c.a <= 0f) return;
+        Color m = Col.Mezcla(c, hacia, t);
+        m.a = c.a;
+        px[y * w + x] = m;
+    }
+
     public static bool Igual(Color a, Color b)
     {
         return Mathf.Abs(a.r - b.r) < 0.004f && Mathf.Abs(a.g - b.g) < 0.004f && Mathf.Abs(a.b - b.b) < 0.004f && a.a > 0.5f;
@@ -115,4 +165,13 @@ public static class Col
     }
 
     public static Color Alfa(Color c, float a) { return new Color(c.r, c.g, c.b, a); }
+
+    // Color "gastado": menos saturado y un poco más oscuro (look de terror)
+    public static Color Gastado(Color c, float t)
+    {
+        float g = c.r * 0.3f + c.g * 0.59f + c.b * 0.11f;
+        Color gris = new Color(g, g, g, c.a);
+        Color m = Mezcla(c, gris, t);
+        return new Color(m.r * (1f - t * 0.25f), m.g * (1f - t * 0.25f), m.b * (1f - t * 0.2f), c.a);
+    }
 }

@@ -26,9 +26,35 @@ public class SpritesPersonaje
 {
     public Sprite[] abajo = new Sprite[3];
     public Sprite[] arriba = new Sprite[3];
-    public Sprite[] lado = new Sprite[3];
+    public Sprite[] lado = new Sprite[3];          // mirando a la derecha
+    public Sprite[] izquierda;                      // mirando a la izquierda (si es null se usa "lado" en espejo)
+    public bool hoja;                               // viene de una hoja PNG dibujada (proporciones realistas)
+    public Sprite[] correrAbajo, correrArriba, correrLado, correrIzq;   // carrera (4 cuadros por dirección), opcional
     public Sprite salto, agachada, ataque, golpe;
     public Sprite Frente { get { return abajo[0]; } }
+    public bool animada = true;                     // false = hoja con un solo dibujo (se queda quieto, no pasea)
+
+    // Cuadro de caminata para un tiempo t (en pasos): hojas dibujadas ciclo de 4, pixel art viejo de 2
+    public Sprite Paso(Sprite[] set, float t)
+    {
+        int k = Mathf.Abs((int)t);
+        if (hoja) { int c = k % 4; return c == 0 ? set[1] : c == 2 ? set[2] : set[0]; }
+        return set[1 + k % 2];
+    }
+
+    // De perfil: usa la fila izquierda si existe; si no, la derecha en espejo (flip)
+    public Sprite[] Lado(bool izquierdaMira, out bool flip)
+    {
+        flip = izquierdaMira && izquierda == null;
+        return izquierdaMira && izquierda != null ? izquierda : lado;
+    }
+
+    // Corriendo de perfil (hoja de carrera si existe; si no, la caminata)
+    public Sprite Corriendo(bool izquierdaMira, float t, out bool flip)
+    {
+        if (correrLado != null) { flip = izquierdaMira && correrIzq == null; return (izquierdaMira && correrIzq != null ? correrIzq : correrLado)[Mathf.Abs((int)t) % 4]; }
+        return Paso(Lado(izquierdaMira, out flip), t);
+    }
 }
 
 public static partial class Arte
@@ -58,12 +84,47 @@ public static partial class Arte
         return Ap(ropa, piel, pelo, pantalon, false, Accesorio.Ninguno, null);
     }
 
-    public static SpritesPersonaje Valeria() { return Personaje(Ap("#7b2cbf", "#c68a5a", "#1b1414", "#2b2d42", true, Accesorio.Mochila, "#ffb703")); }
-    public static SpritesPersonaje Pepino() { return Personaje(Ap("#d62828", "#c68a5a", "#111111", "#d62828", false, Accesorio.Pepino, null)); }
+    public static SpritesPersonaje Valeria() { return HojasPersonajes.Cargar("Valeria") ?? Personaje(Ap("#7b2cbf", "#c68a5a", "#1b1414", "#2b2d42", true, Accesorio.Mochila, "#ffb703")); }
+    public static SpritesPersonaje Pepino() { return HojasPersonajes.Cargar("Pepino") ?? Personaje(Ap("#d62828", "#c68a5a", "#111111", "#d62828", false, Accesorio.Pepino, null)); }
     public static SpritesPersonaje Maniqui() { return Personaje(Ap("#d9d9d9", "#e6d5c3", "#e6d5c3", "#d9d9d9", false, Accesorio.Maniqui, null)); }
+
+    // Qué personaje dibujado (Resources/Personajes) le toca a una apariencia de código.
+    // Así ningún personaje queda con el estilo viejo: los de la historia usan su hoja y
+    // los estudiantes sin nombre usan uno de los extras dibujados.
+    static readonly string[] conPeloLargo = { "Fernanda", "Gabriela", "Paola", "Extra01", "Extra03", "Rosa", "Sofia" };
+    static readonly string[] conPeloCorto = { "Nico", "Ivan", "Joaquin", "Marcos", "Martin", "Extra02", "Extra04", "Bruno", "ExtraDiseno", "ExtraAdministracion" };
+    static readonly string[] conBata = { "Lucia", "Ariel", "Lucero" };
+
+    static string HojaPara(Apariencia a)
+    {
+        string ropa = ColorUtility.ToHtmlStringRGB(a.ropa);
+        switch (a.accesorio)
+        {
+            case Accesorio.Pepino: return "Pepino";
+            case Accesorio.Maniqui: return "Maniqui";
+            case Accesorio.Toga: return "Juez";
+        }
+        if (ropa == "7B2CBF") return a.accesorio == Accesorio.Bata ? "ValeriaMedicina" : "Valeria";
+        if (ropa == "1B1B1F" && a.accesorio == Accesorio.Lentes) return "Mateo";
+        if (ropa == "495057" && a.accesorio == Accesorio.Lentes) return "IngVargas";
+        if (ropa == "FFB703" && a.accesorio == Accesorio.Bufanda) return "Camila";
+        if (ropa == "6A040F") return "Andrea";
+        if (ropa == "264653" && a.accesorio == Accesorio.Gorra) return "Teodoro";
+        if (ropa == "1D3557" && a.accesorio == Accesorio.Gorra) return "Guardia";
+        if (ropa == "E76F51" && a.accesorio == Accesorio.Mochila) return "Diego";
+        if (ropa == "3A0CA3") return "Sebastian";
+        int h = 17;
+        foreach (char ch in a.Clave()) h = unchecked(h * 31 + ch);
+        h = Mathf.Abs(h);
+        if (a.accesorio == Accesorio.Bata) return conBata[h % conBata.Length];
+        string[] pool = a.peloLargo ? conPeloLargo : conPeloCorto;
+        return pool[h % pool.Length];
+    }
 
     public static SpritesPersonaje Personaje(Apariencia a)
     {
+        SpritesPersonaje dib = HojasPersonajes.Cargar(HojaPara(a));
+        if (dib != null) return dib;
         string k = a.Clave();
         SpritesPersonaje sp;
         if (cachePj.TryGetValue(k, out sp)) return sp;
@@ -80,6 +141,26 @@ public static partial class Arte
         sp.golpe = CrearPj(k + "_golpe", DibujarPersonaje(a, 2, 1, Pose.Golpe));
         cachePj[k] = sp;
         return sp;
+    }
+
+    // Retrato de busto (cabeza y hombros) para la caja de diálogo
+    public static Sprite Busto(Sprite cuerpo)
+    {
+        if (cuerpo == null || cuerpo.texture == null) return cuerpo;
+        if (cuerpo.rect.height < 40) return cuerpo;          // ñatita y otros sprites pequeños: enteros
+        string k = "busto_" + cuerpo.name;
+        Sprite s;
+        if (EnCache(k, out s)) return s;
+        Rect r = cuerpo.rect;
+        bool realista = r.height >= 100f;               // hojas dibujadas: cabeza chica, se corta más arriba
+        float alto = Mathf.Round(r.height * (realista ? 0.42f : 0.62f));
+        float arriba = realista ? 2f : 0f;
+        float ancho = realista ? Mathf.Round(r.width * 0.72f) : r.width;
+        float x0 = r.x + Mathf.Round((r.width - ancho) / 2f);
+        s = Sprite.Create(cuerpo.texture, new Rect(x0, r.y + r.height - alto - arriba, ancho, alto), PivotCentro, cuerpo.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+        s.name = k;
+        cache[k] = s;
+        return s;
     }
 
     static Sprite CrearPj(string k, Lienzo L) { return Crear(k, L, PivotCentro, PPUPersonaje, Vector4.zero); }

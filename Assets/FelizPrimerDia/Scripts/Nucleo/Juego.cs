@@ -112,6 +112,16 @@ public class Juego : MonoBehaviour
         // ¿La escena tiene el campus dibujado? Entonces se usa ese.
         GameObject dibujado = GameObject.Find(Horno.NombreRaiz);
         if (dibujado == null) dibujado = GameObject.Find(Horno.NombreRaizAntiguo);
+        // Escena dibujada con arte viejo: se esconde y todo se arma por código (si no, los objetos se mezclan
+        // y aparecen muebles viejos, cuadros negros y paredes invisibles que tapan el paso)
+        if (dibujado != null && tipoEscena != TipoEscena.Pantallas && tipoEscena != TipoEscena.Galeria &&
+            dibujado.transform.Find(Horno.NombreVersion) == null)
+        {
+            Debug.LogWarning("[Feliz Primer Día] La escena se dibujó con una versión anterior del arte: se arma por código. " +
+                             "Usa Feliz Primer Día ▸ Construir escenas para volver a dibujarla.");
+            dibujado.SetActive(false);
+            dibujado = null;
+        }
         if (dibujado != null) Horno.Cargar(dibujado.transform);
         else Horno.Olvidar();
 
@@ -122,7 +132,9 @@ public class Juego : MonoBehaviour
         dialogo = Dialogo.Crear(ui);
         Ajustes.Aplicar();                  // volumen y brillo guardados
 
+        Atmosfera.ConLuz = Atmosfera.EsTipoConLuz(tipoEscena);
         ConstruirContenido(Raiz, false);
+        Atmosfera.Montar(this);     // luces, penumbra y filtro de terror
         if (tipoEscena == TipoEscena.Piso)
         {
             MiniMapa.Crear(this);     // mapa (Q) con tus misiones
@@ -185,7 +197,7 @@ public class Juego : MonoBehaviour
         else if (tipoEscena == TipoEscena.Menu)
         {
             // La entrada de la Unifranz de noche (el fondo del menú) queda dibujada en la escena
-            if (horneando)
+            if (horneando && !MenuInicio.HayFondo)      // con el fondo ilustrado (Menu_Noche.png) no hace falta
             {
                 FachadaUnifranz.Construir(null, FachadaUnifranz.OrigenNoche, true);
                 // Figuras de muestra (en el juego las pone la pantalla de inicio)
@@ -233,6 +245,7 @@ public class Juego : MonoBehaviour
         yield return Persecucion.Jugar(EscenarioPersecucion.Pasillo, p, r);
         if (!r.valor)
         {
+            EscenaMuerte = "Caida";
             Morir("El Pepino te alcanzó al final del pasillo. Lo último que viste fue su sonrisa pintada.", null, TipoMuerte.Cuchillo);
             yield break;
         }
@@ -315,6 +328,9 @@ public class Juego : MonoBehaviour
         Horno.Olvidar();
         Horno.Horneando = true;
         GameObject raizH = new GameObject(Horno.NombreRaiz);
+        GameObject marca = new GameObject(Horno.NombreVersion);                 // marca de versión del arte
+        marca.transform.SetParent(raizH.transform, false);
+        marca.AddComponent<IdHorneado>().id = "__" + Horno.VersionArte;      // (con id para que el editor no la borre)
         GameObject goTmp = new GameObject("tmp");
         Juego anterior = I;
         try
@@ -582,6 +598,12 @@ public class Juego : MonoBehaviour
                 "Presiona E", Util.Hex("#000000"));
             yield return new WaitForSeconds(0.4f);
             while (!Entrada.Avanzar()) yield return null;
+            // A la misma hora que el primer día, Seba vuelve a escribir... pero otra cosa
+            if (!Protagonista.EsMateo)
+            {
+                ui.OcultarPantalla();
+                yield return StartCoroutine(Celular.SegundoMensajeSeba(this));
+            }
         }
         ui.OcultarPantalla();
         Desbloquear("intro");
@@ -777,6 +799,10 @@ public class Juego : MonoBehaviour
         Terminado = true;
         Memoria.Muertes++;
         Logros.RegistrarMuerte(tipo);
+        // Qué desenlace dibujado se ve (el que llama puede elegir uno con EscenaMuerte)
+        string escenaDib = !string.IsNullOrEmpty(EscenaMuerte) ? EscenaMuerte
+            : CinematicaMuerte.EscenaPara(recuerdo, tipo, tipoEscena == TipoEscena.Bienvenida);
+        EscenaMuerte = null;
         bool nuevo = Memoria.Aprender(recuerdo);
         if (!nuevo && Dificultad.PistaExtra)
         {
@@ -784,8 +810,11 @@ public class Juego : MonoBehaviour
             foreach (string id in PistasDeAyuda)
                 if (Memoria.Aprender(id)) { recuerdo = id; nuevo = true; break; }
         }
-        StartCoroutine(SecuenciaMuerte(motivo, nuevo ? recuerdo : null, tipo));
+        StartCoroutine(SecuenciaMuerte(motivo, nuevo ? recuerdo : null, tipo, escenaDib));
     }
+
+    // Para elegir el desenlace dibujado de la próxima muerte ("Casillero", "Caida", "Pasillo"...)
+    public static string EscenaMuerte;
 
     static readonly string[] PistasDeAyuda = { "escaleras", "sis_ups", "med_maniqui", "der_estrado", "per_reflector", "quien_es", "natita", "pepino_aprende" };
 
@@ -804,12 +833,12 @@ public class Juego : MonoBehaviour
             true, "final_pesadilla"));
     }
 
-    IEnumerator SecuenciaMuerte(string motivo, string recuerdoNuevo, TipoMuerte tipo)
+    IEnumerator SecuenciaMuerte(string motivo, string recuerdoNuevo, TipoMuerte tipo, string escenaDib)
     {
         ui.Prompt(null);
         if (jugador != null)
             Util.Plano("Sangre", Raiz, Arte.Sangre(Memoria.Muertes % 4), jugador.Posicion + new Vector2(0f, -0.6f), -950);
-        yield return StartCoroutine(CinematicaMuerte.Reproducir(ui, tipo));
+        yield return StartCoroutine(CinematicaMuerte.Reproducir(ui, tipo, escenaDib));
         string cuerpo = motivo;
         if (recuerdoNuevo != null && Pistas.Existe(recuerdoNuevo))
             cuerpo += "\n\n<size=28><color=#ffd166>Nuevo recuerdo: " + Pistas.Catalogo[recuerdoNuevo].titulo + "</color></size>";

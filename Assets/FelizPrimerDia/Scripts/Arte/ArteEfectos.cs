@@ -119,6 +119,8 @@ public static partial class Arte
     // Pared del pasillo vista de lado: zócalo, baranda y pintura. 32 x 96 px = 2 x 6 m.
     public static Sprite ParedLateral(Color pintura)
     {
+        Sprite d = ParedDibujada(pintura, 6f, true);
+        if (d != null) return d;
         string k = "pared_lat_" + ColorUtility.ToHtmlStringRGB(pintura);
         Sprite s;
         if (EnCache(k, out s)) return s;
@@ -142,6 +144,8 @@ public static partial class Arte
 
     public static Sprite PisoLateral()
     {
+        Sprite d = SueloDibujado("PisoLateral", new Vector2(0.5f, 1f));
+        if (d != null) return d;
         Sprite s;
         if (EnCache("piso_lat", out s)) return s;
         Lienzo L = new Lienzo(32, 32);

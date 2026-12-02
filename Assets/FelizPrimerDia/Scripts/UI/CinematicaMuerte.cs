@@ -18,6 +18,9 @@ public class CinematicaMuerte : MonoBehaviour
 
     UIJuego ui;
     TipoMuerte tipo;
+    string escenaDib;                 // desenlace dibujado (Resources/Muertes/<escena>_01/02.png), o "Caida" (captura + caída)
+    float alto = AltoFranja;
+    Image imgDib;
 
     RectTransform raiz, franja, escena, bordeArriba, bordeAbajo;
     Image fondo, flash, imgPepino, imgValeria, imgArma, imgCharco;
@@ -30,7 +33,49 @@ public class CinematicaMuerte : MonoBehaviour
     class Particula { public RectTransform rt; public Vector2 v; public float vida; public float giro; }
     readonly List<Particula> particulas = new List<Particula>();
 
-    public static IEnumerator Reproducir(UIJuego ui, TipoMuerte tipo)
+    public static IEnumerator Reproducir(UIJuego ui, TipoMuerte tipo) { return Reproducir(ui, tipo, null); }
+
+    // Qué desenlace dibujado corresponde a cada muerte (por recuerdo y, si no, por tipo de muerte)
+    public static string EscenaPara(string recuerdo, TipoMuerte tipo, bool enBienvenida)
+    {
+        switch (recuerdo)
+        {
+            case "med_maniqui": return "Medicina";
+            case "der_estrado": return "Derecho";
+            case "per_reflector": return "Periodismo";
+            case "sis_ups": return "Sistemas";
+            case "escaleras": return "Escaleras";
+            case "quien_es": return "Bienvenida";
+            case "pepino_aprende": return "Casillero";
+        }
+        switch (tipo)
+        {
+            case TipoMuerte.Empujon: return "Escaleras";
+            case TipoMuerte.Bisturi: return "Medicina";
+            case TipoMuerte.Mazo: return "Derecho";
+            case TipoMuerte.Reflector: return "Periodismo";
+            case TipoMuerte.Electrocucion: return "Sistemas";
+        }
+        return enBienvenida ? "Bienvenida" : "Pasillo";
+    }
+
+    public static bool HayDibujo(string escena)
+    {
+        if (string.IsNullOrEmpty(escena)) return false;
+        return ArtePng.Textura("Muertes/" + (escena == "Caida" ? "Captura_01" : escena + "_01")) != null;
+    }
+
+    public static Sprite Cuadro(string nombre)
+    {
+        Texture2D t = ArtePng.Textura("Muertes/" + nombre);
+        if (t == null) return null;
+        t.wrapMode = TextureWrapMode.Clamp;
+        Sprite s = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+        s.name = "muerte_" + nombre;
+        return s;
+    }
+
+    public static IEnumerator Reproducir(UIJuego ui, TipoMuerte tipo, string escena)
     {
         Sonido.Musica(null, 0.2f);
         Sonido.Latido(0f);
@@ -43,6 +88,7 @@ public class CinematicaMuerte : MonoBehaviour
         CinematicaMuerte c = go.AddComponent<CinematicaMuerte>();
         c.ui = ui;
         c.tipo = tipo;
+        if (HayDibujo(escena)) { c.escenaDib = escena; c.alto = 840f; }
         c.Construir();
         bool listo = false;
         c.StartCoroutine(c.Envolver(delegate { listo = true; }));
@@ -71,7 +117,13 @@ public class CinematicaMuerte : MonoBehaviour
         return img;
     }
 
-    static Vector2 TamSprite(Sprite s) { return new Vector2(s.texture.width * Escala, s.texture.height * Escala); }
+    // Tamaño en pantalla según lo que mide el sprite en el mundo (sirve para el pixel art viejo de 32 PPU y para los dibujos nuevos)
+    static Vector2 TamSprite(Sprite s) { return TamSprite(s, Escala); }
+    static Vector2 TamSprite(Sprite s, float esc)
+    {
+        float k = Mathf.Approximately(s.pixelsPerUnit, HojasPersonajes.PPU) ? 0.85f : 1f;   // personajes dibujados: que entren en la franja
+        return new Vector2(s.rect.width / s.pixelsPerUnit * 32f * esc * k, s.rect.height / s.pixelsPerUnit * 32f * esc * k);
+    }
 
     void Construir()
     {
@@ -105,7 +157,7 @@ public class CinematicaMuerte : MonoBehaviour
         goEsc.transform.SetParent(franja, false);
         escena = goEsc.AddComponent<RectTransform>();
         escena.anchorMin = escena.anchorMax = new Vector2(0.5f, 0.5f);
-        escena.sizeDelta = new Vector2(1920, AltoFranja);
+        escena.sizeDelta = new Vector2(1920, alto);
 
         // Charco de sangre (crece al final)
         imgCharco = Img(escena, "Charco", Arte.Sangre(2), new Vector2(0, 0), new Vector2(330, -240));
@@ -125,14 +177,28 @@ public class CinematicaMuerte : MonoBehaviour
         if (arma != null)
         {
             float esc = tipo == TipoMuerte.Reflector ? Escala * 2f : Escala;
-            imgArma = Img(escena, "Arma", arma, new Vector2(arma.texture.width * esc, arma.texture.height * esc), new Vector2(-2000, 0));
+            // el arma conserva el tamaño que tenía en el mundo (escala relativa a 32 PPU)
+            imgArma = Img(escena, "Arma", arma, TamSprite(arma, esc), new Vector2(-2000, 0));
+            imgArma.preserveAspect = true;
             rtArma = imgArma.rectTransform;
-            rtArma.pivot = new Vector2(arma.pivot.x / arma.texture.width, arma.pivot.y / arma.texture.height);
+            rtArma.pivot = new Vector2(arma.pivot.x / arma.rect.width, arma.pivot.y / arma.rect.height);
         }
 
         txtFrase = Util.TextoUI(franja, "", 64, Util.Hex("#ff4d4d"), TextAnchor.MiddleCenter, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -120), new Vector2(0, -20));
         txtFrase.fontStyle = FontStyle.Bold;
         txtFrase.gameObject.AddComponent<Outline>().effectColor = Color.black;
+
+        if (escenaDib != null)
+        {
+            // Desenlace dibujado: un solo cuadro grande en el centro (los muñecos animados no se usan)
+            rtPepino.gameObject.SetActive(false);
+            rtValeria.gameObject.SetActive(false);
+            if (rtArma != null) rtArma.gameObject.SetActive(false);
+            float lado = escenaDib == "Caida" ? 768f : 768f;
+            imgDib = Img(escena, "Desenlace", null, new Vector2(lado, lado), new Vector2(0f, 0f));
+            imgDib.preserveAspect = true;
+            imgDib.color = new Color(1f, 1f, 1f, 0f);
+        }
 
         flash = Util.Panel(raiz, "Destello", new Color(1, 1, 1, 0), cero, uno, cero, cero).GetComponent<Image>();
         raiz.SetAsLastSibling();
@@ -210,7 +276,7 @@ public class CinematicaMuerte : MonoBehaviour
         {
             t += Time.deltaTime;
             float k = Suave(t / 0.35f);
-            franja.sizeDelta = new Vector2(0, AltoFranja * k);
+            franja.sizeDelta = new Vector2(0, alto * k);
             fondo.color = new Color(0, 0, 0, 0.75f * k);
             rtPepino.anchoredPosition = Vector2.Lerp(pIni, pFin, k);
             rtValeria.anchoredPosition = Vector2.Lerp(vIni, vFin, k);
@@ -227,7 +293,7 @@ public class CinematicaMuerte : MonoBehaviour
         {
             t += Time.deltaTime;
             float k = 1f - Suave(t / 0.3f);
-            franja.sizeDelta = new Vector2(0, AltoFranja * k);
+            franja.sizeDelta = new Vector2(0, alto * k);
             yield return null;
         }
         franja.gameObject.SetActive(false);
@@ -294,6 +360,12 @@ public class CinematicaMuerte : MonoBehaviour
     IEnumerator Animar()
     {
         yield return StartCoroutine(Abrir());
+        if (escenaDib != null)
+        {
+            yield return StartCoroutine(AnimDibujada());
+            yield return StartCoroutine(Cerrar());
+            yield break;
+        }
         switch (tipo)
         {
             case TipoMuerte.Empujon: yield return StartCoroutine(AnimEmpujon()); break;
@@ -304,6 +376,89 @@ public class CinematicaMuerte : MonoBehaviour
             default: yield return StartCoroutine(AnimCorte(false)); break;
         }
         yield return StartCoroutine(Cerrar());
+    }
+
+    // ---------- Desenlaces dibujados ----------
+    // Pareja 01 (el susto) -> corte con destello -> 02 (la consecuencia). "Caida": captura (4) + caída (4).
+    IEnumerator AnimDibujada()
+    {
+        RectTransform rt = imgDib.rectTransform;
+        imgDib.color = Color.white;
+        if (escenaDib == "Caida")
+        {
+            for (int i = 1; i <= 4; i++)
+            {
+                imgDib.sprite = Cuadro("Captura_0" + i) ?? imgDib.sprite;
+                if (i == 2) { Sonido.Efecto("grito", 0.6f, 1.2f); Temblar(0.15f); }
+                yield return new WaitForSeconds(i == 4 ? 0.35f : 0.13f);
+            }
+            Destello(new Color(0.6f, 0f, 0f));
+            Sonido.Efecto("cuchillo", 0.9f, 1f);
+            Temblar(0.35f);
+            for (int i = 1; i <= 4; i++)
+            {
+                imgDib.sprite = Cuadro("Caida_0" + i) ?? imgDib.sprite;
+                if (i == 4) { Sonido.Efecto("golpe", 0.6f, 0.7f); Temblar(0.2f); }
+                yield return new WaitForSeconds(i == 4 ? 0.1f : 0.15f);
+            }
+            yield return StartCoroutine(Charco(new Vector2(-40f, -280f)));
+            yield return new WaitForSeconds(0.9f);
+            yield break;
+        }
+
+        // 01: el susto, con un acercamiento lento
+        imgDib.sprite = Cuadro(escenaDib + "_01");
+        Sonido.Efecto("susto", 0.7f, 0.9f);
+        float t = 0f;
+        while (t < 0.9f)
+        {
+            t += Time.deltaTime;
+            float s = Mathf.Lerp(1f, 1.05f, t / 0.9f);
+            rt.localScale = new Vector3(s, s, 1f);
+            yield return null;
+        }
+        // Corte: destello y el desenlace
+        rt.localScale = Vector3.one;
+        Destello(escenaDib == "Sistemas" ? new Color(0.6f, 0.8f, 1f) : escenaDib == "Escaleras" ? Color.black : new Color(0.7f, 0f, 0f));
+        Sonido.Efecto(SonidoGolpe(), 0.9f, 1f);
+        Temblar(0.35f);
+        imgDib.sprite = Cuadro(escenaDib + "_02") ?? imgDib.sprite;
+        if (escenaDib != "Escaleras" && escenaDib != "Sistemas" && escenaDib != "Cuarto_Secreto")
+            Salpicar(new Vector2(-60f, -200f), 26, 700f);
+        yield return new WaitForSeconds(1.7f);
+    }
+
+    string SonidoGolpe()
+    {
+        switch (escenaDib)
+        {
+            case "Sistemas": return "electricidad";
+            case "Periodismo": return "cristal";
+            case "Derecho": return "golpe";
+            case "Escaleras": return "golpe";
+            case "Cuarto_Secreto": return "estatica";
+            default: return "cuchillo";
+        }
+    }
+
+    // Cuarto secreto (y otros lugares sin franja): la pareja a pantalla completa sobre el padre dado
+    public static IEnumerator DesenlaceSimple(Transform padre, string escena)
+    {
+        if (!HayDibujo(escena)) yield break;
+        GameObject go = new GameObject("Desenlace " + escena, typeof(RectTransform));
+        go.transform.SetParent(padre, false);
+        RectTransform rt = go.GetComponent<RectTransform>();
+        rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
+        Util.Panel(go.transform, "Oscuro", new Color(0.03f, 0f, 0.01f, 0.96f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        Image im = Img(go.transform, "Cuadro", Cuadro(escena + "_01"), new Vector2(820, 820), Vector2.zero);
+        im.preserveAspect = true;
+        Sonido.Efecto("susto", 0.8f, 0.9f);
+        yield return new WaitForSeconds(0.9f);
+        Sonido.Efecto(escena == "Cuarto_Secreto" ? "estatica" : "cuchillo", 0.9f, 1f);
+        if (Juego.I != null && Juego.I.ui != null) Juego.I.ui.Golpe(0.5f);
+        im.sprite = Cuadro(escena + "_02") ?? im.sprite;
+        yield return new WaitForSeconds(1.8f);
+        Destroy(go);
     }
 
     // Cuchillo y bisturí: amenaza, embestida, corte, caída.

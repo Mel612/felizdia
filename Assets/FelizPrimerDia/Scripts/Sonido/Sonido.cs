@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 // =====================================================================
@@ -98,6 +99,40 @@ public class Sonido : MonoBehaviour
         s.siguienteEfecto = (s.siguienteEfecto + 1) % s.efectos.Length;
         a.pitch = tono;
         a.PlayOneShot(c, Silencio ? 0f : vol * VolumenEfectos);
+    }
+
+    // ---------- Voces grabadas (Resources/Voces/<nombre>.wav) ----------
+    // Se reproducen al empezar su subtítulo y se cortan al saltarlo. Si falta el archivo, no pasa nada.
+    AudioSource voz;
+    public static bool Voz(string nombre)
+    {
+        if (!Application.isPlaying || string.IsNullOrEmpty(nombre)) return false;
+        AudioClip c = Resources.Load<AudioClip>("Voces/" + nombre);
+        if (c == null) return false;
+        Sonido s = I;
+        if (s.voz == null) { s.voz = s.gameObject.AddComponent<AudioSource>(); s.voz.playOnAwake = false; s.voz.spatialBlend = 0f; }
+        s.voz.Stop();
+        s.voz.clip = c;
+        s.voz.volume = Silencio ? 0f : Mathf.Clamp01(VolumenEfectos * 1.2f);
+        s.voz.Play();
+        BajarMusica(0.35f);
+        return true;
+    }
+
+    public static void PararVoz()
+    {
+        if (!Application.isPlaying) return;
+        Sonido s = I;
+        if (s.voz != null && s.voz.isPlaying) s.voz.Stop();
+        BajarMusica(1f);
+    }
+
+    // Un subtítulo con su voz: suena mientras está en pantalla
+    public static IEnumerator ConVoz(string nombre, IEnumerator subtitulo)
+    {
+        Voz(nombre);
+        yield return subtitulo;
+        PararVoz();
     }
 
     public static void Musica(string nombre) { Musica(nombre, 1.5f); }

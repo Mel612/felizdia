@@ -59,6 +59,22 @@ public static class Memoria
     }
 
     // Borra algo que se había aprendido (lo usa el tutorial)
+    // Un valor que se recuerda entre bucles (y se guarda en la partida): "prefijo" + valor.
+    // Ej.: Fijar("estrado_min_", "11")  ->  Valor("estrado_min_") == "11"
+    public static void Fijar(string prefijo, string valor)
+    {
+        foreach (string id in new List<string>(ordenRecuerdos))
+            if (id.StartsWith(prefijo)) Olvidar(id);
+        Aprender(prefijo + valor);
+    }
+
+    public static string Valor(string prefijo)
+    {
+        for (int i = ordenRecuerdos.Count - 1; i >= 0; i--)
+            if (ordenRecuerdos[i].StartsWith(prefijo)) return ordenRecuerdos[i].Substring(prefijo.Length);
+        return null;
+    }
+
     public static void Olvidar(string id)
     {
         recuerdos.Remove(id);

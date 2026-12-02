@@ -77,11 +77,11 @@ public static partial class Arte
     }
 
     // ---------- Personajes de las cinemáticas (mismas apariencias que en el juego) ----------
-    public static SpritesPersonaje Camila() { return Personaje(Ap("#ffb703", "#e0ac69", "#6f1d1b", "#3d405b", true, Accesorio.Bufanda, "#e63946")); }
-    public static SpritesPersonaje Andrea() { return Personaje(Ap("#6a040f", "#d4a373", "#111111", "#343a40", true, Accesorio.Mochila, "#ff70a6")); }
-    public static SpritesPersonaje Teodoro() { return Personaje(Ap("#264653", "#a47148", "#555555", "#1d3557", false, Accesorio.Gorra, "#1d3557")); }
-    public static SpritesPersonaje Guardia() { return Personaje(Ap("#1d3557", "#8d5524", "#111111", "#1d3557", false, Accesorio.Gorra, "#111111")); }
-    public static SpritesPersonaje Diego() { return Personaje(Ap("#e76f51", "#c68a5a", "#2b1d14", "#264653", false, Accesorio.Mochila, "#2a9d8f")); }
+    public static SpritesPersonaje Camila() { return HojasPersonajes.Cargar("Camila") ?? Personaje(Ap("#ffb703", "#e0ac69", "#6f1d1b", "#3d405b", true, Accesorio.Bufanda, "#e63946")); }
+    public static SpritesPersonaje Andrea() { return HojasPersonajes.Cargar("Andrea") ?? Personaje(Ap("#6a040f", "#d4a373", "#111111", "#343a40", true, Accesorio.Mochila, "#ff70a6")); }
+    public static SpritesPersonaje Teodoro() { return HojasPersonajes.Cargar("Teodoro") ?? Personaje(Ap("#264653", "#a47148", "#555555", "#1d3557", false, Accesorio.Gorra, "#1d3557")); }
+    public static SpritesPersonaje Guardia() { return HojasPersonajes.Cargar("Guardia") ?? Personaje(Ap("#1d3557", "#8d5524", "#111111", "#1d3557", false, Accesorio.Gorra, "#111111")); }
+    public static SpritesPersonaje Diego() { return HojasPersonajes.Cargar("Diego") ?? Personaje(Ap("#e76f51", "#c68a5a", "#2b1d14", "#264653", false, Accesorio.Mochila, "#2a9d8f")); }
 
     // Máscara de Pepino suelta (en el piso, en la mochila...)
     public static Sprite Mascara()
@@ -150,12 +150,12 @@ public static partial class Arte
 
     // ---------- Mateo (nivel extra) ----------
     // Cachimbo de Ing. de Sistemas: polera negra, lentes, pelo corto.
-    public static SpritesPersonaje Mateo() { return Personaje(Ap("#1b1b1f", "#a47148", "#111111", "#3d405b", false, Accesorio.Lentes, null)); }
+    public static SpritesPersonaje Mateo() { return HojasPersonajes.Cargar("Mateo") ?? Personaje(Ap("#1b1b1f", "#a47148", "#111111", "#3d405b", false, Accesorio.Lentes, null)); }
     // Sebastián Quispe, el hermano de Valeria
-    public static SpritesPersonaje Sebastian() { return Personaje(Ap("#3a0ca3", "#c68a5a", "#1b1b1b", "#14213d", false, Accesorio.Ninguno, null)); }
+    public static SpritesPersonaje Sebastian() { return HojasPersonajes.Cargar("Sebastian") ?? Personaje(Ap("#3a0ca3", "#c68a5a", "#1b1b1b", "#14213d", false, Accesorio.Ninguno, null)); }
     // Valeria un año después, estudiante de Medicina
-    public static SpritesPersonaje ValeriaMedicina() { return Personaje(Ap("#7b2cbf", "#c68a5a", "#1b1414", "#2b2d42", true, Accesorio.Bata, null)); }
-    public static SpritesPersonaje IngVargas() { return Personaje(Ap("#495057", "#c08f63", "#6c757d", "#212529", false, Accesorio.Lentes, null)); }
+    public static SpritesPersonaje ValeriaMedicina() { return HojasPersonajes.Cargar("ValeriaMedicina") ?? Personaje(Ap("#7b2cbf", "#c68a5a", "#1b1414", "#2b2d42", true, Accesorio.Bata, null)); }
+    public static SpritesPersonaje IngVargas() { return HojasPersonajes.Cargar("IngVargas") ?? Personaje(Ap("#495057", "#c08f63", "#6c757d", "#212529", false, Accesorio.Lentes, null)); }
 
     // Laptop con stickers (Mateo)
     public static Sprite Laptop()

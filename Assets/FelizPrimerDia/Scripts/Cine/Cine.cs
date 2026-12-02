@@ -224,17 +224,20 @@ public class Cine : MonoBehaviour
     {
         Transform t = sr.transform;
         float x0 = t.position.x;
-        sr.flipX = hastaX < x0;
+        bool izq = hastaX < x0, flip;
+        Sprite[] set = s.Lado(izq, out flip);
+        sr.flipX = flip;
         float dur = Mathf.Abs(hastaX - x0) / Mathf.Max(0.1f, velocidad), tt = 0f;
+        float ritmo = (s.hoja ? 2.6f : 1.9f) * Mathf.Max(0.6f, velocidad);     // pasos por segundo según la velocidad
         while (tt < dur && !Saltada)
         {
             tt += Time.deltaTime;
             t.position = new Vector3(Mathf.Lerp(x0, hastaX, tt / dur), t.position.y, 0f);
-            sr.sprite = s.lado[1 + ((int)(tt * 7f)) % 2];
+            sr.sprite = s.animada ? s.Paso(set, tt * ritmo) : set[0];
             yield return null;
         }
         t.position = new Vector3(hastaX, t.position.y, 0f);
-        sr.sprite = s.lado[0];
+        sr.sprite = set[0];
     }
 
     // Parpadeo de luces (apagones, tensión)

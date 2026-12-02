@@ -5,11 +5,14 @@ public class AnimadorPersonaje : MonoBehaviour
 {
     public SpritesPersonaje sprites;
     public float velocidadPasos = 8f;
+    public bool corriendo;          // lo pone el Jugador: usa la hoja de carrera si existe
+    float tCorrer;
 
     SpriteRenderer sr;
     Vector2 ultima;
     float t;
     int dir;          // 0 abajo, 1 arriba, 2 lado
+    bool izq;
     bool primero = true;
 
     public void Iniciar(SpritesPersonaje s, SpriteRenderer r)
@@ -28,7 +31,12 @@ public class AnimadorPersonaje : MonoBehaviour
     public void Mirar(int direccion, bool izquierda)
     {
         dir = direccion;
-        if (sr != null) sr.flipX = direccion == 2 && izquierda;
+        izq = direccion == 2 && izquierda;
+        if (sr == null || sprites == null) return;
+        bool usarIzq = izq && sprites.izquierda != null;
+        sr.flipX = izq && !usarIzq;
+        Sprite[] set = dir == 0 ? sprites.abajo : dir == 1 ? sprites.arriba : usarIzq ? sprites.izquierda : sprites.lado;
+        sr.sprite = set[0];
     }
 
     void LateUpdate()
@@ -44,14 +52,33 @@ public class AnimadorPersonaje : MonoBehaviour
 
         if (camina)
         {
-            if (Mathf.Abs(v.x) > Mathf.Abs(v.y) * 0.9f) { dir = 2; sr.flipX = v.x < 0f; }
-            else { dir = v.y > 0f ? 1 : 0; sr.flipX = false; }
-            t += dt * velocidadPasos * Mathf.Clamp(v.magnitude / 3.6f, 0.6f, 1.6f);
+            if (Mathf.Abs(v.x) > Mathf.Abs(v.y) * 0.9f) { dir = 2; izq = v.x < 0f; }
+            else { dir = v.y > 0f ? 1 : 0; izq = false; }
+            // hojas dibujadas: ciclo de 4 cuadros (paso, de pie, paso, de pie)
+            t += dt * velocidadPasos * (sprites.hoja ? 1.5f : 1f) * Mathf.Clamp(v.magnitude / 3.6f, 0.6f, 1.6f);
         }
         else t = 0f;
 
-        int frame = camina ? 1 + ((int)t) % 2 : 0;
-        Sprite[] set = dir == 0 ? sprites.abajo : dir == 1 ? sprites.arriba : sprites.lado;
+        // Carrera: 4 cuadros en bucle a ~13 por segundo
+        if (camina && corriendo && sprites.correrAbajo != null)
+        {
+            tCorrer += dt * 13f;
+            int fc = ((int)tCorrer) % 4;
+            bool izqC = dir == 2 && izq;
+            sr.flipX = false;
+            Sprite[] sc = dir == 0 ? sprites.correrAbajo : dir == 1 ? sprites.correrArriba : izqC ? sprites.correrIzq : sprites.correrLado;
+            sr.sprite = sc[fc];
+            return;
+        }
+        if (!camina) tCorrer = 0f;
+
+        int frame;
+        if (!camina) frame = 0;
+        else if (sprites.hoja) { int k = ((int)t) % 4; frame = k == 0 ? 1 : k == 2 ? 2 : 0; }
+        else frame = 1 + ((int)t) % 2;
+        bool usarIzq = dir == 2 && izq && sprites.izquierda != null;
+        sr.flipX = dir == 2 && izq && !usarIzq;
+        Sprite[] set = dir == 0 ? sprites.abajo : dir == 1 ? sprites.arriba : usarIzq ? sprites.izquierda : sprites.lado;
         sr.sprite = set[frame];
     }
 }

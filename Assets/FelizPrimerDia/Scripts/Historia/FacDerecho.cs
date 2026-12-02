@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 
@@ -17,21 +18,56 @@ public class FacDerecho : Facultad
 
     protected override void Montar()
     {
-        juez = Figura("Juez", sala.P(0f, 3.55f), Arte.Personaje(Arte.Ap("#111111", "#c8a27a", "#9e9e9e", "#111111", false, Accesorio.Toga, null)).Frente);
-        Obj(Arte.MesaLarga("#5a3a22", 80), sala.P(0f, 2.2f), new Vector2(5f, 0.6f));
-        Util.Texto("JUEZ", transform, sala.P(0f, 2.55f), 0.7f, Util.Hex("#ffd166"), 0);
+        juez = Figura("Juez", sala.P(0f, 3.55f), (HojasPersonajes.Cargar("Juez") ?? Arte.Personaje(Arte.Ap("#111111", "#c8a27a", "#9e9e9e", "#111111", false, Accesorio.Toga, null))).Frente);
+        bool dib = Dib("Derecho/MesaJuez", 5f) != null;
+        // Silla del juez detrás de él y la mesa del juez delante (misma huella de 5 x 0,6)
+        if (dib) Deco("Derecho/SillaJuez", 1.3f, sala.P(0f, 3.0f), OrdenPorY.Orden(sala.P(0f, 3.6f).y) - 5);
+        Obj(Dib("Derecho/MesaJuez", 5f) ?? Arte.MesaLarga("#5a3a22", 80), sala.P(0f, 2.2f), new Vector2(5f, 0.6f));
+        if (!dib) Util.Texto("JUEZ", transform, sala.P(0f, 2.55f), 0.7f, Util.Hex("#ffd166"), 0);
+        else
+        {
+            Deco("Derecho/MazoJuez", 0.55f, sala.P(1.4f, 3.05f), OrdenPorY.Orden(sala.P(0f, 2.2f).y) + 5);
+            Deco("Derecho/BalanzaJusticia", 0.6f, sala.P(-1.6f, 3.05f), OrdenPorY.Orden(sala.P(0f, 2.2f).y) + 5);
+        }
         // Escudo en la pared
-        Util.Rect("Escudo", transform, sala.P(0f, 4.0f), new Vector2(1.2f, 0.7f), Util.Hex("#d4a017"), -1470);
-        Util.Rect("Escudo", transform, sala.P(0f, 4.0f), new Vector2(0.9f, 0.45f), Util.Hex("#0b3d91"), -1465);
+        if (Deco("Derecho/EscudoJusticia", 1.1f, sala.P(0f, 3.55f), -1470) == null)
+        {
+            Util.Rect("Escudo", transform, sala.P(0f, 4.0f), new Vector2(1.2f, 0.7f), Util.Hex("#d4a017"), -1470);
+            Util.Rect("Escudo", transform, sala.P(0f, 4.0f), new Vector2(0.9f, 0.45f), Util.Hex("#0b3d91"), -1465);
+        }
+        Deco("Derecho/BanderaBolivia", 0.6f, sala.P(-3.4f, 2.6f), OrdenPorY.Orden(sala.P(0f, 2.6f).y));
+        Deco("Derecho/BanderaBolivia", 0.6f, sala.P(3.4f, 2.6f), OrdenPorY.Orden(sala.P(0f, 2.6f).y));
+        // Mesas de fiscalía, defensa y secretaría (dejando libre el pasillo del medio)
+        if (dib)
+        {
+            Obj(Dib("Derecho/MesaFiscalia", 2.8f), sala.P(-5.2f, 1.0f), new Vector2(2.6f, 0.5f));
+            Obj(Dib("Derecho/MesaDefensa", 2.8f), sala.P(5.2f, 1.0f), new Vector2(2.6f, 0.5f));
+            Obj(Dib("Derecho/MesaSecretaria", 2f), sala.P(-4.6f, 2.8f), new Vector2(1.8f, 0.5f));
+            Deco("Derecho/LibrosDerecho", 0.6f, sala.P(-4.2f, 3.35f), OrdenPorY.Orden(sala.P(0f, 2.8f).y) + 5);
+            // Baranda que separa el público
+            for (int k = -1; k <= 1; k += 2)
+                Obj(Dib("Derecho/Baranda", 2.6f), sala.P(k * 3.9f, -0.15f), new Vector2(2.6f, 0.25f));
+        }
         for (int i = 0; i < 3; i++)
         {
-            Obj(Arte.Banca(), sala.P(-6f, -0.4f - i * 1.4f), new Vector2(3.8f, 0.4f));
-            Obj(Arte.Banca(), sala.P(6f, -0.4f - i * 1.4f), new Vector2(3.8f, 0.4f));
+            Sprite banca = Dib("Derecho/BancaPublico", 1.9f);
+            if (banca != null)
+                for (int k = -1; k <= 1; k += 2)
+                {
+                    Obj(banca, sala.P(k * 6f - 0.95f, -1.0f - i * 1.4f), new Vector2(1.8f, 0.4f));
+                    Obj(banca, sala.P(k * 6f + 0.95f, -1.0f - i * 1.4f), new Vector2(1.8f, 0.4f));
+                }
+            else
+            {
+                Obj(Arte.Banca(), sala.P(-6f, -1.0f - i * 1.4f), new Vector2(3.8f, 0.4f));
+                Obj(Arte.Banca(), sala.P(6f, -1.0f - i * 1.4f), new Vector2(3.8f, 0.4f));
+            }
         }
         posEstrado = sala.P(9f, 2.2f);
-        Obj(Arte.MesaLarga("#7a5536", 28), posEstrado + new Vector2(0f, -0.7f));
-        Util.Texto("Testigos", transform, posEstrado + new Vector2(0, 1.1f), 0.6f, Util.Hex("#ffd166"), 0);
-        Obj(Arte.Estante(), sala.P(-10.5f, 2.9f), new Vector2(1.9f, 0.5f));
+        Obj(Dib("Derecho/EstradoTestigos", 1.8f) ?? Arte.MesaLarga("#7a5536", 28), posEstrado + new Vector2(0f, -0.7f));
+        if (!dib) Util.Texto("Testigos", transform, posEstrado + new Vector2(0, 1.1f), 0.6f, Util.Hex("#ffd166"), 0);
+        Obj(Dib("Derecho/Archivero", 1.1f) ?? Arte.Estante(), sala.P(-10.5f, 2.9f), new Vector2(1.9f, 0.5f));
+        if (dib) Obj(Dib("Derecho/EstantePruebas", 1.7f), sala.P(10.8f, 2.9f), new Vector2(1.6f, 0.5f));
         Obj(Arte.Planta(), sala.P(11f, -3.8f));
 
         guia = Personaje.Crear(transform, "Martín (Derecho)", sala.P(-9f, 0.6f),
@@ -40,6 +76,11 @@ public class FacDerecho : Facultad
 
         Escondite(posEstrado, "Esconderte en el estrado de testigos", delegate { return ventanaAbierta; },
             delegate { seEscondio = true; });
+
+        // El Pepino recuerda: si en otro bucle te salvó el estrado, te dejó algo ahí
+        Interactuable nota = Interactuable.Crear(transform, posEstrado + new Vector2(0.9f, 0f), "Mirar debajo del estrado",
+            delegate { Lanzar(NotaEstrado()); }, 1.4f);
+        nota.disponible = delegate { return HayNota && !Memoria.Tiene("nota_estrado_hoy") && !enEvento && !ventanaAbierta; };
 
         Interactuable archivero = Interactuable.Crear(transform, sala.P(-10.5f, 2.1f), "Revisar el archivero",
             delegate { Lanzar(Archivero()); }, 1.5f);
@@ -164,12 +205,26 @@ public class FacDerecho : Facultad
 
         J.Teletransportar(posEstrado);
         J.Esconder(true);
+        float horaEscondida = juego.Hora;
         juez.transform.position = sala.P(3f, 1f);
 
+        // El Pepino aprende: si el estrado ya te salvó en otro bucle, viene directo hacia aquí
+        bool loSabe = Memoria.Sabe("der_estrado");
+        if (loSabe)
+        {
+            juez.transform.position = posEstrado + new Vector2(-2.2f, -0.3f);
+            yield return Decir("Valeria", "No duda. Camina directo hacia el estrado.", "Sabe que me escondo aquí.");
+        }
+
+        // Llamadas de Camila mientras estás escondida
+        bool contesto = false;
+        yield return Llamadas(delegate (bool c) { contesto = c; });
+
         MJSecuencia mj = Minijuego.Crear<MJSecuencia>("BAJO EL ESTRADO",
-            "Ves sus pies caminando. Muévete de escondite en escondite justo cuando no mira: ¡presiona la flecha a tiempo!");
-        mj.largo = 7;
-        mj.ventana = Memoria.Sabe("der_estrado") ? 1.4f : 1.0f;
+            loSabe ? "Esta vez te busca justo aquí. Muévete cuando no mire: ¡presiona la flecha a tiempo!"
+                   : "Ves sus pies caminando. Muévete de escondite en escondite justo cuando no mira: ¡presiona la flecha a tiempo!");
+        mj.largo = loSabe ? 9 : 7;
+        mj.ventana = (loSabe ? 0.85f : 1.0f) - (contesto ? 0.15f : 0f);     // si contestaste, te oyó
         mj.maxErrores = 1;
         mj.textoExito = "SALIÓ DE LA SALA...";
         mj.textoFallo = "TE VIO";
@@ -190,7 +245,106 @@ public class FacDerecho : Facultad
         UI.Oscuridad(0f);
         sobrevivio = true;
         Memoria.Aprender("der_estrado");
+        // Lo que el Pepino recordará mañana: cuánto tiempo estuviste ahí
+        int minutos = Mathf.Clamp(Mathf.RoundToInt((juego.Hora - horaEscondida) * 60f), 4, 59);
+        if (minutos < 7) minutos += 6;
+        Memoria.Fijar("estrado_min_", minutos.ToString());
         yield return Decir("Valeria", "Se fue. Las puertas se abrieron solas.", "El archivero del fondo quedó abierto...");
+    }
+
+    // ---------- Las llamadas de Camila (mientras estás bajo el estrado) ----------
+    static readonly string[] Frases =
+    {
+        "Estoy en Derecho, debajo del estrado.",
+        "Ahora no puedo, Camila.",
+        "¿Dónde estás tú?"
+    };
+
+    IEnumerator Llamadas(Action<bool> alTerminar)
+    {
+        Sonido.Efecto("zumbido", 0.35f, 1.6f);
+        UI.Toast("LLAMADA ENTRANTE  ·  Camila", 2.5f);
+        Resultado<int> r = new Resultado<int>();
+        yield return Elegir("Valeria", "El celular vibra en mi bolsillo. Es Camila. El juez está a unos pasos...",
+            new[] { "Dejarlo sonar", "Contestar en susurros" }, r);
+        if (r.valor == 0)
+        {
+            Sonido.Efecto("zumbido", 0.3f, 1.6f);
+            yield return Decir("Valeria", "Lo dejo sonar. Una vez. Dos. Tres.", "Tres llamadas perdidas de Camila.");
+            Memoria.Fijar("llamada_camila_", "ignoro");
+            alTerminar(false);
+            yield break;
+        }
+        Resultado<int> f = new Resultado<int>();
+        yield return Elegir("Valeria", "(Camila, en susurros:) \"Vale... ¿dónde estás?\"",
+            new[] { "«" + Frases[0] + "»", "«" + Frases[1] + "»", "«" + Frases[2] + "»" }, f);
+        yield return Decir("Camila", "...", "(Cuelga.)");
+        yield return Decir("Valeria", "El juez se detuvo. Creo que me escuchó.");
+        Memoria.Fijar("llamada_camila_", "frase" + f.valor);
+        alTerminar(true);
+    }
+
+    bool HayNota { get { return Memoria.Sabe("der_estrado") && Memoria.Valor("llamada_camila_") != null; } }
+
+    // Al día siguiente: la nota pegada debajo del estrado y la llamada de Camila
+    IEnumerator NotaEstrado()
+    {
+        juego.Bloquear(this);
+        Memoria.Obtener("nota_estrado_hoy");
+        string min = Memoria.Valor("estrado_min_") ?? "once";
+        string ll = Memoria.Valor("llamada_camila_");
+        string texto;
+        if (ll == "ignoro")
+            texto = "«Ayer te quedaste aquí " + min + " minutos. Camila te llamó tres veces.»";
+        else
+        {
+            int i = 0;
+            int.TryParse(ll.Replace("frase", ""), out i);
+            texto = "«Ayer le dijiste a Camila: \"" + Frases[Mathf.Clamp(i, 0, Frases.Length - 1)] + "\". Ella también lo recuerda.»";
+        }
+        Sonido.Efecto("susto", 0.4f, 0.8f);
+        yield return Decir("Valeria", "Hay un papel pegado debajo del estrado. Con cinta.", texto);
+        yield return Decir("Valeria", "Nadie más sabe eso. Solo yo... y quien estaba buscándome.");
+        Memoria.Aprender("nota_estrado");
+
+        // Suena el celular
+        yield return Esperar(0.6f);
+        Sonido.Efecto("zumbido", 0.4f, 1.6f);
+        UI.Toast("LLAMADA ENTRANTE  ·  Camila", 2.5f);
+        yield return Esperar(0.8f);
+        yield return Decir("Camila", "Vale... hay alguien afuera de la cabina.");
+        if (Memoria.Sabe("reverso_horario"))
+        {
+            // La pista del reverso del horario: comprobar quién está en la llamada
+            Resultado<int> q = new Resultado<int>();
+            yield return Elegir("Valeria", "(El reverso del horario: «pregúntale qué le dijiste cuando se conocieron».)",
+                new[] { "«¿Qué te dije cuando nos conocimos?»", "No preguntar nada" }, q);
+            if (q.valor == 0)
+            {
+                yield return Decir("Camila", "...", "Que te gustaba mi sonrisa, cachimba.");
+                if (Memoria.Sabe("camila_saludo"))
+                {
+                    Sonido.Efecto("susto", 0.5f, 0.8f);
+                    yield return Decir("Valeria", "(No. Le dije que tenía linda bufanda roja.)", "...¿Quién eres?");
+                    yield return Decir("Camila", "(Una risa que no es de Camila. Larga. Pintada.)", "(Cuelga.)");
+                    yield return Decir("Valeria", "Esa no era Camila. Alguien usa su voz... como usaron la mía.");
+                    Memoria.Aprender("llamada_falsa");
+                    Memoria.Aprender("camila_llamo_cabina");
+                    UI.Toast("Nueva pista: " + Pistas.Catalogo["llamada_falsa"].titulo, 3.5f);
+                    juego.Desbloquear(this);
+                    yield break;
+                }
+                yield return Decir("Valeria", "(¿Es verdad? No sé qué le dije... nunca hablé con ella antes de la Bienvenida.)",
+                    "(Tengo que encontrarla temprano. Está en el Patio.)");
+                UI.Toast("En el próximo bucle, habla con Camila en el Patio antes de la Bienvenida.", 4.5f);
+            }
+        }
+        yield return Decir("Valeria", "Estoy en Derecho. Voy para allá.");
+        yield return Decir("Camila", "No. Quédate ahí.", "Esta vez ya sé lo que pasa si vienes.");
+        yield return Decir("Valeria", "(Colgó.)", "¿Esta vez? ...La cabina de luces del auditorio. En la Bienvenida.");
+        Memoria.Aprender("camila_llamo_cabina");
+        UI.Toast("Nuevas pistas en el cuaderno (Tab)", 3f);
+        juego.Desbloquear(this);
     }
 
     IEnumerator Archivero()

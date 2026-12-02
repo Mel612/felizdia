@@ -19,16 +19,17 @@ public class FacPeriodismo : Facultad
         Util.Rect("Pantalla", transform, sala.P(0f, 3.9f), new Vector2(9f, 0.95f), Util.Hex("#1a1a2e"), -1475);
         Util.Rect("Pantalla luz", transform, sala.P(0f, 3.9f), new Vector2(8.6f, 0.7f), Util.Hex("#3a0ca3"), -1470);
         Util.Texto("NOTICIAS UNIFRANZ", transform, sala.P(0f, 3.9f), 1f, Util.Hex("#ffd166"), 0);
-        Obj(Arte.MesaLarga("#3a0ca3", 72), sala.P(0f, 1.9f), new Vector2(4.4f, 0.6f));
+        Obj(Dib("Salas/MesaPresentador", 4.4f) ?? Arte.MesaLarga("#3a0ca3", 72), sala.P(0f, 1.9f), new Vector2(4.4f, 0.6f));
         Util.Texto("X", transform, marca + new Vector2(0f, -0.6f), 1.4f, Util.Hex("#ffd166"), -2990);
         Obj(Arte.CamaraTV(), sala.P(-1.2f, -3.2f), new Vector2(0.8f, 0.4f));
         Obj(Arte.CamaraTV(), sala.P(1.8f, -3.2f), new Vector2(0.8f, 0.4f));
-        Util.Rect("Teleprompter", transform, sala.P(0f, -1.6f), new Vector2(1.6f, 0.2f), Util.Hex("#4cc9f0"), -1300);
+        if (Dib("Salas/Teleprompter", 0.8f) != null) Obj(Dib("Salas/Teleprompter", 0.8f), sala.P(0.3f, -1.6f), new Vector2(0.5f, 0.25f));
+        else Util.Rect("Teleprompter", transform, sala.P(0f, -1.6f), new Vector2(1.6f, 0.2f), Util.Hex("#4cc9f0"), -1300);
         reflector = Util.Plano("Reflector", transform, Arte.Reflector(), marca + new Vector2(0, 3.3f), 2500);
         reflector.transform.position = marca + new Vector2(0, 3.3f);       // por si quedó caído de otro día
         Util.Plano("Reflector", transform, Arte.Reflector(), sala.P(-4f, 3.3f), 2500);
         Util.Plano("Reflector", transform, Arte.Reflector(), sala.P(4f, 3.3f), 2500);
-        Obj(Arte.Escritorio(true, "#f72585"), sala.P(9.5f, 2.6f), new Vector2(1.8f, 0.6f));
+        Obj(Dib("Salas/MesaEdicion", 2f) ?? Arte.Escritorio(true, "#f72585"), sala.P(9.5f, 2.6f), new Vector2(1.8f, 0.6f));
         Obj(Arte.Silla("#f72585"), sala.P(9.5f, 1.85f));
         Util.Texto("Edición", transform, sala.P(9.5f, 4.0f), 0.7f, Util.Hex("#2b2433"), 0);
         Obj(Arte.Microfono(), sala.P(-9.8f, 2.9f));

@@ -81,6 +81,7 @@ public class Sustos : MonoBehaviour
     IEnumerator Luces()
     {
         Sonido.Efecto("electricidad", 0.5f, 1f);
+        Atmosfera.Apagon(1.4f);
         for (int i = 0; i < 4; i++)
         {
             j.ui.OscuridadInstantanea(0.9f);
@@ -125,7 +126,7 @@ public class Sustos : MonoBehaviour
             t += Time.deltaTime;
             float k = t / dur;
             go.transform.position = Vector2.Lerp(desde, hasta, k);
-            sr.sprite = sp.lado[1 + ((int)(t * 7f)) % 2];
+            bool fl; sr.sprite = sp.Paso(sp.Lado(hasta.x < desde.x, out fl), t * 9f); sr.flipX = fl;
             sr.color = new Color(0f, 0f, 0f, 0.8f * Mathf.Sin(k * Mathf.PI));
             yield return null;
         }
@@ -233,6 +234,7 @@ public class Sustos : MonoBehaviour
         sr.sortingOrder = -1460;
         sr.color = new Color(1f, 1f, 1f, 0.85f);
         Sonido.Efecto("susto", 0.9f, 1f);
+        Atmosfera.Susto(1f);
         j.ui.Golpe(0.35f);
         j.ui.Destello(new Color(0.8f, 0f, 0f), 0.25f);
         yield return new WaitForSeconds(0.45f);

@@ -46,30 +46,36 @@ public class FacPeriodismo : Facultad
 
     IEnumerator HablarGuia()
     {
-        string[] explicacion =
-        {
-            "¡Hola! Este es el set de TV de PERIODISMO. También tenemos cabina de radio y sala de edición.",
-            "En Periodismo aprendes a investigar, entrevistar, redactar noticias, presentar en cámara y producir contenido digital.",
-            Dificultad.SegunReto(
-                "Una noticia sigue un orden lógico, como un diagrama de flujo. Tu prueba: responde cómo se arma una noticia (teclas 1-4).",
-                "Tu prueba: presentar una noticia EN VIVO. Párate en la X y sigue el teleprompter: presiona cada flecha a tiempo.",
-                "Tu prueba: una noticia larga EN VIVO y sin pausas. Párate en la X y sigue el teleprompter: presiona cada flecha a tiempo.")
-        };
+        string[] explicacion = Dificultad.SegunReto(
+            new[]
+            {
+                "¡Hola! Este es el set de TV de PERIODISMO. También tenemos cabina de radio y sala de edición.",
+                "En Periodismo aprendes a investigar, entrevistar, redactar noticias, presentar en cámara y producir contenido digital.",
+                "Mini clase: una NOTICIA cuenta hechos y dice de dónde sale la información. Una OPINIÓN es lo que alguien piensa. Y una noticia FALSA busca engañarte.",
+                "Tu prueba: te muestro titulares, como los que ves en redes, y tú decides qué son. Usa las flechas izquierda, arriba y derecha."
+            },
+            new[]
+            {
+                "¡Hola! Este es el set de TV de PERIODISMO. También tenemos cabina de radio y sala de edición.",
+                "En Periodismo aprendes a investigar, entrevistar, redactar noticias, presentar en cámara y producir contenido digital.",
+                "Mini clase: quien presenta las noticias lee un TELEPROMPTER, una pantalla con el texto, sin trabarse y mirando a la cámara.",
+                "Tu prueba: presentar una noticia EN VIVO. Párate en la X y sigue el teleprompter: presiona cada flecha a tiempo."
+            },
+            new[]
+            {
+                "¡Hola! Este es el set de TV de PERIODISMO. También tenemos cabina de radio y sala de edición.",
+                "En Periodismo aprendes a investigar, entrevistar, redactar noticias, presentar en cámara y producir contenido digital.",
+                "Mini clase: una noticia tiene un orden. Primero el TITULAR, luego la ENTRADA con lo más importante, después el CUERPO con los detalles y al final el CIERRE.",
+                "Tu prueba: la noticia de hoy llegó desordenada. Ordena sus partes (teclas 1-5) antes de salir al aire."
+            });
         yield return FlujoGuia("Sofía", explicacion, delegate
         {
             if (Dificultad.Reto == NivelReto.Basico) return RetoBasico();
+            if (Dificultad.Reto == NivelReto.Avanzado) return RetoAvanzado();
             J.Teletransportar(marca);
             MJSecuencia mj = Minijuego.Crear<MJSecuencia>(TituloReto("¡AL AIRE!"), "Lee el teleprompter sin trabarte: presiona la flecha de cada palabra.");
-            if (Dificultad.Reto == NivelReto.Avanzado)
-            {
-                mj.palabras = new string[] { "Buenos", "días,", "La", "Paz.", "Hoy", "comienza", "la", "Semana", "de", "Inducción", "en", "Unifranz,", "con", "más", "de", "mil", "estudiantes", "nuevos." };
-                mj.ventana = 1.25f;
-            }
-            else
-            {
-                mj.palabras = new string[] { "Buenos", "días,", "La", "Paz.", "Hoy", "comienza", "la", "Semana", "de", "Inducción", "en", "Unifranz." };
-                mj.ventana = 1.5f;
-            }
+            mj.palabras = new string[] { "Buenos", "días,", "La", "Paz.", "Hoy", "comienza", "la", "Semana", "de", "Inducción", "en", "Unifranz." };
+            mj.ventana = 1.5f;
             mj.maxErrores = 2;
             mj.textoExito = "¡QUÉ BUENA TOMA!";
             mj.textoFallo = "TE TRABASTE...";
@@ -77,34 +83,45 @@ public class FacPeriodismo : Facultad
         }, "dom_periodismo");
     }
 
-    // BÁSICO: el orden lógico de una noticia y las decisiones antes de publicar.
+    // BÁSICO: ¿noticia, falsa u opinión? (lo que se ve a diario en redes)
     Minijuego RetoBasico()
     {
-        MJPreguntas mj = Minijuego.Crear<MJPreguntas>(TituloReto("ARMA LA NOTICIA"), "Elige la respuesta correcta (teclas 1-4).");
+        MJClasificar mj = Minijuego.Crear<MJClasificar>(TituloReto("¿NOTICIA, FALSA U OPINIÓN?"),
+            "¿Qué es? Izquierda = noticia, arriba = falsa, derecha = opinión.");
+        mj.categorias = new[] { "NOTICIA", "FALSA", "OPINIÓN" };
+        mj.colores = new[] { "#7bd389", "#ff4d4d", "#8ecae6" };
         mj.maxErrores = 2;
+        mj.cuantas = 8;
+        mj.textoExito = "¡NO TE ENGAÑAN FÁCILMENTE!";
+        mj.textoFallo = "CUIDADO CON LO QUE COMPARTES";
+        mj.Agregar("Pronostican lluvias en La Paz este fin de semana, según el SENAMHI", 0, "Cuenta un hecho y dice la fuente.");
+        mj.Agregar("La Unifranz inicia su Semana de Inducción este lunes", 0, "Es un hecho que se puede comprobar.");
+        mj.Agregar("El teleférico amplía su horario durante las fiestas, informó la empresa", 0, "Dice quién dio la información.");
+        mj.Agregar("¡Comer chocolate todos los días te hace bajar 10 kilos!", 1, "Promete algo increíble y no tiene fuente.");
+        mj.Agregar("Comparte este mensaje y recibirás saldo gratis", 1, "Es un engaño para que lo compartas.");
+        mj.Agregar("Científicos confirman que el celular se carga en el microondas", 1, "Es falso y peligroso.");
+        mj.Agregar("El api con pastel es el mejor desayuno del mundo", 2, "Es lo que alguien piensa: una opinión.");
+        mj.Agregar("Creo que las películas de terror son las más divertidas", 2, "\"Creo que...\" indica una opinión.");
+        mj.Agregar("Para mí, el mejor lugar de La Paz es el Mirador Killi Killi", 2, "\"Para mí\" es una opinión personal.");
+        return mj;
+    }
+
+    // AVANZADO: ordenar las partes de una noticia, con tiempo.
+    Minijuego RetoAvanzado()
+    {
+        MJOrdenar mj = Minijuego.Crear<MJOrdenar>(TituloReto("ARMA LA NOTICIA"), "Ordena las partes de la noticia antes de salir al aire.");
+        mj.ordenCorrecto.Add("TITULAR: Llegan los cachimbos");
+        mj.ordenCorrecto.Add("ENTRADA: Mil nuevos estudiantes hoy");
+        mj.ordenCorrecto.Add("CUERPO: Visitaron las facultades");
+        mj.ordenCorrecto.Add("DETALLES: Charlas toda la semana");
+        mj.ordenCorrecto.Add("CIERRE: Fiesta a las 18:00");
+        mj.pista = "Pista: va de lo más importante a los detalles, y al final el cierre.";
+        mj.tiempoLimite = 35f;
+        mj.maxErrores = 1;
         mj.textoExito = "¡NOTICIA LISTA PARA SALIR!";
         mj.textoFallo = "ESA NOTICIA NO SALE AL AIRE";
-        mj.etiquetaRonda = "Pregunta";
-        mj.AgregarRondaConRespuesta("Orden de una noticia: ¿qué va PRIMERO?", "Correcto: titular, entrada, cuerpo y cierre.", 1,
-            "El cierre",
-            "El titular",
-            "El cuerpo",
-            "La firma del periodista");
-        mj.AgregarRondaConRespuesta("¿Para qué sirve la ENTRADA de una noticia?", "Así es: resume lo más importante en pocas líneas.", 0,
-            "Para resumir lo más importante al inicio",
-            "Para poner la publicidad",
-            "Para despedirse del público",
-            "Para escribir la fecha");
-        mj.AgregarRondaConRespuesta("DECISIÓN: ¿La fuente está verificada?  → NO.  ¿Qué haces?", "Bien: primero se verifica, después se publica.", 2,
-            "Publicarla igual, es urgente",
-            "Inventar los datos que faltan",
-            "No publicar todavía y verificar la información",
-            "Compartirla solo en redes sociales");
-        mj.AgregarRondaConRespuesta("Las 5 W son: qué, quién, cuándo, dónde y...", "¡Exacto! ...y por qué.", 3,
-            "cuánto cuesta",
-            "quién la escribió",
-            "qué opino yo",
-            "por qué");
+        mj.tituloIzquierda = "PARTES";
+        mj.tituloDerecha = "MI NOTICIA";
         return mj;
     }
 

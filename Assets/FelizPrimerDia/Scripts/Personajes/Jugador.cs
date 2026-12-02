@@ -90,6 +90,7 @@ public class Jugador : MonoBehaviour
     AnimadorPersonaje anim;
     string atuendo = "";
     static string ultimoAtuendo = "";
+    static bool teniaToga, teniaBata;   // para saber cuándo acaba de recibir una prenda nueva
     float tVestir;
 
     void Vestir(Juego juego)
@@ -99,6 +100,12 @@ public class Jugador : MonoBehaviour
         if (tVestir > 0f) return;
         tVestir = 0.25f;
         bool toga = Memoria.Tiene("ind_toga"), bata = Memoria.Tiene("ind_bata");
+        // Si acaba de recibir una prenda, se la pone al instante, aunque ya tuviera la otra
+        // (antes, con la toga puesta, la bata solo se veía al entrar a Medicina)
+        if (bata && !teniaBata) ultimoAtuendo = "ValeriaMedicina";
+        if (toga && !teniaToga) ultimoAtuendo = "ValeriaDerecho";
+        teniaToga = toga;
+        teniaBata = bata;
         string sala = null;
         if (juego.mapa != null)
             foreach (Sala s in juego.mapa.Salas.Values)

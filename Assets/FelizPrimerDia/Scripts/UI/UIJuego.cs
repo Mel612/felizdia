@@ -294,21 +294,58 @@ public class UIJuego : MonoBehaviour
         string[] donde = { "Piso 1: sello de Derecho", "Piso 2: sello de Periodismo", "Piso 3: sello de Medicina", "Piso 4: sello de Sistemas" };
         bool puedeSubir = Memoria.Tiene("escaleras_ok") || Memoria.Tiene("con_diego") || Memoria.Tiene("tarjeta") || j.Hora >= 9f;
         if (Partida.SimulacroEstado == 1 && Partida.Evento == "simulacro") return "¡Baja a la Planta Baja!";
+        // Sin credencial no se pasa de los molinetes del Ingreso (igual que en el mapa).
+        // Antes este paso faltaba y el objetivo mandaba a la Biblioteca aunque no se podía entrar.
+        if (!Memoria.Tiene(Molinetes.Credencial) && j.piso == 0) return "Pide tu credencial en Recepción (Ingreso)";
         if (!puedeSubir && Memoria.Sabe("escaleras")) return "Pide a Diego que suba contigo o la tarjeta a Don Teodoro";
+
+        // El objetivo sigue lo que el jugador YA está haciendo. Antes iba siempre en el mismo orden
+        // (Derecho, Periodismo, Medicina, Sistemas): si aceptabas la misión de Joaquín, el recuadro
+        // seguía mandándote con Doña Rosa por la toga.
+
+        // 1) Si llevas el objeto de una misión, entrégalo
+        for (int i = 0; i < 4; i++)
+        {
+            Misiones.Mision m = MisionPendiente(sellos[i]);
+            if (m != null && Memoria.Tiene(Misiones.Objeto(m)))
+                return "Lleva " + m.objeto + " a " + m.guiaNombre + " (" + Misiones.NombreSala(m.guiaSala) + ")";
+        }
+        // 2) Si aceptaste una misión, busca lo que te pidieron
+        for (int i = 0; i < 4; i++)
+        {
+            Misiones.Mision m = MisionPendiente(sellos[i]);
+            if (m != null && Memoria.Tiene(Misiones.Activa(m))) return TextoBuscar(m);
+        }
+        // 3) Si ya tienes la indumentaria de una facultad, ve por su sello
         for (int i = 0; i < 4; i++)
         {
             if (Memoria.Tiene(sellos[i])) continue;
-            Misiones.Mision m = Misiones.DeSello(sellos[i]);
-            if (m != null && !Memoria.Tiene(Misiones.Prenda(m)))
-            {
-                if (Memoria.Tiene(Misiones.Objeto(m))) return "Lleva " + m.objeto + " a " + m.guiaNombre + " (" + Misiones.NombreSala(m.guiaSala) + ")";
-                if (Memoria.Tiene(Misiones.Activa(m))) return "Busca " + m.objeto + " en " + m.dondeObjeto;
-                return "Pide " + m.prenda.ToLower() + " a " + m.guiaNombre + " (" + Misiones.NombreSala(m.guiaSala) + ")";
-            }
-            return "Ve al " + donde[i];
+            if (MisionPendiente(sellos[i]) == null) return "Ve al " + donde[i];
+        }
+        // 4) Si no, empieza la siguiente misión de indumentaria
+        for (int i = 0; i < 4; i++)
+        {
+            Misiones.Mision m = MisionPendiente(sellos[i]);
+            if (m != null) return "Pide " + m.prenda.ToLower() + " a " + m.guiaNombre + " (" + Misiones.NombreSala(m.guiaSala) + ")";
         }
         if (j.Hora < j.horaBienvenida) return "Busca pruebas o espera las 18:00 (Auditorio, PB)";
         return "¡Entra al Auditorio (Planta Baja)!";
+    }
+
+    // Misión de indumentaria que todavía falta para ese sello (null si ya tienes el sello o la prenda)
+    static Misiones.Mision MisionPendiente(string sello)
+    {
+        if (Memoria.Tiene(sello)) return null;
+        Misiones.Mision m = Misiones.DeSello(sello);
+        if (m == null || Memoria.Tiene(Misiones.Prenda(m))) return null;
+        return m;
+    }
+
+    static string TextoBuscar(Misiones.Mision m)
+    {
+        // El manual no se "busca": Doña Rosa lo presta en la Biblioteca
+        if (m.id == "bata") return "Pide el Manual de Bioseguridad a Doña Rosa (la Biblioteca, Planta Baja)";
+        return "Busca " + m.objeto + " en " + m.dondeObjeto;
     }
 
     public void Logro(string titulo)

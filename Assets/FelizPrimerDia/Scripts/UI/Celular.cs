@@ -86,6 +86,7 @@ public class Celular : MonoBehaviour
 
     Juego juego;
     RectTransform noti, pantalla;
+    Vector2 posNoti;
     Text txtNoti, txtChat;
     float tNoti = -1f, tEspera = 2f, tRevisar;
     bool abierto;
@@ -127,9 +128,17 @@ public class Celular : MonoBehaviour
     {
         Vector2 cero = Vector2.zero;
         // Notificación (a la derecha, entra deslizándose)
+        // Va arriba a la derecha, justo DEBAJO del pasaporte (antes iba centrada en la altura de la pantalla
+        // y, en pantallas más bajas, se montaba encima del pasaporte). En el celular el pasaporte es más
+        // chico y abajo a la derecha están los botones, así que el cuadro es un poco más bajo.
+        bool movil = ControlesTactiles.Activos;
+        float arriba = movil ? -305f : -360f;            // el pasaporte termina en -290 (celular) o -345 (PC)
+        float alto = movil ? 190f : 220f;
         noti = Util.PanelArte(transform, "Notificación", new Color(0.07f, 0.09f, 0.08f, 0.95f), Util.Hex("#25d366"),
-                              new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-560, -20), new Vector2(-20, 170));
-        txtNoti = Util.TextoUI(noti, "", 24, Color.white, TextAnchor.UpperLeft, cero, Vector2.one, new Vector2(18, 14), new Vector2(-14, -12));
+                              new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(movil ? -580f : -640f, arriba - alto), new Vector2(-20f, arriba));
+        posNoti = noti.anchoredPosition;   // posición donde se queda quieta (la animación se mueve desde aquí)
+        txtNoti = Util.TextoUI(noti, "", 27, Color.white, TextAnchor.UpperLeft, cero, Vector2.one, new Vector2(22, 16), new Vector2(-18, -14));
+        txtNoti.lineSpacing = 1.1f;
         noti.gameObject.SetActive(false);
 
         // Chat completo (C)
@@ -146,7 +155,7 @@ public class Celular : MonoBehaviour
     void Mostrar(Mensaje m)
     {
         Entregar(m);
-        txtNoti.text = "<size=18><color=#25d366>" + NombreGrupo + "  ·  ahora</color></size>\n" + Linea(m);
+        txtNoti.text = "<size=22><color=#25d366>" + NombreGrupo + "  ·  ahora</color></size>\n" + Linea(m);
         noti.gameObject.SetActive(true);
         tNoti = 0f;
         Sonido.Efecto("blip", 0.5f, 1.5f);
@@ -166,8 +175,10 @@ public class Celular : MonoBehaviour
         if (tNoti >= 0f)
         {
             tNoti += Time.deltaTime;
-            float x = tNoti < 0.25f ? Mathf.Lerp(600f, 0f, tNoti / 0.25f) : tNoti > 5f ? Mathf.Lerp(0f, 600f, (tNoti - 5f) / 0.3f) : 0f;
-            noti.anchoredPosition = new Vector2(x, 0f);
+            float x = tNoti < 0.25f ? Mathf.Lerp(700f, 0f, tNoti / 0.25f) : tNoti > 5f ? Mathf.Lerp(0f, 700f, (tNoti - 5f) / 0.3f) : 0f;
+            // Antes se ponía en (x, 0), que dejaba la mitad del cuadro fuera de la pantalla y cortaba el texto.
+            // Ahora se desliza desde su posición original.
+            noti.anchoredPosition = posNoti + new Vector2(x, 0f);
             noti.gameObject.SetActive(puede && !abierto);
             if (tNoti > 5.3f) { tNoti = -1f; noti.gameObject.SetActive(false); }
         }

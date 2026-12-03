@@ -239,16 +239,16 @@ public class CinematicaMuerte : MonoBehaviour
 
     void Salpicar(Vector2 origen, int cantidad, float fuerza)
     {
-        cantidad = Mathf.RoundToInt(cantidad * 1.8f);   // más sangre en cada golpe
+        cantidad = Mathf.RoundToInt(cantidad * 3f);     // muchísima más sangre en cada golpe
         for (int i = 0; i < cantidad; i++)
         {
-            float tam = Random.Range(12f, 34f);
+            float tam = Random.Range(14f, 44f);
             Image img = Img(escena, "Gota", Arte.Pixel(), new Vector2(tam, tam), origen + new Vector2(Random.Range(-20f, 20f), Random.Range(-20f, 20f)));
             img.color = Random.value < 0.7f ? Util.Hex("#a4161a") : Util.Hex("#6a040f");
             Particula p = new Particula();
             p.rt = img.rectTransform;
             p.v = new Vector2(Random.Range(-0.3f, 1f) * fuerza, Random.Range(0.3f, 1.2f) * fuerza);
-            p.vida = Random.Range(1.8f, 3.2f);
+            p.vida = Random.Range(2.8f, 4.5f);          // la sangre queda más tiempo en el suelo
             p.giro = Random.Range(-500f, 500f);
             particulas.Add(p);
         }
@@ -261,8 +261,9 @@ public class CinematicaMuerte : MonoBehaviour
         float mitadAlto = alto / 2f;
         for (int i = 0; i < cantidad; i++)
         {
-            float tam = Random.Range(140f, 340f);
-            Vector2 pos = new Vector2(Random.Range(-820f, 820f), Random.Range(-mitadAlto + 60f, mitadAlto - 60f));
+            float tam = Random.Range(170f, 440f);
+            float mitadAncho = AnchoVisible / 2f - 80f;
+            Vector2 pos = new Vector2(Random.Range(-mitadAncho, mitadAncho), Random.Range(-mitadAlto + 60f, mitadAlto - 60f));
             Image img = Img(escena, "Mancha", Arte.Sangre(Random.Range(0, 6)), new Vector2(tam, tam * 0.75f), pos);
             // El dibujo ya es rojo: solo se varía un poco el tono y la transparencia
             float tono = Random.Range(0.75f, 1f);
@@ -270,7 +271,7 @@ public class CinematicaMuerte : MonoBehaviour
             img.rectTransform.localRotation = Quaternion.Euler(0, 0, Random.Range(0f, 360f));
             StartCoroutine(Crecer(img.rectTransform, 0.12f));
             if (i % 2 == 0) Sonido.Efecto("golpe", 0.25f, Random.Range(1.4f, 1.8f));
-            yield return new WaitForSeconds(0.07f);
+            yield return new WaitForSeconds(0.03f);       // salen casi todas de golpe
         }
     }
 
@@ -321,7 +322,7 @@ public class CinematicaMuerte : MonoBehaviour
 
     IEnumerator Cerrar()
     {
-        yield return new WaitForSeconds(1.1f);
+        yield return new WaitForSeconds(2.2f);          // deja ver la escena ensangrentada
         float t = 0f;
         while (t < 0.3f)
         {
@@ -356,11 +357,11 @@ public class CinematicaMuerte : MonoBehaviour
     {
         rtCharco.anchoredPosition = pos;
         float t = 0f;
-        while (t < 0.6f)
+        while (t < 1.0f)
         {
             t += Time.deltaTime;
-            float k = Suave(t / 0.6f);
-            rtCharco.sizeDelta = new Vector2(420f * k, 150f * k);
+            float k = Suave(t / 1.0f);
+            rtCharco.sizeDelta = new Vector2(820f * k, 250f * k);   // charco mucho más grande
             yield return null;
         }
     }
@@ -397,8 +398,7 @@ public class CinematicaMuerte : MonoBehaviour
         if (escenaDib != null)
         {
             yield return StartCoroutine(AnimDibujada());
-            ui.Sangre();
-            yield return StartCoroutine(Manchas(7));
+            if (!banado) { banado = true; yield return StartCoroutine(BanoDeSangre()); }
             yield return StartCoroutine(Cerrar());
             yield break;
         }
@@ -411,10 +411,90 @@ public class CinematicaMuerte : MonoBehaviour
             case TipoMuerte.Bisturi: yield return StartCoroutine(AnimCorte(true)); break;
             default: yield return StartCoroutine(AnimCorte(false)); break;
         }
-        // Todas las muertes terminan con sangre
-        ui.Sangre();
-        yield return StartCoroutine(Manchas(7));
+        // Todas las muertes tienen su baño de sangre (si el golpe no lo lanzó antes, sale aquí)
+        if (!banado) { banado = true; yield return StartCoroutine(BanoDeSangre()); }
         yield return StartCoroutine(Cerrar());
+    }
+
+    // Destello rojo, tinte que se oscurece, chorros desde arriba, salpicones y muchas manchas.
+    // Se llama en el instante del golpe: la sangre sale apenas muere, no al final de la animación.
+    bool banado;
+    void Herida()
+    {
+        if (banado) return;
+        banado = true;
+        StartCoroutine(BanoDeSangre());
+    }
+
+    // Ancho que realmente se ve (la franja ocupa todo el ancho de la pantalla, que puede ser más que 1920)
+    float AnchoVisible { get { return Mathf.Max(1920f, franja.rect.width); } }
+
+    IEnumerator BanoDeSangre()
+    {
+        ui.Sangre();
+        Temblar(0.45f);
+        float mitadAlto = alto / 2f, mitadAncho = AnchoVisible / 2f;
+        // Tinte rojo estirado a TODA la franja (antes era un rectángulo fijo y se veía cortado a los lados)
+        // Va dentro de la escena (encima de los personajes y DEBAJO de la sangre que sale después)
+        float extra = (AnchoVisible - 1920f) / 2f + 20f;
+        RectTransform rtTinte = Util.Panel(escena, "Tinte", new Color(0.45f, 0f, 0.02f, 0f), Vector2.zero, Vector2.one, new Vector2(-extra, 0f), new Vector2(extra, 0f));
+        StartCoroutine(Tenir(rtTinte.GetComponent<Image>(), 0.42f, 0.9f));
+        for (int i = 0; i < 6; i++)
+            Salpicar(new Vector2(Random.Range(-mitadAncho + 150f, mitadAncho - 150f), Random.Range(-60f, mitadAlto - 80f)), 24, 1000f);
+        StartCoroutine(Chorrear(escena, 26, AnchoVisible, alto, 2.2f));
+        yield return StartCoroutine(Manchas(28));
+        ui.Golpe(0.8f);
+        Salpicar(new Vector2(Random.Range(-300f, 300f), 0f), 40, 1200f);
+    }
+
+    static IEnumerator Tenir(Image img, float alfa, float dur)
+    {
+        float t = 0f;
+        while (t < dur && img != null)
+        {
+            t += Time.deltaTime;
+            Color c = img.color; c.a = Mathf.Lerp(0f, alfa, Suave(t / dur)); img.color = c;
+            yield return null;
+        }
+    }
+
+    // Chorros de sangre que bajan desde el borde superior del cuadro, con una gota en la punta.
+    static IEnumerator Chorrear(Transform padre, int cuantos, float ancho, float altoCuadro, float dur)
+    {
+        RectTransform[] chorro = new RectTransform[cuantos];
+        RectTransform[] gota = new RectTransform[cuantos];
+        float[] largo = new float[cuantos], retraso = new float[cuantos];
+        float arriba = altoCuadro / 2f;
+        for (int i = 0; i < cuantos; i++)
+        {
+            float x = Random.Range(-ancho / 2f + 30f, ancho / 2f - 30f);
+            float w = Random.Range(10f, 30f);
+            Color c = Random.value < 0.6f ? Util.Hex("#8a0b12") : Util.Hex("#5c040b");
+            Image ch = Img(padre, "Chorro", Arte.Pixel(), new Vector2(w, 0f), new Vector2(x, arriba));
+            ch.color = c;
+            ch.rectTransform.pivot = new Vector2(0.5f, 1f);
+            ch.rectTransform.anchoredPosition = new Vector2(x, arriba);
+            chorro[i] = ch.rectTransform;
+            Image g = Img(padre, "GotaChorro", Arte.Pixel(), new Vector2(w * 1.6f, w * 1.6f), new Vector2(x, arriba));
+            g.color = c;
+            gota[i] = g.rectTransform;
+            largo[i] = Random.Range(altoCuadro * 0.2f, altoCuadro * 0.85f);
+            retraso[i] = Random.Range(0f, dur * 0.4f);
+        }
+        float t = 0f;
+        while (t < dur)
+        {
+            t += Time.deltaTime;
+            for (int i = 0; i < cuantos; i++)
+            {
+                if (chorro[i] == null) continue;
+                float k = Suave((t - retraso[i]) / (dur - retraso[i]));
+                float h = largo[i] * k;
+                chorro[i].sizeDelta = new Vector2(chorro[i].sizeDelta.x, h);
+                gota[i].anchoredPosition = new Vector2(chorro[i].anchoredPosition.x, arriba - h);
+            }
+            yield return null;
+        }
     }
 
     // ---------- Desenlaces dibujados ----------
@@ -437,7 +517,7 @@ public class CinematicaMuerte : MonoBehaviour
             for (int i = 1; i <= 4; i++)
             {
                 imgDib.sprite = Cuadro("Caida_0" + i) ?? imgDib.sprite;
-                if (i == 4) { Sonido.Efecto("golpe", 0.6f, 0.7f); Temblar(0.2f); Salpicar(new Vector2(-40f, -240f), 30, 800f); }
+                if (i == 4) { Sonido.Efecto("golpe", 0.6f, 0.7f); Temblar(0.2f); Salpicar(new Vector2(-40f, -240f), 30, 800f); Herida(); }
                 yield return new WaitForSeconds(i == 4 ? 0.1f : 0.15f);
             }
             yield return StartCoroutine(Charco(new Vector2(-40f, -280f)));
@@ -463,7 +543,7 @@ public class CinematicaMuerte : MonoBehaviour
         Temblar(0.35f);
         imgDib.sprite = Cuadro(escenaDib + "_02") ?? imgDib.sprite;
         // Todas las escenas dibujadas salpican sangre y dejan un charco
-        Salpicar(new Vector2(-60f, -200f), 26, 700f);
+        Salpicar(new Vector2(-60f, -200f), 26, 700f); Herida();
         StartCoroutine(Charco(new Vector2(-20f, -300f)));
         yield return new WaitForSeconds(1.7f);
     }
@@ -499,17 +579,19 @@ public class CinematicaMuerte : MonoBehaviour
         im.sprite = Cuadro(escena + "_02") ?? im.sprite;
         if (Juego.I != null && Juego.I.ui != null) Juego.I.ui.Sangre();
         // Manchas de sangre sobre el cuadro (cuarto secreto y otros desenlaces a pantalla completa)
-        for (int i = 0; i < 7; i++)
+        Util.Panel(go.transform, "Tinte", new Color(0.45f, 0f, 0.02f, 0.35f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        for (int i = 0; i < 26; i++)
         {
-            float tam = Random.Range(140f, 320f);
+            float tam = Random.Range(160f, 380f);
             Image m = Img(go.transform, "Mancha", Arte.Sangre(Random.Range(0, 6)), new Vector2(tam, tam * 0.75f),
                           new Vector2(Random.Range(-700f, 700f), Random.Range(-380f, 380f)));
             float tono = Random.Range(0.75f, 1f);
             m.color = new Color(tono, tono, tono, Random.Range(0.85f, 1f));
             m.rectTransform.localRotation = Quaternion.Euler(0, 0, Random.Range(0f, 360f));
-            yield return new WaitForSeconds(0.07f);
+            yield return new WaitForSeconds(0.06f);
         }
-        yield return new WaitForSeconds(1.6f);
+        if (Juego.I != null && Juego.I.ui != null) Juego.I.ui.Golpe(0.7f);
+        yield return Chorrear(go.transform, 24, 1900f, 1080f, 2.4f);
         Destroy(go);
     }
 
@@ -540,7 +622,7 @@ public class CinematicaMuerte : MonoBehaviour
         Sonido.Efecto("cuchillo");
         Sonido.Efecto("grito", 0.7f, 1.05f);
         Vector2 pecho = rtValeria.anchoredPosition + new Vector2(-20f, 30f);
-        Salpicar(pecho, 40, 900f);
+        Salpicar(pecho, 40, 900f); Herida();
         if (bisturi)
         {
             Image estela = Img(escena, "Corte", Arte.Estela(), new Vector2(48 * Escala, 16 * Escala), pecho);
@@ -585,7 +667,7 @@ public class CinematicaMuerte : MonoBehaviour
         yield return new WaitForSeconds(0.25f);
         Temblar(0.6f);
         Destello(Util.Hex("#a4161a"));
-        Salpicar(new Vector2(780f, -AltoFranja / 2f + 40f), 45, 1000f);
+        Salpicar(new Vector2(780f, -AltoFranja / 2f + 40f), 45, 1000f); Herida();
         yield return StartCoroutine(Charco(new Vector2(760f, -AltoFranja / 2f + 50f)));
         yield return StartCoroutine(Mirar());
     }
@@ -615,7 +697,7 @@ public class CinematicaMuerte : MonoBehaviour
             Destello(golpe == 2 ? Util.Hex("#a4161a") : Color.white);
             Sonido.Efecto("golpe", 1f, 1f - golpe * 0.1f);
             if (golpe == 0) Sonido.Efecto("grito", 0.7f, 0.95f);
-            Salpicar(rtValeria.anchoredPosition + new Vector2(0, 120f), 18 + golpe * 10, 700f);
+            Salpicar(rtValeria.anchoredPosition + new Vector2(0, 120f), 18 + golpe * 10, 700f); Herida();
             rtValeria.localScale = new Vector3(-1f, 1f - 0.12f * (golpe + 1), 1f);
             rtValeria.anchoredPosition += new Vector2(0, -24f);
             yield return new WaitForSeconds(0.12f);
@@ -644,7 +726,7 @@ public class CinematicaMuerte : MonoBehaviour
         Destello(Color.white);
         Sonido.Efecto("cristal");
         Sonido.Efecto("golpe", 0.8f, 0.8f);
-        Salpicar(rtValeria.anchoredPosition + new Vector2(0, 40f), 55, 1100f);
+        Salpicar(rtValeria.anchoredPosition + new Vector2(0, 40f), 55, 1100f); Herida();
         float t = 0f;
         while (t < 0.15f)
         {
@@ -693,7 +775,7 @@ public class CinematicaMuerte : MonoBehaviour
         imgValeria.color = Util.Hex("#3a3a42");
         // También sangra: quemaduras y heridas por la descarga
         Destello(Util.Hex("#a4161a"));
-        Salpicar(rtValeria.anchoredPosition + new Vector2(0, 60f), 30, 800f);
+        Salpicar(rtValeria.anchoredPosition + new Vector2(0, 60f), 30, 800f); Herida();
         for (int i = 0; i < 6; i++)
         {
             Image h = Img(escena, "Humo", Arte.Humo(), new Vector2(160, 160), rtValeria.anchoredPosition + new Vector2(Random.Range(-90f, 90f), Random.Range(60f, 200f)));

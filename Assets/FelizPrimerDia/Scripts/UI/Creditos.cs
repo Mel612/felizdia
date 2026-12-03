@@ -12,6 +12,8 @@ public class Creditos : MonoBehaviour
     // Formatos de texto: título de sección, nombre, y rol con nombre.
     static string T(string titulo) { return "<size=30><color=#e63946>" + titulo + "</color></size>\n"; }
     static string N(string nombre) { return "<size=40>" + nombre + "</size>\n"; }
+    // Nombre de quien hizo cada parte, en amarillo.
+    static string Nombre(string quien) { return "<color=#ffd166>" + quien + "</color>"; }
     static string P(string rol, string nombre) { return "<size=26><color=#999999>" + rol + "</color></size>\n<size=36>" + nombre + "</size>\n\n"; }
 
     // Texto completo de los créditos.
@@ -22,11 +24,11 @@ public class Creditos : MonoBehaviour
             "<size=96><b>FELIZ PRIMER DÍA</b></size>\n" +
             "<size=30><color=#ffd166>UNIFRANZ  ·  SEDE LA PAZ</color></size>\n\n\n\n" +
             "<size=28><color=#999999>Un juego de</color></size>\n<size=54><b>" + eq + "</b></size>\n\n\n\n" +
-            P("Historia y guion", eq) +
-            P("Programación", eq) +
-            P("Arte en pixel art", eq) +
-            P("Música y efectos de sonido", eq + "\n<size=24><color=#999999>(generados por código, nota por nota)</color></size>") +
-            P("Cinemáticas", eq) +
+            P("Historia y guion", Nombre("ISABEL Y DANIEL")) +
+            P("Programación", Nombre("MELODY")) +
+            P("Arte en pixel art", Nombre("MELODY Y WARA")) +
+            P("Música y efectos de sonido", Nombre("WARA") + "\n<size=24><color=#999999>(generados por código, nota por nota)</color></size>") +
+            P("Cinemáticas", Nombre("DANIEL")) +
             "\n\n" + T("REPARTO") +
             N("Valeria Quispe") + "<size=24><color=#999999>la cachimba que vive su primer día una y otra vez</color></size>\n\n" +
             N("Mateo Choque") + "<size=24><color=#999999>Ing. de Sistemas, el que lo vio todo por las cámaras</color></size>\n\n" +

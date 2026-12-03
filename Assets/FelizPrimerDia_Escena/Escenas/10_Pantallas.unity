@@ -749,13 +749,10 @@ MonoBehaviour:
   m_Text: "<size=96><b>FELIZ PRIMER D\xCDA</b></size>\n<size=30><color=#ffd166>UNIFRANZ 
     \xB7  SEDE LA PAZ</color></size>\n\n\n\n<size=28><color=#999999>Un juego de</color></size>\n<size=54><b><color=#ffd166>TRES
     NEURONAS Y UN CROMOSOMA</color></b></size>\n\n\n\n<size=26><color=#999999>Historia
-    y guion</color></size>\n<size=36><color=#ffd166>TRES NEURONAS Y UN CROMOSOMA</color></size>\n\n<size=26><color=#999999>Programaci\xF3n</color></size>\n<size=36><color=#ffd166>TRES
-    NEURONAS Y UN CROMOSOMA</color></size>\n\n<size=26><color=#999999>Arte en pixel
-    art</color></size>\n<size=36><color=#ffd166>TRES NEURONAS Y UN CROMOSOMA</color></size>\n\n<size=26><color=#999999>M\xFAsica
-    y efectos de sonido</color></size>\n<size=36><color=#ffd166>TRES NEURONAS Y UN
-    CROMOSOMA</color>\n<size=24><color=#999999>(generados por c\xF3digo, nota por
-    nota)</color></size></size>\n\n<size=26><color=#999999>Cinem\xE1ticas</color></size>\n<size=36><color=#ffd166>TRES
-    NEURONAS Y UN CROMOSOMA</color></size>\n\n\n\n<size=30><color=#e63946>REPARTO</color></size>\n<size=40>Valeria
+    y guion</color></size>\n<size=36><color=#ffd166>ISABEL Y DANIEL</color></size>\n\n<size=26><color=#999999>Programaci\xF3n</color></size>\n<size=36><color=#ffd166>MELODY</color></size>\n\n<size=26><color=#999999>Arte
+    en pixel art</color></size>\n<size=36><color=#ffd166>MELODY Y WARA</color></size>\n\n<size=26><color=#999999>M\xFAsica
+    y efectos de sonido</color></size>\n<size=36><color=#ffd166>WARA</color>\n<size=24><color=#999999>(generados
+    por c\xF3digo, nota por nota)</color></size></size>\n\n<size=26><color=#999999>Cinem\xE1ticas</color></size>\n<size=36><color=#ffd166>DANIEL</color></size>\n\n\n\n<size=30><color=#e63946>REPARTO</color></size>\n<size=40>Valeria
     Quispe</size>\n<size=24><color=#999999>la cachimba que vive su primer d\xEDa
     una y otra vez</color></size>\n\n<size=40>Mateo Choque</size>\n<size=24><color=#999999>Ing.
     de Sistemas, el que lo vio todo por las c\xE1maras</color></size>\n\n<size=40>Camila</size>\n<size=24><color=#999999>la
@@ -846,7 +843,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 72
     m_Alignment: 1
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -1170,7 +1167,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 64
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -1249,7 +1246,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 44
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -2352,7 +2349,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 64
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -2689,7 +2686,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 64
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -2918,7 +2915,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 64
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -3222,7 +3219,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 64
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -3301,7 +3298,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 44
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -3518,7 +3515,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 64
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -3597,7 +3594,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 56
     m_Alignment: 0
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -3888,7 +3885,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 44
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -5040,7 +5037,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 64
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -6773,7 +6770,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 72
     m_Alignment: 1
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -8047,7 +8044,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 44
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -8126,7 +8123,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 44
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -8958,7 +8955,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 64
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -10063,7 +10060,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 44
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -10724,7 +10721,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 44
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1

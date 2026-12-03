@@ -488,11 +488,16 @@ public class MenuInicio : MonoBehaviour
                 "Consigue los 4 sellos del Pasaporte de Carreras (Medicina, Derecho,\nPeriodismo e Ing. de Sistemas) y entra a la Bienvenida a las 18:00.\n" +
                 "Cada vez que mueres, el día vuelve a empezar, pero lo que aprendes queda en tu cuaderno.\n" +
                 "Para guardar, usa las <color=#ffd166>máquinas expendedoras</color> del pasillo (una en cada piso).\n\n" +
+                Teclas.M(
                 "<color=#ffd166>WASD / Flechas</color>  moverse     <color=#ffd166>Shift</color>  correr\n" +
                 "<color=#ffd166>E</color>  hablar / usar     <color=#ffd166>1-4</color>  elegir opciones\n" +
                 "<color=#ffd166>Tab</color>  cuaderno de pistas y logros     <color=#ffd166>M</color>  sonido\n" +
                 "<color=#ffd166>P</color>  pausa (opciones, volver al menú)\n" +
-                "<color=#ffd166>Espacio</color>  saltar (persecuciones)     <color=#ffd166>Esc</color>  saltar cinemáticas\n\n" +
+                "<color=#ffd166>Espacio</color>  saltar y acción en minijuegos     <color=#ffd166>Esc</color>  saltar cinemáticas\n\n",
+                "<color=#ffd166>Joystick</color>  moverse y elegir     <color=#ffd166>CORRER</color>  correr\n" +
+                "<color=#ffd166>E</color>  hablar / usar / aceptar     <color=#ffd166>ACCIÓN</color>  minijuegos (RCP, respirar)\n" +
+                "<color=#ffd166>MENÚ</color>  mapa, inventario, celular, cuaderno y pausa\n" +
+                "<color=#ffd166>SALTAR / AGACHAR</color>  en las persecuciones     <color=#ffd166>ESC</color>  volver o saltar cinemáticas\n\n") +
                 "<color=#888888>E para volver</color>";
     }
 }

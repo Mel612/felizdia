@@ -161,7 +161,7 @@ public class Dialogo : MonoBehaviour
                     : "\n<color=" + Util.Tema.GrisHex + ">    " + p.opciones[i] + "</color>";
             txtPie.text = "↑ ↓ elegir   ·   E aceptar";
         }
-        else txtPie.text = "E / Espacio ►";
+        else txtPie.text = Teclas.M("E / Espacio ►", "toca E ►");
         txtCuerpo.text = cuerpo;
         if (panel.gameObject.activeSelf) AjustarAlto();
     }

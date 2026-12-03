@@ -293,7 +293,7 @@ public partial class Historia : MonoBehaviour
         if (nuevo)
         {
             Memoria.Aprender(id);
-            UI.Toast("GRABACIÓN DE CAMILA " + Memoria.CuantosRecuerdos(Ids.Audios) + "/8  ·  la puedes releer en el cuaderno (Tab)", 4f);
+            UI.Toast("GRABACIÓN DE CAMILA " + Memoria.CuantosRecuerdos(Ids.Audios) + "/8  ·  la puedes releer en el cuaderno (" + Teclas.Cuaderno + ")", 4f);
         }
     }
 

@@ -42,7 +42,7 @@ public static class Pistas
 
         { "med_maniqui", new Pista("Medicina: el maniquí de más",
             "Después del sello se corta la luz y aparece un maniquí que no estaba. Hay una camilla con sábana: " +
-            "puedo esconderme y CONTENER LA RESPIRACIÓN (mantener ESPACIO) cuando se acerque.") },
+            "puedo esconderme y CONTENER LA RESPIRACIÓN (mantener ESPACIO, o ACCIÓN en el celular) cuando esté al lado.") },
 
         { "quemaduras", new Pista("PRUEBA: Historia clínica",
             "Hace un año, la noche de la Bienvenida, una estudiante llegó a la clínica con quemaduras graves en brazos y cuello. El nombre está tachado.") },

@@ -333,7 +333,8 @@ public class Persecucion : MonoBehaviour
         hud = Util.PanelArte(ui, "HUD persecución", new Color(0.05f, 0.04f, 0.08f, 0.85f), Util.Hex("#ff4d4d"),
             new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-420, -150), new Vector2(420, -40));
         txtHud = Util.TextoRelleno(hud, "", 34, Color.white, TextAnchor.MiddleCenter, 12);
-        txtAyuda = Util.TextoUI(ui, "→ correr   ·   ESPACIO saltar (mantén = más alto)   ·   ↓ agacharse   ·   SHIFT esprintar", 28, Util.Hex("#ffe8a3"),
+        txtAyuda = Util.TextoUI(ui, Teclas.M("→ correr   ·   ESPACIO saltar (mantén = más alto)   ·   ↓ agacharse   ·   SHIFT esprintar",
+                                             "joystick → correr   ·   SALTAR (mantén = más alto)   ·   AGACHAR   ·   CORRER esprintar"), 28, Util.Hex("#ffe8a3"),
             TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-700, 40), new Vector2(700, 90));
         txtAyuda.gameObject.AddComponent<Outline>().effectColor = Color.black;
         txtAyuda.transform.SetParent(hud, true);

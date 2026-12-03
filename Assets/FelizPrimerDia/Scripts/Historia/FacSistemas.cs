@@ -53,89 +53,125 @@ public class FacSistemas : Facultad
 
     IEnumerator HablarGuia()
     {
-        string[] explicacion =
+        bool pesadilla = Dificultad.Actual == Nivel.Pesadilla;
+        List<string> explicacion = new List<string>
         {
             "¡Hola! Este es el Laboratorio de Computación de INGENIERÍA DE SISTEMAS.",
-            "Aquí programamos, armamos redes, administramos servidores y bases de datos, y desarrollamos software.",
-            "De hecho, el sistema de inscripciones de la U lo mantienen estudiantes y docentes de aquí.",
-            Dificultad.SegunReto(
-                "Antes de programar se piensa con DIAGRAMAS DE FLUJO. Tu prueba: dime para qué sirve cada símbolo (teclas 1-4).",
-                "Un ALGORITMO es una lista de pasos en orden. Tu prueba: ordena los pasos para sumar dos números (teclas 1-5).",
-                "Tu prueba: este programa en C++ está desordenado. Ordena las líneas (1-5) para que compile. ¡Rápido!")
+            "Aquí programamos, armamos redes, administramos servidores y bases de datos, y desarrollamos software."
         };
-        yield return FlujoGuia("Bruno", explicacion, delegate
+        if (pesadilla)
         {
+            explicacion.Add("Como estás en modo PESADILLA, te toca el reto de verdad: programar.");
+            explicacion.Add("Tu prueba: este programa en C++ está desordenado. Ordena las líneas (" + Teclas.Opciones(5) + ") para que compile. ¡Rápido!");
+        }
+        else if (Dificultad.Reto == NivelReto.Basico)
+        {
+            explicacion.Add("Mini clase: una computadora tiene dos partes. El HARDWARE es todo lo que se puede tocar: el teclado, la pantalla, el mouse.");
+            explicacion.Add("El SOFTWARE son los programas y aplicaciones, como Windows o WhatsApp. No se pueden tocar, pero hacen que todo funcione.");
+            explicacion.Add("Tu prueba: te muestro cosas y tú me dices si son hardware o software. Usa " + Teclas.Mover + ": izquierda o derecha.");
+        }
+        else
+        {
+            explicacion.Add("Mini clase: antes de programar, dibujamos un DIAGRAMA DE FLUJO, que muestra los pasos de una tarea en orden.");
+            explicacion.Add("El ÓVALO marca el inicio y el fin; el RECTÁNGULO, una acción; el ROMBO, una pregunta de sí o no; y el PARALELOGRAMO, escribir o mostrar datos.");
+            explicacion.Add(Dificultad.Reto == NivelReto.Intermedio
+                ? "Tu prueba: arma el diagrama para encender la computadora. Elige el símbolo de cada paso con " + Teclas.Mover + "."
+                : "Tu prueba: en estos diagramas hay un paso con el símbolo equivocado. Búscalo con arriba y abajo, y márcalo con E.");
+        }
+        yield return FlujoGuia("Bruno", explicacion.ToArray(), delegate
+        {
+            if (pesadilla) return RetoPesadilla();
             if (Dificultad.Reto == NivelReto.Basico) return RetoBasico();
             if (Dificultad.Reto == NivelReto.Intermedio) return RetoIntermedio();
-            MJOrdenar mj = Minijuego.Crear<MJOrdenar>(TituloReto("COMPILA O MUERE"), "Ordena las líneas de código para que el programa compile.");
-            mj.ordenCorrecto.Add("int main() {");
-            mj.ordenCorrecto.Add("    string nombre = \"Valeria\";");
-            mj.ordenCorrecto.Add("    cout << \"Hola, \" << nombre;");
-            mj.ordenCorrecto.Add("    return 0;");
-            mj.ordenCorrecto.Add("}");
-            mj.pista = "Pista: primero se abre la función, al final se cierra la llave.";
-            mj.tiempoLimite = 30f;
-            mj.maxErrores = 2;
-            mj.textoExito = "COMPILACIÓN EXITOSA";
-            mj.textoFallo = "ERROR DE COMPILACIÓN";
-            mj.tituloIzquierda = "LÍNEAS";
-            mj.tituloDerecha = "main.cpp";
-            return mj;
+            return RetoAvanzado();
         }, "dom_sistemas");
     }
 
-    // BÁSICO: para qué sirve cada símbolo del diagrama de flujo.
+    // BÁSICO: ¿hardware o software? Cosas que cualquiera conoce del colegio y del día a día.
     Minijuego RetoBasico()
     {
-        MJPreguntas mj = Minijuego.Crear<MJPreguntas>(TituloReto("DIAGRAMA DE FLUJO"), "Elige para qué sirve cada símbolo (teclas 1-4).");
+        MJClasificar mj = Minijuego.Crear<MJClasificar>(TituloReto("¿HARDWARE O SOFTWARE?"),
+            "Con " + Teclas.Mover + ": izquierda = hardware, derecha = software.");
+        mj.categorias = new[] { "HARDWARE", "SOFTWARE" };
+        mj.colores = new[] { "#4cc9f0", "#c77dff" };
         mj.maxErrores = 2;
-        mj.textoExito = "¡YA PIENSAS COMO PROGRAMADORA!";
-        mj.textoFallo = "REPASA LOS SÍMBOLOS";
-        mj.etiquetaRonda = "Símbolo";
-        mj.AgregarRondaConRespuesta("¿Qué símbolo marca el INICIO y el FIN de un diagrama de flujo?", "El óvalo (terminal) abre y cierra el diagrama.", 1,
-            "El rombo",
-            "El óvalo",
-            "El rectángulo",
-            "La flecha");
-        mj.AgregarRondaConRespuesta("¿Para qué sirve el RECTÁNGULO?", "Exacto: ahí van los procesos, como suma = a + b.", 0,
-            "Para un proceso o cálculo (por ejemplo: suma = a + b)",
-            "Para hacer una pregunta de sí o no",
-            "Para terminar el programa",
-            "Para escribir un comentario");
-        mj.AgregarRondaConRespuesta("¿Qué símbolo se usa para tomar una DECISIÓN (sí / no)?", "El rombo pregunta, y de él salen dos caminos.", 2,
-            "El óvalo",
-            "El paralelogramo",
-            "El rombo",
-            "El círculo");
-        mj.AgregarRondaConRespuesta("¿Para qué sirve el PARALELOGRAMO?", "Bien: leer datos o mostrar resultados.", 3,
-            "Para repetir pasos",
-            "Para dibujar la pantalla",
-            "Para guardar el archivo",
-            "Para la entrada o salida de datos (leer o mostrar)");
-        mj.AgregarRondaConRespuesta("¿Qué indican las FLECHAS que unen los símbolos?", "Así es: marcan el orden en que se siguen los pasos.", 1,
-            "Que el programa tiene un error",
-            "El orden en que se siguen los pasos",
-            "Cuánto tarda cada paso",
-            "Nada, son decoración");
+        mj.cuantas = 8;
+        mj.textoExito = "¡YA DISTINGUES HARDWARE Y SOFTWARE!";
+        mj.textoFallo = "PIENSA: ¿SE PUEDE TOCAR O NO?";
+        mj.Agregar("Teclado", 0, "Se puede tocar: es hardware.");
+        mj.Agregar("WhatsApp", 1, "Es una aplicación: software.");
+        mj.Agregar("Mouse", 0, "Es una pieza física: hardware.");
+        mj.Agregar("Windows", 1, "Es el sistema operativo: software.");
+        mj.Agregar("Impresora", 0, "Es un aparato: hardware.");
+        mj.Agregar("Google Chrome", 1, "Es un programa para navegar: software.");
+        mj.Agregar("Monitor", 0, "La pantalla se puede tocar: hardware.");
+        mj.Agregar("Microsoft Word", 1, "Es un programa: software.");
+        mj.Agregar("Memoria USB", 0, "Es un objeto físico: hardware.");
+        mj.Agregar("Un videojuego", 1, "Es un programa: software.");
         return mj;
     }
 
-    // INTERMEDIO: ordenar un algoritmo sencillo (sumar dos números).
+    // INTERMEDIO: armar un diagrama de flujo de algo cotidiano.
     Minijuego RetoIntermedio()
     {
-        MJOrdenar mj = Minijuego.Crear<MJOrdenar>(TituloReto("ALGORITMO"), "Ordena los pasos del algoritmo para sumar dos números.");
-        mj.ordenCorrecto.Add("INICIO");
-        mj.ordenCorrecto.Add("Leer los números A y B");
-        mj.ordenCorrecto.Add("Calcular: Suma = A + B");
-        mj.ordenCorrecto.Add("Mostrar la Suma");
-        mj.ordenCorrecto.Add("FIN");
-        mj.pista = "Pista: primero se leen los datos, luego se calcula y al final se muestra.";
-        mj.tiempoLimite = 40f;
+        MJDiagrama mj = Minijuego.Crear<MJDiagrama>(TituloReto("ARMA EL DIAGRAMA"),
+            "Elige el símbolo de cada paso con " + Teclas.Mover + ". Mira la leyenda de la derecha.");
+        mj.maxErrores = 3;
+        mj.textoExito = "¡DIAGRAMA CORRECTO!";
+        mj.textoFallo = "REPASA LOS SÍMBOLOS";
+        mj.NuevoDiagrama("ENCENDER LA COMPUTADORA");
+        mj.AgregarPaso("INICIO", Simbolo.Terminal);
+        mj.AgregarPaso("Presionar el botón de encendido", Simbolo.Proceso);
+        mj.AgregarPaso("¿Se encendió la pantalla?", Simbolo.Decision);
+        mj.AgregarPaso("Escribir la contraseña", Simbolo.Datos);
+        mj.AgregarPaso("Abrir el navegador", Simbolo.Proceso);
+        mj.AgregarPaso("FIN", Simbolo.Terminal);
+        return mj;
+    }
+
+    // AVANZADO (Titulación): diagramas con una decisión; hay que encontrar el paso con el símbolo equivocado.
+    Minijuego RetoAvanzado()
+    {
+        MJDiagrama mj = Minijuego.Crear<MJDiagrama>(TituloReto("ENCUENTRA EL ERROR"),
+            "Un paso de cada diagrama tiene el símbolo equivocado. Búscalo con arriba/abajo y márcalo con E.");
+        mj.buscarError = true;
         mj.maxErrores = 2;
-        mj.textoExito = "¡ALGORITMO CORRECTO!";
-        mj.textoFallo = "EL ALGORITMO NO FUNCIONA";
-        mj.tituloIzquierda = "PASOS";
-        mj.tituloDerecha = "MI ALGORITMO";
+        mj.textoExito = "¡PIENSAS COMO INGENIERA!";
+        mj.textoFallo = "EL DIAGRAMA SIGUE CON ERRORES";
+        mj.NuevoDiagrama("ENVIAR UN MENSAJE");
+        mj.AgregarPaso("INICIO", Simbolo.Terminal);
+        mj.AgregarPaso("Abrir WhatsApp", Simbolo.Proceso);
+        mj.AgregarPaso("Escribir el mensaje", Simbolo.Datos);
+        mj.AgregarPasoErroneo("¿Hay internet?", Simbolo.Decision, Simbolo.Proceso,
+            "Una pregunta de sí o no va en un ROMBO, porque de ahí salen dos caminos.");
+        mj.AgregarPaso("Enviar el mensaje", Simbolo.Proceso);
+        mj.AgregarPaso("FIN", Simbolo.Terminal);
+        mj.NuevoDiagrama("SUMAR DOS NÚMEROS");
+        mj.AgregarPaso("INICIO", Simbolo.Terminal);
+        mj.AgregarPaso("Leer los números A y B", Simbolo.Datos);
+        mj.AgregarPaso("Suma = A + B", Simbolo.Proceso);
+        mj.AgregarPasoErroneo("Mostrar la suma", Simbolo.Datos, Simbolo.Terminal,
+            "Mostrar un resultado es una SALIDA de datos: va en un PARALELOGRAMO. El óvalo es solo para el inicio y el fin.");
+        mj.AgregarPaso("FIN", Simbolo.Terminal);
+        return mj;
+    }
+
+    // PESADILLA: el reto súper avanzado, ordenar un programa en C++ para que compile.
+    Minijuego RetoPesadilla()
+    {
+        MJOrdenar mj = Minijuego.Crear<MJOrdenar>("COMPILA O MUERE  ·  PESADILLA", "Ordena las líneas de código para que el programa compile.");
+        mj.ordenCorrecto.Add("int main() {");
+        mj.ordenCorrecto.Add("    string nombre = \"Valeria\";");
+        mj.ordenCorrecto.Add("    cout << \"Hola, \" << nombre;");
+        mj.ordenCorrecto.Add("    return 0;");
+        mj.ordenCorrecto.Add("}");
+        mj.pista = "Pista: primero se abre la función, al final se cierra la llave.";
+        mj.tiempoLimite = 30f;
+        mj.maxErrores = 2;
+        mj.textoExito = "COMPILACIÓN EXITOSA";
+        mj.textoFallo = "ERROR DE COMPILACIÓN";
+        mj.tituloIzquierda = "LÍNEAS";
+        mj.tituloDerecha = "main.cpp";
         return mj;
     }
 

@@ -74,7 +74,7 @@ public class MiniMapa : MonoBehaviour
             new Vector2(0.7f, 0.12f), new Vector2(0.97f, 0.84f), cero, cero);
         txtLista = Util.TextoRelleno(lado, "", 24, Color.white, TextAnchor.UpperLeft, 22);
 
-        Util.TextoUI(pantalla, "<color=#8ecae6>↑ ↓</color>  ver otros pisos        <color=#8ecae6>Q / Esc</color>  cerrar        " +
+        Util.TextoUI(pantalla, "<color=#8ecae6>" + Teclas.M("↑ ↓", "Joystick ↑ ↓") + "</color>  ver otros pisos        <color=#8ecae6>" + Teclas.Cerrar("Q") + "</color>  cerrar        " +
                                "<color=#4cc9f0>●</color> tú     <color=#ffd166>■</color> misión     <color=#8d99ae>■</color> escaleras y ascensor",
             24, new Color(1, 1, 1, 0.75f), TextAnchor.MiddleLeft, new Vector2(0.04f, 0.02f), new Vector2(0.97f, 0.1f), cero, cero);
 

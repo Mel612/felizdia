@@ -244,7 +244,7 @@ public class EscenaBienvenida : MonoBehaviour
             "¿Quién usó mi voz? ¿Y por qué Camila recuerda algo que yo no?");
         Memoria.Aprender("voz_valeria");
         Sonido.BajarMusica(1f);
-        UI.Toast("Nueva pista en el cuaderno (Tab): Mi voz en la grabación", 3.5f);
+        UI.Toast("Nueva pista en el cuaderno (" + Teclas.Cuaderno + "): Mi voz en la grabación", 3.5f);
         juego.Desbloquear(this);
     }
 

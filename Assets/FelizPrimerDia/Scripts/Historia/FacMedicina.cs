@@ -168,63 +168,83 @@ public class FacMedicina : Facultad
 
     IEnumerator HablarGuia()
     {
-        string[] explicacion =
-        {
-            "¡Hola! Bienvenida a la Sala de Simulación de MEDICINA.",
-            "Estos maniquíes respiran, tienen pulso y hasta 'sangran'. Así practicamos antes de atender pacientes reales.",
-            "En Medicina estudias anatomía, fisiología, farmacología... y haces prácticas en la clínica y en hospitales.",
-            Dificultad.SegunReto(
-                "En Medicina todo sigue un orden, como un diagrama de flujo. Tu prueba: responde lo básico de la bioseguridad y la atención (teclas 1-4).",
-                "Tu prueba: hacer RCP (reanimación). Presiona ESPACIO justo cuando la línea pase por la zona verde. ¡Al ritmo!",
-                "Tu prueba: RCP de verdad. Más compresiones, menos margen y casi sin errores. Presiona ESPACIO en la zona verde.")
-        };
+        string[] explicacion = Dificultad.SegunReto(
+            new[]
+            {
+                "¡Hola! Bienvenida a la Sala de Simulación de MEDICINA.",
+                "Estos maniquíes respiran, tienen pulso y hasta 'sangran'. Así practicamos antes de atender pacientes reales.",
+                "Mini clase: el cuerpo funciona por SISTEMAS. El CIRCULATORIO mueve la sangre, el RESPIRATORIO nos da oxígeno y el DIGESTIVO procesa los alimentos.",
+                "Tu prueba: te muestro órganos y tú me dices a qué sistema pertenecen. Usa " + Teclas.Mover + ": izquierda, arriba o derecha."
+            },
+            new[]
+            {
+                "¡Hola! Bienvenida a la Sala de Simulación de MEDICINA.",
+                "Estos maniquíes respiran, tienen pulso y hasta 'sangran'. Así practicamos antes de atender pacientes reales.",
+                "Mini clase: si alguien no respira y no tiene pulso, se hace RCP: presionar el centro del pecho, fuerte y a un ritmo constante.",
+                "Tu prueba: haz RCP al maniquí. Presiona " + Teclas.Accion + " justo cuando la línea pase por la zona verde. ¡Al ritmo!"
+            },
+            new[]
+            {
+                "¡Hola! Bienvenida a la Sala de Simulación de MEDICINA.",
+                "Estos maniquíes respiran, tienen pulso y hasta 'sangran'. Así practicamos antes de atender pacientes reales.",
+                "Mini clase: en emergencias se hace TRIAJE, que es decidir a quién atender primero. Primero va lo que pone en riesgo la vida.",
+                "Tu prueba: llegan pacientes a emergencias. Clasifícalos como URGENTE, PUEDE ESPERAR o LEVE antes de que se acabe el tiempo."
+            });
         yield return FlujoGuia("Lucía", explicacion, delegate
         {
             if (Dificultad.Reto == NivelReto.Basico) return RetoBasico();
-            MJRitmo mj = Minijuego.Crear<MJRitmo>(TituloReto("RCP AL RITMO"), "Presiona ESPACIO cuando la línea blanca pase por la zona verde.");
-            if (Dificultad.Reto == NivelReto.Avanzado)
-            {
-                mj.objetivo = 12;
-                mj.maxFallos = 2;
-                mj.anchoZona = 0.13f;
-            }
-            else
-            {
-                mj.objetivo = 8;
-                mj.maxFallos = 3;
-            }
+            if (Dificultad.Reto == NivelReto.Avanzado) return RetoAvanzado();
+            MJRitmo mj = Minijuego.Crear<MJRitmo>(TituloReto("RCP AL RITMO"), "Presiona " + Teclas.Accion + " cuando la línea blanca pase por la zona verde.");
+            mj.objetivo = 8;
+            mj.maxFallos = 3;
             return mj;
         }, "dom_medicina");
     }
 
-    // BÁSICO: lógica de la atención y bioseguridad, con pasos y decisiones como en un diagrama de flujo.
+    // BÁSICO: ¿a qué sistema pertenece cada órgano? (biología del colegio)
     Minijuego RetoBasico()
     {
-        MJPreguntas mj = Minijuego.Crear<MJPreguntas>(TituloReto("PRIMEROS PASOS"), "Elige la respuesta correcta (teclas 1-4).");
+        MJClasificar mj = Minijuego.Crear<MJClasificar>(TituloReto("¿A QUÉ SISTEMA PERTENECE?"),
+            "Con " + Teclas.Mover + ": izquierda = circulatorio, arriba = respiratorio, derecha = digestivo.");
+        mj.categorias = new[] { "CIRCULATORIO", "RESPIRATORIO", "DIGESTIVO" };
+        mj.colores = new[] { "#ff4d6d", "#8ecae6", "#ffd166" };
         mj.maxErrores = 2;
-        mj.textoExito = "¡LISTA PARA LA SIMULACIÓN!";
-        mj.textoFallo = "REPASA LO BÁSICO";
-        mj.etiquetaRonda = "Pregunta";
-        mj.AgregarRondaConRespuesta("Flujo del lavado de manos: ¿cuál es el PRIMER paso?", "Primero se mojan las manos; luego jabón, frotar, enjuagar y secar.", 2,
-            "Secarse con la toalla",
-            "Frotar entre los dedos",
-            "Mojarse las manos con agua",
-            "Ponerse los guantes");
-        mj.AgregarRondaConRespuesta("DECISIÓN: ¿El paciente respira?  → NO.  ¿Qué sigue en el diagrama?", "Correcto: pedir ayuda y empezar la RCP.", 0,
-            "Pedir ayuda e iniciar la RCP",
-            "Esperar a que despierte solo",
-            "Darle agua",
-            "Ir a buscar su historia clínica");
-        mj.AgregarRondaConRespuesta("¿Para qué sirven la BATA y el BARBIJO?", "Así es: protegen al paciente y a ti de contagios.", 1,
-            "Para verse elegante en la clínica",
-            "Para protegerse a uno mismo y al paciente de contagios",
-            "Para que no haga frío",
-            "Para saber quién es el docente");
-        mj.AgregarRondaConRespuesta("SIGNOS VITALES: ¿cuál es una temperatura corporal normal?", "Bien: alrededor de 36,5 °C es lo normal.", 3,
-            "30 °C",
-            "40 °C",
-            "42 °C",
-            "Alrededor de 36,5 °C");
+        mj.cuantas = 8;
+        mj.textoExito = "¡CONOCES EL CUERPO HUMANO!";
+        mj.textoFallo = "REPASA LOS SISTEMAS DEL CUERPO";
+        mj.Agregar("Corazón", 0, "Bombea la sangre a todo el cuerpo.");
+        mj.Agregar("Venas y arterias", 0, "Llevan la sangre por el cuerpo.");
+        mj.Agregar("Sangre", 0, "Transporta el oxígeno y los nutrientes.");
+        mj.Agregar("Pulmones", 1, "Toman el oxígeno del aire.");
+        mj.Agregar("Tráquea", 1, "Lleva el aire hacia los pulmones.");
+        mj.Agregar("Nariz", 1, "Por aquí entra el aire.");
+        mj.Agregar("Estómago", 2, "Deshace los alimentos.");
+        mj.Agregar("Intestino delgado", 2, "Absorbe los nutrientes de la comida.");
+        mj.Agregar("Esófago", 2, "Lleva la comida de la boca al estómago.");
+        return mj;
+    }
+
+    // AVANZADO: triaje con síntomas cotidianos (sentido común, con tiempo).
+    Minijuego RetoAvanzado()
+    {
+        MJClasificar mj = Minijuego.Crear<MJClasificar>(TituloReto("TRIAJE DE EMERGENCIAS"),
+            "¿Quién va primero? Con " + Teclas.Mover + ": izquierda = urgente, arriba = puede esperar, derecha = leve.");
+        mj.categorias = new[] { "URGENTE", "PUEDE ESPERAR", "LEVE" };
+        mj.colores = new[] { "#ff4d4d", "#ffd166", "#7bd389" };
+        mj.tiempoPorTarjeta = 6f;
+        mj.maxErrores = 2;
+        mj.cuantas = 8;
+        mj.textoExito = "¡SALVASTE VIDAS!";
+        mj.textoFallo = "EMERGENCIAS COLAPSÓ";
+        mj.Agregar("No respira", 0, "Sin respirar, cada segundo cuenta.");
+        mj.Agregar("Sangra mucho de una herida profunda", 0, "Puede perder demasiada sangre.");
+        mj.Agregar("Dolor fuerte en el pecho", 0, "Puede ser un problema del corazón.");
+        mj.Agregar("Se desmayó y no despierta", 0, "Necesita atención inmediata.");
+        mj.Agregar("Fiebre de 38 °C desde ayer", 1, "Necesita atención, pero no es de vida o muerte.");
+        mj.Agregar("Se torció el tobillo, pero puede caminar", 1, "Duele, pero puede esperar un poco.");
+        mj.Agregar("Un raspón en la rodilla", 2, "Se limpia y se cubre: es leve.");
+        mj.Agregar("Tos y resfrío", 2, "Es leve: reposo y líquidos.");
+        mj.Agregar("Un corte pequeño en el dedo", 2, "Con una curita basta.");
         return mj;
     }
 
@@ -272,7 +292,7 @@ public class FacMedicina : Facultad
         pepino.transform.position = sala.P(0f, 0f);
 
         MJRespiracion mj = Minijuego.Crear<MJRespiracion>("BAJO LA SÁBANA",
-            "El Pepino camina entre las camillas buscándote. Mantén ESPACIO cuando esté al lado.");
+            "El Pepino camina entre las camillas. Cuando esté AL LADO, mantén " + Teclas.Accion + " para contener la respiración; cuando se aleje, suéltalo.");
         Resultado<bool> ok = new Resultado<bool>();
         yield return mj.Jugar(ok);
 

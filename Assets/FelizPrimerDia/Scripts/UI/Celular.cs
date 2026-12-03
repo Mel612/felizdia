@@ -86,6 +86,8 @@ public class Celular : MonoBehaviour
 
     Juego juego;
     RectTransform noti, pantalla;
+    Vector2 posNoti;
+    float notiArriba, notiIzq, notiMinAlto, notiMaxAlto;   // el cuadro crece según el largo del mensaje
     Text txtNoti, txtChat;
     float tNoti = -1f, tEspera = 2f, tRevisar;
     bool abierto;
@@ -127,9 +129,23 @@ public class Celular : MonoBehaviour
     {
         Vector2 cero = Vector2.zero;
         // Notificación (a la derecha, entra deslizándose)
+        // Va arriba a la derecha, justo DEBAJO del pasaporte (antes iba centrada en la altura de la pantalla
+        // y, en pantallas más bajas, se montaba encima del pasaporte). En el celular el pasaporte es más
+        // chico y abajo a la derecha están los botones, así que el cuadro es un poco más bajo.
+        bool movil = ControlesTactiles.Activos;
+        float arriba = movil ? -305f : -360f;            // el pasaporte termina en -290 (celular) o -345 (PC)
+        float alto = movil ? 190f : 220f;
+        notiArriba = arriba; notiIzq = movil ? -580f : -640f;
+        notiMinAlto = alto; notiMaxAlto = movil ? 330f : 360f;
         noti = Util.PanelArte(transform, "Notificación", new Color(0.07f, 0.09f, 0.08f, 0.95f), Util.Hex("#25d366"),
-                              new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-560, -20), new Vector2(-20, 170));
-        txtNoti = Util.TextoUI(noti, "", 24, Color.white, TextAnchor.UpperLeft, cero, Vector2.one, new Vector2(18, 14), new Vector2(-14, -12));
+                              new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(movil ? -580f : -640f, arriba - alto), new Vector2(-20f, arriba));
+        posNoti = noti.anchoredPosition;   // posición donde se queda quieta (la animación se mueve desde aquí)
+        txtNoti = Util.TextoUI(noti, "", 27, Color.white, TextAnchor.UpperLeft, cero, Vector2.one, new Vector2(22, 16), new Vector2(-18, -14));
+        txtNoti.lineSpacing = 1.1f;
+        // Si aun con el cuadro más alto no cabe, la letra se achica un poco en vez de salirse del marco
+        txtNoti.resizeTextForBestFit = true;
+        txtNoti.resizeTextMinSize = 18;
+        txtNoti.resizeTextMaxSize = 27;
         noti.gameObject.SetActive(false);
 
         // Chat completo (C)
@@ -139,18 +155,32 @@ public class Celular : MonoBehaviour
                      30, Color.white, TextAnchor.MiddleLeft, cero, Vector2.one, new Vector2(24, 0), new Vector2(-10, 0));
         txtChat = Util.TextoUI(pantalla, "", 24, Color.white, TextAnchor.LowerLeft, cero, Vector2.one, new Vector2(26, 64), new Vector2(-20, -110));
         txtChat.verticalOverflow = VerticalWrapMode.Truncate;
-        Util.TextoUI(pantalla, "C o Esc: cerrar   ·   el tiempo sigue corriendo...", 20, new Color(1, 1, 1, 0.5f), TextAnchor.LowerCenter, cero, new Vector2(1, 0), new Vector2(0, 16), new Vector2(0, 54));
+        Util.TextoUI(pantalla, Teclas.M("C o Esc", "ESC") + ": cerrar   ·   el tiempo sigue corriendo...", 20, new Color(1, 1, 1, 0.5f), TextAnchor.LowerCenter, cero, new Vector2(1, 0), new Vector2(0, 16), new Vector2(0, 54));
         pantalla.gameObject.SetActive(false);
     }
 
     void Mostrar(Mensaje m)
     {
         Entregar(m);
-        txtNoti.text = "<size=18><color=#25d366>" + NombreGrupo + "  ·  ahora</color></size>\n" + Linea(m);
+        txtNoti.text = "<size=22><color=#25d366>" + NombreGrupo + "  ·  ahora</color></size>\n" + Linea(m);
+        AjustarNoti();
         noti.gameObject.SetActive(true);
         tNoti = 0f;
         Sonido.Efecto("blip", 0.5f, 1.5f);
         Sonido.Efecto("zumbido", 0.25f, 1.6f);     // vibra
+    }
+
+    // Mide cuánto ocupa el mensaje (con el ancho real del cuadro) y estira el cuadro hacia abajo para que quepa.
+    void AjustarNoti()
+    {
+        float ancho = (-20f - notiIzq) - 22f - 18f;          // ancho del cuadro menos los márgenes del texto
+        TextGenerationSettings s = txtNoti.GetGenerationSettings(new Vector2(ancho, 0f));
+        s.resizeTextForBestFit = false;
+        float h = txtNoti.cachedTextGeneratorForLayout.GetPreferredHeight(txtNoti.text, s) / txtNoti.pixelsPerUnit;
+        float alto = Mathf.Clamp(h + 16f + 14f + 12f, notiMinAlto, notiMaxAlto);
+        noti.offsetMin = new Vector2(notiIzq, notiArriba - alto);
+        noti.offsetMax = new Vector2(-20f, notiArriba);
+        posNoti = noti.anchoredPosition;
     }
 
     void Update()
@@ -166,8 +196,10 @@ public class Celular : MonoBehaviour
         if (tNoti >= 0f)
         {
             tNoti += Time.deltaTime;
-            float x = tNoti < 0.25f ? Mathf.Lerp(600f, 0f, tNoti / 0.25f) : tNoti > 5f ? Mathf.Lerp(0f, 600f, (tNoti - 5f) / 0.3f) : 0f;
-            noti.anchoredPosition = new Vector2(x, 0f);
+            float x = tNoti < 0.25f ? Mathf.Lerp(700f, 0f, tNoti / 0.25f) : tNoti > 5f ? Mathf.Lerp(0f, 700f, (tNoti - 5f) / 0.3f) : 0f;
+            // Antes se ponía en (x, 0), que dejaba la mitad del cuadro fuera de la pantalla y cortaba el texto.
+            // Ahora se desliza desde su posición original.
+            noti.anchoredPosition = posNoti + new Vector2(x, 0f);
             noti.gameObject.SetActive(puede && !abierto);
             if (tNoti > 5.3f) { tNoti = -1f; noti.gameObject.SetActive(false); }
         }
@@ -252,7 +284,7 @@ public class Celular : MonoBehaviour
         while (!Entrada.Avanzar()) yield return null;
         UnityEngine.Object.Destroy(fondo.gameObject);
         historial.Add(lineaSeba); historial.Add(lineaVal);
-        j.ui.Toast("Nueva pista en el cuaderno (Tab): El mensaje de Seba", 3.5f);
+        j.ui.Toast("Nueva pista en el cuaderno (" + Teclas.Cuaderno + "): El mensaje de Seba", 3.5f);
         j.Desbloquear("seba");
     }
 

@@ -840,6 +840,33 @@ public class Mapa : MonoBehaviour
     // Dónde van los casilleros de cada piso (la base de cada uno, contra la pared de arriba)
     public static readonly System.Collections.Generic.Dictionary<int, List<Vector2>> LugaresCasilleros = new System.Collections.Generic.Dictionary<int, List<Vector2>>();
 
+    // Tramos libres de la pared de arriba del pasillo (sin puertas, placas, casilleros ni la expendedora)
+    // donde entra algo de "medio" de ancho a cada lado. Devuelve los centros (x local), separados entre sí.
+    public List<float> ParedLibre(int p, float medio)
+    {
+        List<float> r = new List<float>();
+        if (p < 0 || p >= arriba.Length) return r;
+        Vector2 o = Origen(p);
+        for (float x = -LargoPasillo / 2f + medio + 0.6f; x <= LargoPasillo / 2f - medio - 0.6f; x += 0.5f)
+        {
+            bool libre = true;
+            for (float k = x - medio; k <= x + medio + 0.01f && libre; k += 0.25f)
+            {
+                if (HayPuertaArriba(p, k) || HayPlacaArriba(p, k, 1.0f)) libre = false;
+                if (k < Ascensor(p).x - o.x + 1.2f) libre = false;                 // escaleras y ascensor
+                if (p == 0 && Mathf.Abs(k - 6f) < 4.5f) libre = false;
+                List<Vector2> cas;
+                if (LugaresCasilleros.TryGetValue(p, out cas)) foreach (Vector2 c in cas) if (Mathf.Abs(k - (c.x - o.x)) < 0.85f) libre = false;
+                Vector2 m;
+                if (LugarGuardado.TryGetValue(p, out m) && Mathf.Abs(k - (m.x - o.x)) < 0.75f) libre = false;
+            }
+            if (!libre) continue;
+            if (r.Count > 0 && x - r[r.Count - 1] < medio * 2f + 1.5f) continue;
+            r.Add(x);
+        }
+        return r;
+    }
+
     // ¿Hay una placa de sala en la pared de arriba cerca de x? (las placas van a cx + 2,5)
     bool HayPlacaArriba(int p, float xLocal, float margen)
     {

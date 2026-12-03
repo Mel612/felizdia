@@ -89,84 +89,116 @@ public class FacDerecho : Facultad
 
     IEnumerator HablarGuia()
     {
-        string[] explicacion =
-        {
-            "Bienvenida a la Sala de Juicios Simulados de DERECHO.",
-            "Aquí practicamos juicios como si fueran reales: hay juez, fiscal, defensa y testigos.",
-            "En Derecho estudias leyes, la Constitución, derecho penal, civil, laboral... y aprendes a argumentar y defender casos.",
-            Dificultad.SegunReto(
-                "Un proceso judicial también es un flujo de pasos. Tu prueba: dime qué sigue y quién hace qué en un juicio (teclas 1-4).",
-                "Tu prueba: un juicio simulado. Cuando un testigo mienta, elige la EVIDENCIA que lo contradice (teclas 1-4).",
-                "Tu prueba: un juicio largo y con el reloj corriendo. Cuando un testigo mienta, elige la EVIDENCIA que lo contradice.")
-        };
+        string[] explicacion = Dificultad.SegunReto(
+            new[]
+            {
+                "Bienvenida a la Sala de Juicios Simulados de DERECHO.",
+                "Aquí practicamos juicios como si fueran reales: hay juez, fiscal, defensa y testigos.",
+                "Mini clase: todos tenemos DERECHOS, que son lo que la ley nos garantiza, y DEBERES, que es lo que nos toca cumplir para convivir.",
+                "Tu prueba: te leo frases y tú me dices si son un derecho o un deber. Usa " + Teclas.Mover + ": izquierda o derecha."
+            },
+            new[]
+            {
+                "Bienvenida a la Sala de Juicios Simulados de DERECHO.",
+                "Aquí practicamos juicios como si fueran reales: hay juez, fiscal, defensa y testigos.",
+                "Mini clase: en un juicio, el JUEZ dirige y decide; el FISCAL investiga y acusa; y la DEFENSA protege los derechos del acusado.",
+                "Tu prueba: te digo lo que hace alguien en el juicio y tú me dices quién es. Usa " + Teclas.Mover + ": izquierda, arriba o derecha."
+            },
+            new[]
+            {
+                "Bienvenida a la Sala de Juicios Simulados de DERECHO.",
+                "Aquí practicamos juicios como si fueran reales: hay juez, fiscal, defensa y testigos.",
+                "Mini clase: si un testigo dice algo que una prueba contradice, el abogado dice ¡OBJECIÓN! y muestra esa prueba.",
+                "Tu prueba: un juicio con el reloj corriendo. Cuando un testigo mienta, elige la EVIDENCIA que lo contradice (" + Teclas.Opciones(4) + ")."
+            });
         yield return FlujoGuia("Martín", explicacion, delegate
         {
             if (Dificultad.Reto == NivelReto.Basico) return RetoBasico();
-            MJPreguntas mj = Minijuego.Crear<MJPreguntas>(TituloReto("¡OBJECIÓN!"), "Escucha al testigo y presenta la evidencia que lo contradice.");
-            mj.maxErrores = 1;
-            mj.textoExito = "¡OBJECIÓN ACEPTADA!";
-            mj.textoFallo = "OBJECIÓN DENEGADA";
-            mj.AgregarRondaConRespuesta("TESTIGO: \"A las 10:00 vi al acusado en la cafetería.\"", "La foto lo pone en otro lugar. ¡Bien!", 1,
-                "El carnet universitario del acusado",
-                "Foto con hora: el acusado en la BIBLIOTECA a las 10:00",
-                "Un recibo de fotocopias de las 15:00",
-                "El horario de clases del testigo");
-            mj.AgregarRondaConRespuesta("TESTIGO: \"El acusado nunca tuvo la llave del laboratorio.\"", "El registro tiene su firma. ¡Exacto!", 2,
-                "Una lista de compras",
-                "Una mochila vacía",
-                "Registro de préstamo de llaves FIRMADO por el acusado",
-                "Una foto del laboratorio cerrado");
-            mj.AgregarRondaConRespuesta("TESTIGO: \"Jamás hablé con la víctima.\"", "Los mensajes lo desmienten. ¡Caso cerrado!", 0,
-                "Capturas de MENSAJES entre el testigo y la víctima",
-                "El certificado de nacimiento del testigo",
-                "Un mapa de La Paz",
-                "Una nota de la materia de Historia");
-            if (Dificultad.Reto == NivelReto.Avanzado)
-            {
-                mj.tiempoPorRonda = 20f;
-                mj.AgregarRondaConRespuesta("TESTIGO: \"Ese día no fui a la universidad, estuve enfermo en casa.\"", "Su propio registro de asistencia lo contradice.", 3,
-                    "Una receta médica de hace un año",
-                    "La lista de materias del semestre",
-                    "Una foto del patio vacío",
-                    "El registro de ASISTENCIA con su ingreso a las 8:05 ese día");
-                mj.AgregarRondaConRespuesta("TESTIGO: \"No conozco el laboratorio; nunca entré ahí.\"", "La cámara lo muestra entrando. ¡Objeción aceptada!", 1,
-                    "Un plano de la universidad",
-                    "Video de la CÁMARA de seguridad: el testigo entrando al laboratorio",
-                    "El reglamento del laboratorio",
-                    "Un afiche de la Semana de Inducción");
-            }
-            return mj;
+            if (Dificultad.Reto == NivelReto.Intermedio) return RetoIntermedio();
+            return RetoAvanzado();
         }, "dom_derecho");
     }
 
-    // BÁSICO: el flujo de un proceso judicial y para qué sirve cada persona del juicio.
+    // BÁSICO: ¿derecho o deber? (educación cívica del colegio)
     Minijuego RetoBasico()
     {
-        MJPreguntas mj = Minijuego.Crear<MJPreguntas>(TituloReto("¿QUIÉN HACE QUÉ?"), "Elige la respuesta correcta (teclas 1-4).");
+        MJClasificar mj = Minijuego.Crear<MJClasificar>(TituloReto("¿DERECHO O DEBER?"),
+            "Con " + Teclas.Mover + ": izquierda = derecho, derecha = deber.");
+        mj.categorias = new[] { "DERECHO", "DEBER" };
+        mj.colores = new[] { "#8ecae6", "#ffd166" };
         mj.maxErrores = 2;
-        mj.textoExito = "¡YA CONOCES EL JUICIO!";
-        mj.textoFallo = "REPASA LOS PAPELES DEL JUICIO";
-        mj.etiquetaRonda = "Pregunta";
-        mj.AgregarRondaConRespuesta("Flujo de un proceso: DENUNCIA  →  ¿?  →  JUICIO  →  SENTENCIA.  ¿Qué va en el medio?", "Correcto: después de la denuncia se investiga.", 0,
-            "La investigación",
-            "La graduación",
-            "La apelación",
-            "Las vacaciones");
-        mj.AgregarRondaConRespuesta("¿Quién DECIDE la sentencia en un juicio?", "Así es: el juez escucha a todos y decide.", 2,
-            "El testigo",
-            "El abogado defensor",
-            "El juez",
-            "El público");
-        mj.AgregarRondaConRespuesta("¿Quién ACUSA en nombre de la sociedad?", "Bien: el fiscal representa a la sociedad.", 1,
-            "El juez",
-            "El fiscal",
-            "El secretario",
-            "El acusado");
-        mj.AgregarRondaConRespuesta("DECISIÓN: ¿Hay pruebas suficientes?  → NO.  ¿Qué debe pasar?", "Exacto: sin pruebas, no se puede condenar.", 3,
-            "Se condena igual al acusado",
-            "Se adivina quién fue",
-            "Se elige al culpable por sorteo",
-            "No se puede condenar; se sigue investigando");
+        mj.cuantas = 8;
+        mj.textoExito = "¡CONOCES TUS DERECHOS Y DEBERES!";
+        mj.textoFallo = "REPASA: ¿TE LO DAN O TE TOCA CUMPLIRLO?";
+        mj.Agregar("Recibir educación", 0, "La ley te lo garantiza: es un derecho.");
+        mj.Agregar("Expresar tu opinión", 0, "Es la libertad de expresión: un derecho.");
+        mj.Agregar("Recibir atención médica", 0, "Es el derecho a la salud.");
+        mj.Agregar("Ser tratado con igualdad", 0, "Nadie puede discriminarte: es un derecho.");
+        mj.Agregar("Tener un nombre y una nacionalidad", 0, "Es un derecho desde que naces.");
+        mj.Agregar("Respetar las leyes", 1, "Te toca cumplirlo: es un deber.");
+        mj.Agregar("Cuidar el medio ambiente", 1, "Es responsabilidad de todos: un deber.");
+        mj.Agregar("Pagar impuestos", 1, "Es un deber de los ciudadanos.");
+        mj.Agregar("Respetar a los demás", 1, "Para convivir: es un deber.");
+        return mj;
+    }
+
+    // INTERMEDIO: ¿quién lo hace en el juicio? (el guía lo explica antes)
+    Minijuego RetoIntermedio()
+    {
+        MJClasificar mj = Minijuego.Crear<MJClasificar>(TituloReto("¿QUIÉN LO HACE EN EL JUICIO?"),
+            "Con " + Teclas.Mover + ": izquierda = juez, arriba = fiscal, derecha = defensa.");
+        mj.categorias = new[] { "JUEZ", "FISCAL", "DEFENSA" };
+        mj.colores = new[] { "#ffd166", "#ff4d4d", "#7bd389" };
+        mj.tiempoPorTarjeta = 8f;
+        mj.maxErrores = 2;
+        mj.cuantas = 8;
+        mj.textoExito = "¡YA CONOCES LA SALA DE JUICIOS!";
+        mj.textoFallo = "REPASA QUIÉN HACE QUÉ";
+        mj.Agregar("Dicta la sentencia", 0, "El juez decide al final.");
+        mj.Agregar("Dirige la audiencia y da la palabra", 0, "El juez ordena el juicio.");
+        mj.Agregar("Decide si una prueba se acepta", 0, "Eso lo resuelve el juez.");
+        mj.Agregar("Acusa en nombre de la sociedad", 1, "El fiscal representa a la sociedad.");
+        mj.Agregar("Investiga el delito", 1, "El fiscal dirige la investigación.");
+        mj.Agregar("Presenta pruebas contra el acusado", 1, "El fiscal busca demostrar la culpa.");
+        mj.Agregar("Defiende al acusado", 2, "Esa es la tarea de la defensa.");
+        mj.Agregar("Cuida que se respeten los derechos del acusado", 2, "La defensa protege sus derechos.");
+        mj.Agregar("Busca demostrar la inocencia del acusado", 2, "Es el trabajo de la defensa.");
+        return mj;
+    }
+
+    // AVANZADO: ¡Objeción! Detectar cuándo un testigo se contradice, usando solo la lógica.
+    Minijuego RetoAvanzado()
+    {
+        MJPreguntas mj = Minijuego.Crear<MJPreguntas>(TituloReto("¡OBJECIÓN!"), "Escucha al testigo y presenta la evidencia que lo contradice.");
+        mj.maxErrores = 1;
+        mj.tiempoPorRonda = 20f;
+        mj.textoExito = "¡OBJECIÓN ACEPTADA!";
+        mj.textoFallo = "OBJECIÓN DENEGADA";
+        mj.AgregarRondaConRespuesta("TESTIGO: \"A las 10:00 vi al acusado en la cafetería.\"", "La foto lo pone en otro lugar. ¡Bien!", 1,
+            "El carnet universitario del acusado",
+            "Foto con hora: el acusado en la BIBLIOTECA a las 10:00",
+            "Un recibo de fotocopias de las 15:00",
+            "El horario de clases del testigo");
+        mj.AgregarRondaConRespuesta("TESTIGO: \"El acusado nunca tuvo la llave del laboratorio.\"", "El registro tiene su firma. ¡Exacto!", 2,
+            "Una lista de compras",
+            "Una mochila vacía",
+            "Registro de préstamo de llaves FIRMADO por el acusado",
+            "Una foto del laboratorio cerrado");
+        mj.AgregarRondaConRespuesta("TESTIGO: \"Jamás hablé con la víctima.\"", "Los mensajes lo desmienten. ¡Caso cerrado!", 0,
+            "Capturas de MENSAJES entre el testigo y la víctima",
+            "El certificado de nacimiento del testigo",
+            "Un mapa de La Paz",
+            "Una nota de la materia de Historia");
+        mj.AgregarRondaConRespuesta("TESTIGO: \"Ese día no fui a la universidad, estuve enfermo en casa.\"", "Su propio registro de asistencia lo contradice.", 3,
+            "Una receta médica de hace un año",
+            "La lista de materias del semestre",
+            "Una foto del patio vacío",
+            "El registro de ASISTENCIA con su ingreso a las 8:05 ese día");
+        mj.AgregarRondaConRespuesta("TESTIGO: \"No conozco el laboratorio; nunca entré ahí.\"", "La cámara lo muestra entrando. ¡Objeción aceptada!", 1,
+            "Un plano de la universidad",
+            "Video de la CÁMARA de seguridad: el testigo entrando al laboratorio",
+            "El reglamento del laboratorio",
+            "Un afiche de la Semana de Inducción");
         return mj;
     }
 
@@ -343,7 +375,7 @@ public class FacDerecho : Facultad
         yield return Decir("Camila", "No. Quédate ahí.", "Esta vez ya sé lo que pasa si vienes.");
         yield return Decir("Valeria", "(Colgó.)", "¿Esta vez? ...La cabina de luces del auditorio. En la Bienvenida.");
         Memoria.Aprender("camila_llamo_cabina");
-        UI.Toast("Nuevas pistas en el cuaderno (Tab)", 3f);
+        UI.Toast("Nuevas pistas en el cuaderno (" + Teclas.Cuaderno + ")", 3f);
         juego.Desbloquear(this);
     }
 

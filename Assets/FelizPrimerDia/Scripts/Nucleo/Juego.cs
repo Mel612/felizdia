@@ -837,7 +837,7 @@ public class Juego : MonoBehaviour
     {
         ui.Prompt(null);
         if (jugador != null)
-            Util.Plano("Sangre", Raiz, Arte.Sangre(Memoria.Muertes % 4), jugador.Posicion + new Vector2(0f, -0.6f), -950);
+            Salpicadura.Poner(Raiz, Memoria.Muertes % 2 == 0 ? Salpicadura.CharcoGrande : Salpicadura.Charco, jugador.Posicion + new Vector2(0f, -0.6f), 1.6f, -950);
         yield return StartCoroutine(CinematicaMuerte.Reproducir(ui, tipo, escenaDib));
         string cuerpo = motivo;
         if (recuerdoNuevo != null && Pistas.Existe(recuerdoNuevo))

@@ -174,14 +174,14 @@ public class FacMedicina : Facultad
                 "¡Hola! Bienvenida a la Sala de Simulación de MEDICINA.",
                 "Estos maniquíes respiran, tienen pulso y hasta 'sangran'. Así practicamos antes de atender pacientes reales.",
                 "Mini clase: el cuerpo funciona por SISTEMAS. El CIRCULATORIO mueve la sangre, el RESPIRATORIO nos da oxígeno y el DIGESTIVO procesa los alimentos.",
-                "Tu prueba: te muestro órganos y tú me dices a qué sistema pertenecen. Usa las flechas izquierda, arriba y derecha."
+                "Tu prueba: te muestro órganos y tú me dices a qué sistema pertenecen. Usa " + Teclas.Mover + ": izquierda, arriba o derecha."
             },
             new[]
             {
                 "¡Hola! Bienvenida a la Sala de Simulación de MEDICINA.",
                 "Estos maniquíes respiran, tienen pulso y hasta 'sangran'. Así practicamos antes de atender pacientes reales.",
                 "Mini clase: si alguien no respira y no tiene pulso, se hace RCP: presionar el centro del pecho, fuerte y a un ritmo constante.",
-                "Tu prueba: haz RCP al maniquí. Presiona ESPACIO justo cuando la línea pase por la zona verde. ¡Al ritmo!"
+                "Tu prueba: haz RCP al maniquí. Presiona " + Teclas.Accion + " justo cuando la línea pase por la zona verde. ¡Al ritmo!"
             },
             new[]
             {
@@ -194,7 +194,7 @@ public class FacMedicina : Facultad
         {
             if (Dificultad.Reto == NivelReto.Basico) return RetoBasico();
             if (Dificultad.Reto == NivelReto.Avanzado) return RetoAvanzado();
-            MJRitmo mj = Minijuego.Crear<MJRitmo>(TituloReto("RCP AL RITMO"), "Presiona ESPACIO cuando la línea blanca pase por la zona verde.");
+            MJRitmo mj = Minijuego.Crear<MJRitmo>(TituloReto("RCP AL RITMO"), "Presiona " + Teclas.Accion + " cuando la línea blanca pase por la zona verde.");
             mj.objetivo = 8;
             mj.maxFallos = 3;
             return mj;
@@ -205,7 +205,7 @@ public class FacMedicina : Facultad
     Minijuego RetoBasico()
     {
         MJClasificar mj = Minijuego.Crear<MJClasificar>(TituloReto("¿A QUÉ SISTEMA PERTENECE?"),
-            "Manda cada órgano a su sistema: izquierda = circulatorio, arriba = respiratorio, derecha = digestivo.");
+            "Con " + Teclas.Mover + ": izquierda = circulatorio, arriba = respiratorio, derecha = digestivo.");
         mj.categorias = new[] { "CIRCULATORIO", "RESPIRATORIO", "DIGESTIVO" };
         mj.colores = new[] { "#ff4d6d", "#8ecae6", "#ffd166" };
         mj.maxErrores = 2;
@@ -228,7 +228,7 @@ public class FacMedicina : Facultad
     Minijuego RetoAvanzado()
     {
         MJClasificar mj = Minijuego.Crear<MJClasificar>(TituloReto("TRIAJE DE EMERGENCIAS"),
-            "¿Quién va primero? Izquierda = urgente, arriba = puede esperar, derecha = leve.");
+            "¿Quién va primero? Con " + Teclas.Mover + ": izquierda = urgente, arriba = puede esperar, derecha = leve.");
         mj.categorias = new[] { "URGENTE", "PUEDE ESPERAR", "LEVE" };
         mj.colores = new[] { "#ff4d4d", "#ffd166", "#7bd389" };
         mj.tiempoPorTarjeta = 6f;
@@ -292,7 +292,7 @@ public class FacMedicina : Facultad
         pepino.transform.position = sala.P(0f, 0f);
 
         MJRespiracion mj = Minijuego.Crear<MJRespiracion>("BAJO LA SÁBANA",
-            "El Pepino camina entre las camillas buscándote. Mantén ESPACIO cuando esté al lado.");
+            "El Pepino camina entre las camillas. Cuando esté AL LADO, mantén " + Teclas.Accion + " para contener la respiración; cuando se aleje, suéltalo.");
         Resultado<bool> ok = new Resultado<bool>();
         yield return mj.Jugar(ok);
 

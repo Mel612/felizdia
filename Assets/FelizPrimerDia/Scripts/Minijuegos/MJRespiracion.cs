@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Sigilo: mantén ESPACIO para contener la respiración cuando el Pepino esté cerca.
+// Sigilo: mantén ESPACIO (o el botón ACCIÓN en el celular) para contener la respiración cuando el Pepino esté al lado.
 // Si respiras cuando está al lado, o te quedas sin aire, te descubre.
 public class MJRespiracion : Minijuego
 {
@@ -21,14 +21,17 @@ public class MJRespiracion : Minijuego
     int indice;
     float tFase, duracionTotal, transcurrido;
     float aire;
+    float sinContener;                    // margen para reaccionar al empezar "al lado"
+    const float Reaccion = 0.4f;
     Barra barraAire, barraTiempo;
     Text txtPeligro, txtValeria;
 
     protected override void Construir()
     {
-        fases.Add(new Fase(0, 2.2f)); fases.Add(new Fase(1, 0.8f)); fases.Add(new Fase(2, 2.6f));
-        fases.Add(new Fase(0, 1.8f)); fases.Add(new Fase(1, 0.7f)); fases.Add(new Fase(2, 3.0f));
-        fases.Add(new Fase(0, 1.5f)); fases.Add(new Fase(1, 0.6f)); fases.Add(new Fase(2, 3.3f));
+        // "Se acerca" dura lo suficiente para leerlo y presionar a tiempo (también en el celular)
+        fases.Add(new Fase(0, 2.5f)); fases.Add(new Fase(1, 1.6f)); fases.Add(new Fase(2, 2.6f));
+        fases.Add(new Fase(0, 1.8f)); fases.Add(new Fase(1, 1.4f)); fases.Add(new Fase(2, 3.0f));
+        fases.Add(new Fase(0, 1.5f)); fases.Add(new Fase(1, 1.2f)); fases.Add(new Fase(2, 3.3f));
         fases.Add(new Fase(0, 1.0f));
         foreach (Fase f in fases) duracionTotal += f.dur;
 
@@ -57,17 +60,20 @@ public class MJRespiracion : Minijuego
         }
 
         int tipo = fases[indice].tipo;
-        if (tipo == 0) { txtPeligro.text = "Pasos lejanos..."; txtPeligro.color = Util.Hex("#9a9a9a"); }
-        else if (tipo == 1) { txtPeligro.text = "Se acerca..."; txtPeligro.color = Util.Hex("#ffd166"); }
-        else { txtPeligro.text = "¡ESTÁ AL LADO!  CONTÉN (ESPACIO)"; txtPeligro.color = Util.Hex("#ff4d4d"); }
+        // Mensajes claros: qué hacer en cada momento, con el control correcto (PC o celular)
+        if (tipo == 0) { txtPeligro.text = "Pasos lejanos...  SUELTA " + Teclas.AccionCorta + " y respira"; txtPeligro.color = Util.Hex("#9a9a9a"); }
+        else if (tipo == 1) { txtPeligro.text = "Se acerca...  ¡prepárate!"; txtPeligro.color = Util.Hex("#ffd166"); }
+        else { txtPeligro.text = "¡ESTÁ AL LADO!  MANTÉN " + Teclas.AccionCorta; txtPeligro.color = Util.Hex("#ff4d4d"); }
 
         txtValeria.text = conteniendo ? "(conteniendo la respiración...)" : "(respirando bajito)";
         barraAire.Valor(aire / aireMaximo);
         barraAire.Pintar(aire < aireMaximo * 0.25f ? Util.Hex("#ff4d4d") : Util.Hex("#4cc9f0"));
         barraTiempo.Valor(transcurrido / duracionTotal);
-        txtEstado.text = "Mantén ESPACIO para no respirar. Suéltalo para recuperar aire.";
+        txtEstado.text = "Cuando esté AL LADO, mantén " + Teclas.Accion + " (no respiras). Cuando se aleje, suéltalo para recuperar aire.";
 
-        if (tipo == 2 && !conteniendo) { Terminar(false, "TE ESCUCHÓ RESPIRAR"); return; }
+        // Al lado: si no contienes, tienes un instante para reaccionar antes de que te escuche
+        sinContener = (tipo == 2 && !conteniendo) ? sinContener + dt : 0f;
+        if (sinContener > Reaccion) { Terminar(false, "TE ESCUCHÓ RESPIRAR"); return; }
         if (aire <= 0f) Terminar(false, "TE QUEDASTE SIN AIRE Y JADEASTE");
     }
 }

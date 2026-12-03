@@ -1,12 +1,13 @@
 using UnityEngine;
 
+// Tipos de piso que se pueden generar por código.
 public enum TipoSuelo { Ceramica, Piedra, Pasto, Terracota, Alfombra, Madera, Clinico, Tecnico, Estudio, Azulejo, Calle }
 
+// Arte del mundo generado por código: pisos, paredes, sombras, luces, muebles, afiches,
+// detalles del suelo y la sangre.
 public static partial class Arte
 {
-    // =================================================================
-    //  SUELOS (texturas que se repiten, 32x32 px = 2x2 m)
-    // =================================================================
+    // Suelos: texturas que se repiten
     public static Sprite Suelo(TipoSuelo tipo, Color c)
     {
         Sprite d = SueloDibujado(SueloPng(tipo, c));
@@ -17,8 +18,8 @@ public static partial class Arte
         return Crear(k, DibujarSuelo(tipo, c), PivotCentro);
     }
 
-    // Los suelos miden 64x64 px (4x4 m) para que no se note la repetición.
-    // Todos llevan "desgaste": manchas de suciedad, rayones y polvo en las juntas.
+    // Los suelos miden 64 x 64 px (4 x 4 m) para que no se note la repetición.
+    // Todos tienen desgaste: manchas de suciedad, rayones y polvo en las juntas.
     public static Lienzo DibujarSuelo(TipoSuelo tipo, Color c)
     {
         const int N = 64;
@@ -173,7 +174,7 @@ public static partial class Arte
         return L;
     }
 
-    // Suciedad general: manchas grandes y suaves, polvo y rayones
+    // Suciedad general: manchas grandes y suaves, polvo y rayones.
     static void Desgaste(Lienzo L, int sem, float fuerza, System.Random r)
     {
         int N = L.w;
@@ -185,16 +186,17 @@ public static partial class Arte
                 L.Multiplicar(x, y, 1f - 0.22f * sucio * fuerza);
                 if (sucio > 0.55f) L.Tenir(x, y, new Color(0.25f, 0.22f, 0.16f), 0.12f * fuerza);
             }
-        // rayones de zapatos
+        // Rayones de zapatos
         for (int i = 0; i < (int)(7 * fuerza); i++)
         {
             int x = r.Next(N), y = r.Next(L.h), largo = 3 + r.Next(6);
             for (int k = 0; k < largo; k++) L.Multiplicar((x + k) % N, y, 0.84f);
         }
-        // motas de polvo
+        // Motas de polvo
         for (int i = 0; i < (int)(40 * fuerza); i++) L.Multiplicar(r.Next(N), r.Next(L.h), r.Next(3) == 0 ? 1.08f : 0.9f);
     }
 
+    // Grieta en el piso.
     static void Grieta(Lienzo L, int x, int y, int largo, Color c, System.Random r)
     {
         for (int i = 0; i < largo; i++)
@@ -206,10 +208,8 @@ public static partial class Arte
         }
     }
 
-    // =================================================================
-    //  PAREDES (vista 3/4: se ve el frente de las paredes horizontales)
-    // =================================================================
-    // Pared vista de frente (64x20 px = 4 m x 1,25 m): pintura de dos tonos de colegio viejo,
+    // Paredes (vista 3/4: se ve el frente de las paredes horizontales)
+    // Pared vista de frente (64 x 20 px = 4 x 1,25 m): pintura de dos tonos de colegio viejo,
     // humedad que chorrea desde arriba, suciedad abajo y pintura descascarada.
     public static Sprite ParedFrente(Color pintura)
     {
@@ -270,7 +270,7 @@ public static partial class Arte
         return Crear(k, L, PivotCentro);
     }
 
-    // Sombra suave que proyecta una pared sobre el piso (gradiente vertical).
+    // Sombra suave que proyecta una pared sobre el piso (degradado vertical).
     public static Sprite SombraPared()
     {
         Sprite s;
@@ -286,7 +286,7 @@ public static partial class Arte
         return sp;
     }
 
-    // Charco de luz de una lámpara del techo (radial, suave).
+    // Charco de luz de una lámpara del techo (radial y suave).
     public static Sprite Luz()
     {
         Sprite s;
@@ -306,6 +306,7 @@ public static partial class Arte
         return sp;
     }
 
+    // Parte de arriba de una pared.
     public static Sprite ParedTope()
     {
         Sprite s;
@@ -317,9 +318,8 @@ public static partial class Arte
         return Crear("pared_tope", L, PivotCentro);
     }
 
-    // =================================================================
-    //  MUEBLES (pivote en la base, para ordenar por profundidad)
-    // =================================================================
+    // Muebles (con el pivote en la base, para ordenarlos por profundidad)
+    // Convierte el lienzo de un mueble en sprite, con contorno si se pide.
     static Sprite Mueble(string k, Lienzo L, bool contorno)
     {
         Envejecer(L, Semilla(k), 1f);
@@ -327,7 +327,7 @@ public static partial class Arte
         return Crear(k, L, PivotPies);
     }
 
-    // Muebles viejos: colores apagados, sombra en la base, rayones y polvo
+    // Muebles viejos: colores apagados, sombra en la base, rayones y polvo.
     public static void Envejecer(Lienzo L, int sem, float fuerza)
     {
         System.Random r = new System.Random(sem);
@@ -486,7 +486,7 @@ public static partial class Arte
         for (int y = 20; y <= 24; y += 2) L.R(4, y, 11, y, mO);
         L.R(11, 10, 12, 14, Col.H("#b9b9b0"));
         L.R(7, 1, 8, 26, mO);
-        // óxido y una abolladura
+        // Óxido y una abolladura
         Color oxido = Col.H("#7a4a2a");
         L.P(2, 3, oxido); L.P(3, 3, oxido); L.P(2, 4, Col.Alfa(oxido, 0.6f)); L.P(13, 25, oxido); L.P(12, 2, Col.Alfa(oxido, 0.7f));
         L.R(3, 14, 5, 16, Col.Oscuro(m, 0.85f)); L.P(4, 16, mC);
@@ -625,7 +625,7 @@ public static partial class Arte
         return Crear("pizarra", L, PivotCentro);
     }
 
-    // Afiches de la pared: viejos, despegados, y uno de "SE BUSCA" (alguien desapareció).
+    // Afiches de la pared: viejos, despegados, y uno de "SE BUSCA".
     public static Sprite Afiche(int variante)
     {
         int v = ((variante % 6) + 6) % 6;
@@ -669,15 +669,15 @@ public static partial class Arte
                 L.R(2, 10, 11, 13, Col.H("#d8b45a")); L.R(2, 2, 11, 3, Col.H("#d8d2c0")); L.Circulo(7f, 6.5f, 2.2f, Col.H("#a83a3a"));
                 break;
         }
-        // cinta en las esquinas y papel ondulado
+        // Cinta en las esquinas y papel ondulado
         L.P(1, 15, cinta); L.P(12, 15, cinta); L.P(0, 14, cinta); L.P(13, 14, cinta);
         for (int y = 0; y < 16; y++) for (int x = 0; x < 14; x++) L.Multiplicar(x, y, 0.88f + 0.12f * Lienzo.RuidoSuave(x, y, 4, 16, v));
-        // esquina despegada
+        // Esquina despegada
         if (v != 5) { L.Borrar(13, 0); L.Borrar(12, 0); L.Borrar(13, 1); L.P(12, 1, Col.Oscuro(papel, 0.7f)); }
         return Crear(k, L, PivotCentro);
     }
 
-    // ---------- Detalles del suelo (suciedad, papeles, charcos) ----------
+    // Detalles del suelo: suciedad, papeles y charcos
     public static Sprite ManchaSuelo(int v)
     {
         string k = "mancha_suelo_" + v;
@@ -711,11 +711,11 @@ public static partial class Arte
             for (int yy = y + 1; yy < y + h; yy += 2) L.R(x + 1, yy, x + w - 1, yy, linea);
             L.P(x + w, y + h, Col.Oscuro(papel, 0.6f));
         }
-        if (v % 2 == 0) { L.P(15, 2, Col.H("#6b0f0f")); L.P(16, 2, Col.H("#6b0f0f")); L.P(16, 3, Col.Alfa(Col.H("#6b0f0f"), 0.6f)); }   // gotas
+        if (v % 2 == 0) { L.P(15, 2, Col.H("#6b0f0f")); L.P(16, 2, Col.H("#6b0f0f")); L.P(16, 3, Col.Alfa(Col.H("#6b0f0f"), 0.6f)); }   // gotas de sangre
         return Crear(k, L, PivotCentro);
     }
 
-    // Charco de agua: oscuro y con brillos (con las luces parece que refleja)
+    // Charco de agua: oscuro y con brillos.
     public static Sprite Charco(int v)
     {
         string k = "agua_charco_" + v;
@@ -733,7 +733,7 @@ public static partial class Arte
                 if (d > 0.7f) c = new Color(0.55f, 0.62f, 0.7f, 0.18f);         // borde brillante
                 L.P(x, y, c);
             }
-        // reflejos
+        // Reflejos
         for (int x = 9; x < 17; x++) L.P(x, 10, new Color(0.85f, 0.9f, 1f, 0.45f));
         for (int x = 20; x < 24; x++) L.P(x, 6, new Color(0.85f, 0.9f, 1f, 0.35f));
         return Crear(k, L, PivotCentro);
@@ -854,6 +854,8 @@ public static partial class Arte
         return Crear(k, L, PivotCentro);
     }
 
+    // Mancha de sangre: elipse roja oscura con salpicaduras al azar alrededor y un brillo.
+    // Cada variante tiene su propia semilla, así las manchas no se ven iguales.
     public static Sprite Sangre(int variante)
     {
         string k = "sangre_" + variante;
@@ -868,6 +870,7 @@ public static partial class Arte
         return Crear(k, L, PivotCentro);
     }
 
+    // Un píxel blanco (se estira y se colorea para gotas y chorros).
     public static Sprite Pixel()
     {
         Sprite s;

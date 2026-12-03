@@ -2,33 +2,32 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// =====================================================================
-//  NIVEL EXTRA: LA HISTORIA DE MATEO CHOQUE ("El que miraba")
-//  Cachimbo de Ing. de Sistemas. Vio morir a Valeria por las cámaras del
-//  cuarto secreto y no hizo nada: ahora él también está en el bucle.
-//
-//  Objetivo de cada día (antes de las 18:00):
-//    · Recuperar los 4 VIDEOS de la novatada en 4 computadoras.
-//    · Conseguir 3 ALIADOS: Joaquín (Radio), Paola (Psicología), Don Teodoro.
-//    · En la Bienvenida: subir a la cabina de luces y proyectar la verdad.
-//  Habilidad: en cualquier computadora puede HACKEAR LAS CÁMARAS y ver
-//  dónde está el quinto disfraz (Sebastián).
-// =====================================================================
+// Nivel extra: la historia de Mateo Choque ("El que miraba").
+// Es un cachimbo de Ingeniería de Sistemas que vio morir a Valeria por las cámaras del cuarto
+// secreto y no hizo nada; ahora él también está en el bucle.
+// Objetivo de cada día, antes de las 18:00:
+// - Recuperar los 4 videos de la novatada en 4 computadoras.
+// - Conseguir 3 aliados: Joaquín (Radio), Paola (Psicología) y Don Teodoro.
+// - En la Bienvenida, subir a la cabina de luces y proyectar la verdad.
+// Habilidad: en cualquier computadora puede hackear las cámaras y ver dónde está
+// el quinto disfraz (Sebastián).
 public partial class Historia
 {
+    // Ids de los videos y de los aliados, y dónde está cada video.
     public static readonly string[] ArchivosMateo = { "archivo_1", "archivo_2", "archivo_3", "archivo_4" };
     public static readonly string[] AliadosMateo = { "aliado_joaquin", "aliado_paola", "aliado_teodoro" };
     public static readonly string[] LugarArchivo = { "Biblioteca (PB)", "Cabina de Radio (Piso 2)", "Bioquímica (Piso 3)", "Sala de Servidores (Piso 4)" };
 
+    // Arma el piso para la historia de Mateo.
     void MontarMateo(Mapa m, Transform t, int piso)
     {
-        Memoria.Obtener("tarjeta");                       // Mateo ayuda al Ing. Vargas: tiene tarjeta del ascensor
+        Memoria.Obtener("tarjeta");   // Mateo ayuda al Ing. Vargas, así que tiene tarjeta del ascensor
         if (piso == 0) MontarPlantaBajaMateo(m, t);
 
         Interactuable.Crear(t, Mapa.Escaleras(piso), "Usar las escaleras", delegate { Lanzar(UsarEscaleras(piso)); }, 1.6f);
         Interactuable.Crear(t, Mapa.Ascensor(piso), "Usar el ascensor", delegate { Lanzar(UsarAscensor(piso)); }, 1.4f);
 
-        // Casilleros (mismo orden que en la historia de Valeria: son objetos dibujados) y el quinto disfraz
+        // Casilleros (en el mismo orden que en la historia de Valeria) y el quinto disfraz
         if (piso > 0)
         {
             CrearCasilleros(t, piso);
@@ -43,7 +42,7 @@ public partial class Historia
             pepinoPiso = pep;
         }
 
-        // Los guías de las carreras (Joaquín y Paola pueden ser aliados)
+        // Guías de las carreras (Joaquín y Paola pueden ser aliados)
         foreach (Exploracion.Sala ex in Exploracion.Salas)
         {
             Sala s;
@@ -64,6 +63,7 @@ public partial class Historia
         if (EnEstePiso(m, "seguridad", out sa)) Computadora(t, sa.P(-3f, 1.6f), -1);
     }
 
+    // Personajes de la Planta Baja en la historia de Mateo.
     void MontarPlantaBajaMateo(Mapa m, Transform t)
     {
         Sala ingreso = m.Salas["ingreso"];
@@ -79,9 +79,8 @@ public partial class Historia
         puerta.textoDinamico = delegate { return juego.Hora < juego.horaBienvenida ? "Auditorio (abre a las 18:00)" : "Entrar a la Bienvenida"; };
     }
 
-    // ---------------------------------------------------------------
-    //  PERSONAJES
-    // ---------------------------------------------------------------
+    // Personajes
+    // Ing. Vargas: conversación con Mateo.
     IEnumerator HablarVargas()
     {
         if (!Memoria.Tiene("clave_vargas"))
@@ -102,6 +101,7 @@ public partial class Historia
         else yield return D.DecirCo("Ing. Vargas", "Cuatro videos, Choque. Uno en cada piso donde estaban los respaldos. Y no te quedes mirando.");
     }
 
+    // Don Teodoro: puede ser aliado de Mateo.
     IEnumerator TeodoroMateo()
     {
         List<string> ops = new List<string>();
@@ -130,7 +130,7 @@ public partial class Historia
         }
     }
 
-    // Joaquín y Paola: aliados de Mateo
+    // Joaquín y Paola: pueden ser aliados de Mateo.
     IEnumerator AliadoMateo(Exploracion.Sala ex, Resultado<bool> resuelto)
     {
         resuelto.valor = false;
@@ -166,6 +166,7 @@ public partial class Historia
         Sonido.Efecto("sello", 0.7f, 1.1f);
     }
 
+    // El directorio de la Planta Baja: donde Mateo puede escribir la advertencia.
     IEnumerator DirectorioMateo()
     {
         if (Memoria.Tiene("aviso_escrito"))
@@ -184,9 +185,8 @@ public partial class Historia
         Logros.Desbloquear("aviso");
     }
 
-    // ---------------------------------------------------------------
-    //  COMPUTADORAS: hackear cámaras y recuperar videos
-    // ---------------------------------------------------------------
+    // Computadoras: hackear cámaras y recuperar videos
+    // Coloca una computadora para usar.
     void Computadora(Transform t, Vector2 pos, int archivo)
     {
         int a = archivo;
@@ -196,6 +196,7 @@ public partial class Historia
         Interactuable.Crear(t, pos, "Usar la computadora", delegate { Lanzar(UsarComputadora(a)); }, 1.2f);
     }
 
+    // Usar una computadora: ver las cámaras o recuperar el video con un minijuego.
     IEnumerator UsarComputadora(int archivo)
     {
         List<string> ops = new List<string>();
@@ -232,6 +233,7 @@ public partial class Historia
         }
     }
 
+    // Minijuego para recuperar cada video.
     Minijuego MinijuegoArchivo(int archivo)
     {
         switch (archivo)
@@ -280,7 +282,7 @@ public partial class Historia
         }
     }
 
-    // ---------------------------------------------------------------
+    // Puerta del auditorio en la historia de Mateo.
     IEnumerator PuertaAuditorioMateo()
     {
         if (juego.Hora < juego.horaBienvenida)

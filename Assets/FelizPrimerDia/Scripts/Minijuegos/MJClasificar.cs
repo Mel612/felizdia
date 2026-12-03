@@ -2,30 +2,27 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// =====================================================================
-//  CLASIFICAR
-//  Aparecen tarjetas una por una y el jugador manda cada una a su categoría.
-//    2 categorías: flecha izquierda y flecha derecha
-//    3 categorías: izquierda, arriba y derecha
-//  También sirven los números 1-3, y en el celular se usa el joystick.
-//  Sirve para: ¿hardware o software?, sistemas del cuerpo, triaje,
-//  derechos y deberes, papeles del juicio y noticias falsas.
-// =====================================================================
+// Clasificar tarjetas. Aparece una tarjeta y el jugador la manda a su categoría:
+// con dos categorías se usan las flechas izquierda y derecha; con tres, izquierda, arriba y derecha.
+// En la PC también sirven los números 1 a 3. Al responder se muestra una explicación corta.
+// Se usa en hardware o software, sistemas del cuerpo, triaje, derechos y deberes,
+// papeles del juicio y noticias falsas.
 public class MJClasificar : Minijuego
 {
     public string[] categorias = { "A", "B" };
-    public string[] colores;                 // opcional: color de cada categoría (hex)
-    public float tiempoPorTarjeta = 0f;      // 0 = sin límite
+    public string[] colores;   // opcional: color de cada categoría
+    public float tiempoPorTarjeta = 0f;   // segundos por tarjeta (0 = sin límite)
     public int maxErrores = 2;
-    public int cuantas = 0;                  // cuántas tarjetas se juegan (0 = todas, en orden aleatorio)
+    public int cuantas = 0;   // cuántas tarjetas se juegan (0 = todas); salen en orden aleatorio
     public string textoExito = "¡MUY BIEN!";
     public string textoFallo = "INTÉNTALO OTRA VEZ";
 
+    // Una tarjeta: su texto, la categoría correcta y la explicación.
     class Tarjeta
     {
         public string texto;
         public int categoria;
-        public string porque;                // explicación corta (se muestra al responder)
+        public string porque;   // explicación corta que se muestra al responder
     }
 
     readonly List<Tarjeta> tarjetas = new List<Tarjeta>();
@@ -40,8 +37,10 @@ public class MJClasificar : Minijuego
     Text txtCarta, txtFeedback;
     Barra barraTiempo;
 
+    // Posición de la tarjeta en el centro del panel.
     static readonly Vector2 PosCarta = new Vector2(0f, 70f);
 
+    // Agrega una tarjeta con su categoría correcta (0, 1 o 2) y su explicación.
     public void Agregar(string texto, int categoria, string porque = null)
     {
         Tarjeta t = new Tarjeta();
@@ -51,7 +50,7 @@ public class MJClasificar : Minijuego
         tarjetas.Add(t);
     }
 
-    // Dirección (flecha) que corresponde a cada categoría
+    // Flecha que corresponde a cada categoría.
     int[] Direcciones
     {
         get
@@ -61,6 +60,7 @@ public class MJClasificar : Minijuego
         }
     }
 
+    // Color de una categoría (el elegido o uno por defecto).
     Color ColorCat(int i)
     {
         if (colores != null && i < colores.Length) return Util.Hex(colores[i]);
@@ -68,13 +68,14 @@ public class MJClasificar : Minijuego
         return Util.Hex(porDefecto[i % porDefecto.Length]);
     }
 
+    // Mezcla las tarjetas, ajusta el tiempo según la dificultad y dibuja las cajas y la tarjeta.
     protected override void Construir()
     {
         Mezclar(tarjetas);
         if (cuantas > 0 && cuantas < tarjetas.Count) tarjetas.RemoveRange(cuantas, tarjetas.Count - cuantas);
         if (tiempoPorTarjeta > 0f) tiempoPorTarjeta *= Dificultad.FactorTiempo;   // más tiempo en fácil, menos en difícil
 
-        // Cajas de las categorías (abajo)
+        // Cajas de las categorías, abajo
         int n = categorias.Length;
         float ancho = n == 2 ? 520f : 370f;
         float separacion = n == 2 ? 600f : 400f;
@@ -92,7 +93,7 @@ public class MJClasificar : Minijuego
                     28, c, Vector2.zero, new Vector2(ancho - 20f, 100f), TextAnchor.MiddleCenter);
         }
 
-        // La tarjeta (al centro)
+        // La tarjeta, al centro
         carta = Util.PanelArteCentro(area, "Tarjeta", new Color(0.96f, 0.93f, 0.86f, 1f), Util.Hex("#6b4a2f"), PosCarta, new Vector2(760f, 190f));
         txtCarta = TextoEn(carta, "", 34, Util.Hex("#2b2118"), Vector2.zero, new Vector2(700f, 170f), TextAnchor.MiddleCenter);
         txtFeedback = TextoEn(area, "", 26, Util.Hex("#ffd166"), new Vector2(0f, -95f), new Vector2(1200f, 60f), TextAnchor.MiddleCenter);
@@ -101,6 +102,7 @@ public class MJClasificar : Minijuego
         Mostrar();
     }
 
+    // Muestra la tarjeta actual.
     void Mostrar()
     {
         txtCarta.text = tarjetas[indice].texto;
@@ -110,14 +112,16 @@ public class MJClasificar : Minijuego
         Estado();
     }
 
+    // Texto con el número de tarjeta y los errores.
     void Estado()
     {
         txtEstado.text = "Tarjeta " + Mathf.Min(indice + 1, tarjetas.Count) + "/" + tarjetas.Count + "     Errores: " + errores + "/" + maxErrores;
     }
 
+    // Cada cuadro: anima la tarjeta, descuenta el tiempo y lee la respuesta.
     protected override void Tick(float dt)
     {
-        // La tarjeta vuela hacia la caja
+        // La tarjeta vuela hacia la caja elegida
         if (volando)
         {
             tVuelo += dt;
@@ -155,7 +159,8 @@ public class MJClasificar : Minijuego
         if (elegida >= 0) Responder(elegida);
     }
 
-    // elegida = -1 cuando se acabó el tiempo
+    // Compara la categoría elegida con la correcta, cuenta el error si falla y muestra la explicación.
+    // elegida vale -1 cuando se acabó el tiempo.
     void Responder(int elegida)
     {
         Tarjeta t = tarjetas[indice];
@@ -185,11 +190,13 @@ public class MJClasificar : Minijuego
         Estado();
     }
 
+    // Pinta el fondo de una caja (verde si acertó, rojo si falló).
     void Iluminar(int i, Color c)
     {
         if (i >= 0 && i < fondosCaja.Count) fondosCaja[i].color = c;
     }
 
+    // Pasa a la siguiente tarjeta o termina el minijuego.
     void Siguiente()
     {
         foreach (Image f in fondosCaja) f.color = Color.white;

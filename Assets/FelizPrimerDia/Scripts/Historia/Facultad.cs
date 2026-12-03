@@ -2,14 +2,16 @@ using System;
 using System.Collections;
 using UnityEngine;
 
-// Base de cada facultad: guía que explica la carrera -> minijuego -> sello -> evento de terror
-// -> (sobrevivir) -> prueba.
+// Clase base de las cuatro facultades. Define el flujo común:
+// el guía explica la carrera, pone una prueba (minijuego), entrega el sello, empieza el
+// evento de terror y, si la protagonista sobrevive, consigue la prueba de la historia.
+// Cada facultad solo programa su sala (Montar) y su evento de terror (EventoTerror).
 public abstract class Facultad : MonoBehaviour
 {
     protected Sala sala;
     protected Juego juego;
-    protected bool enEvento;
-    // Se guarda en la memoria del día: si cambias de piso y vuelves, se mantiene.
+    protected bool enEvento;   // true mientras dura el evento de terror
+    // Si sobrevivió al evento de hoy. Se guarda como objeto del día, así se mantiene al cambiar de piso.
     protected bool sobrevivio
     {
         get { return Memoria.Tiene(SelloId + "_sobrevivio"); }
@@ -17,10 +19,11 @@ public abstract class Facultad : MonoBehaviour
     }
     bool ocupado;
 
+    // Id del sello y nombre de la carrera de cada facultad.
     protected abstract string SelloId { get; }
     protected abstract string NombreCarrera { get; }
 
-    // Color de la tinta del sello gigante
+    // Color de la tinta del sello que aparece en pantalla.
     Color ColorSello
     {
         get
@@ -31,9 +34,11 @@ public abstract class Facultad : MonoBehaviour
             return Util.Hex("#7b2cbf");
         }
     }
+    // Lo que programa cada facultad: los muebles y personajes de su sala, y su evento de terror.
     protected abstract void Montar();
     protected abstract IEnumerator EventoTerror();
 
+    // Arma la sala de la facultad dentro de su propio contexto del Horno.
     public void Iniciar(Sala s)
     {
         sala = s;
@@ -43,7 +48,7 @@ public abstract class Facultad : MonoBehaviour
         finally { Horno.Terminar(); }
     }
 
-    // ---------- Atajos ----------
+    // Atajos para el diálogo, la interfaz y la protagonista
     protected Dialogo D { get { return juego.dialogo; } }
     protected UIJuego UI { get { return juego.ui; } }
     protected Jugador J { get { return juego.jugador; } }
@@ -55,7 +60,7 @@ public abstract class Facultad : MonoBehaviour
         return D.ElegirCo(quien, pregunta, opciones, r);
     }
 
-    // Ejecuta una corrutina evitando que se dispare dos veces a la vez.
+    // Ejecuta una corrutina evitando que se lance dos veces al mismo tiempo.
     protected void Lanzar(IEnumerator rutina)
     {
         if (ocupado || juego.Terminado) return;
@@ -75,7 +80,11 @@ public abstract class Facultad : MonoBehaviour
         return titulo + "  ·  " + Dificultad.NombreReto;
     }
 
-    // ---------- Flujo común del guía ----------
+    // Flujo del guía, igual en todas las facultades:
+    // 1. Si ya tiene el sello hoy, solo se lo recuerda.
+    // 2. Si no tiene la indumentaria, no la deja entrar.
+    // 3. Explica la carrera y pone la prueba. Si ya la pasó en otro bucle, puede saltarla.
+    // 4. Si gana, entrega el sello y empieza el evento de terror.
     protected IEnumerator FlujoGuia(string guia, string[] explicacion, Func<Minijuego> crearMinijuego, string idDominio)
     {
         if (enEvento) yield break;
@@ -133,9 +142,9 @@ public abstract class Facultad : MonoBehaviour
         enEvento = false;
     }
 
-    // ---------- Ayudas para los eventos ----------
+    // Ayudas para los eventos de terror
 
-    // Espera hasta que pase el tiempo (solo corre cuando el juego no está pausado) o hasta que listo() sea true.
+    // Espera los segundos indicados (sin contar el tiempo en pausa) o hasta que listo() sea true.
     protected IEnumerator Ventana(float segundos, Func<bool> listo)
     {
         float t = 0f;
@@ -148,6 +157,7 @@ public abstract class Facultad : MonoBehaviour
         }
     }
 
+    // Figura que se mueve durante un evento (con sombra y orden por profundidad), sin guardarse en la escena.
     protected SpriteRenderer Figura(string nombre, Vector2 pos, Sprite sprite)
     {
         Horno.Suspender();
@@ -163,6 +173,7 @@ public abstract class Facultad : MonoBehaviour
         return sr;
     }
 
+    // Coloca un objeto de la sala, con collider en la base si se indica.
     protected SpriteRenderer Obj(Sprite sprite, Vector2 base_, Vector2 colision)
     {
         return Util.Objeto(sprite.name, transform, sprite, base_, colision);
@@ -170,16 +181,17 @@ public abstract class Facultad : MonoBehaviour
 
     protected SpriteRenderer Obj(Sprite sprite, Vector2 base_) { return Obj(sprite, base_, Vector2.zero); }
 
-    // Mueble dibujado (Resources/Arte/<ruta>.png) con su ancho en el mundo; null si no está
+    // Mueble dibujado (Resources/Arte/<ruta>.png) con su ancho en el mundo; null si no existe.
     protected static Sprite Dib(string ruta, float ancho) { return ArtePng.PorAncho("Arte/" + ruta, ancho, Arte.PivotPies); }
 
-    // Decoración dibujada sin colisión (pared o encima de muebles)
+    // Decoración dibujada sin colisión (en la pared o encima de los muebles).
     protected SpriteRenderer Deco(string ruta, float ancho, Vector2 pos, int orden)
     {
         Sprite sp = Dib(ruta, ancho);
         return sp != null ? Util.Plano(ruta, transform, sp, pos, orden) : null;
     }
 
+    // La figura se lanza hacia la protagonista y la pantalla se pone roja (el ataque).
     protected IEnumerator Abalanzarse(SpriteRenderer figura)
     {
         juego.Bloquear(this);
@@ -198,13 +210,14 @@ public abstract class Facultad : MonoBehaviour
 
     protected IEnumerator Esperar(float s) { yield return new WaitForSeconds(s); }
 
+    // Desbloquea el juego y mata a la protagonista.
     protected void Morir(string motivo, string recuerdo, TipoMuerte tipo)
     {
         juego.Desbloquear(this);
         juego.Morir(motivo, recuerdo, tipo);
     }
 
-    // Lugar donde esconderse durante un evento (solo disponible mientras "abierto()" sea true).
+    // Lugar para esconderse durante un evento; solo se puede usar mientras abierto() sea true.
     protected Interactuable Escondite(Vector2 pos, string accion, Func<bool> abierto, Action alUsar)
     {
         Interactuable i = Interactuable.Crear(transform, pos, accion, alUsar, 1.6f);
@@ -212,6 +225,7 @@ public abstract class Facultad : MonoBehaviour
         return i;
     }
 
+    // Rectángulo de color sin colisión (Mueble) o con colisión (Solido).
     protected void Mueble(string nombre, Vector2 centro, Vector2 tam, string colorHex)
     {
         Util.Rect(nombre, transform, centro, tam, Util.Hex(colorHex), -6);

@@ -1,14 +1,12 @@
 using System.Collections;
 using UnityEngine;
 
-// =====================================================================
-//  RECEPCIÓN DEL INGRESO
-//  La recepcionista está detrás del mostrador y te da la credencial de
-//  estudiante; sin ella los molinetes (Molinetes.cs) no te dejan pasar.
-//  Sprites: Resources/Personajes/Recepcionista_<Reposo|Gesto>_<Frente|Izquierda|Derecha|Espalda>.png
-// =====================================================================
+// Recepción del Ingreso. La recepcionista está detrás del mostrador y entrega la credencial
+// de estudiante; sin ella los molinetes no dejan pasar.
+// Sus dibujos están en Resources/Personajes/Recepcionista_<Reposo|Gesto>_<Frente|Izquierda|Derecha|Espalda>.png
 public partial class Historia
 {
+    // Coloca a la recepcionista detrás del mostrador, los molinetes y la puerta de vidrio.
     void MontarRecepcion(Mapa m, Transform t)
     {
         Sala ing = m.Salas["ingreso"];
@@ -16,7 +14,7 @@ public partial class Historia
         if (sp == null) sp = Persona("#1f6f6a", "#a47148", "#2b1d14", "#1d2340", true, Accesorio.Ninguno, "#ffffff");
         Personaje p = Personaje.Crear(t, "Recepcionista", ing.P(3.3f, 2.2f), sp, delegate { Lanzar(HablarRecepcionista()); });
         p.pasea = false;
-        p.interaccion.radio = 2.2f;                      // se le habla por encima del mostrador
+        p.interaccion.radio = 2.2f;   // se le habla por encima del mostrador
         p.sr.sortingOrder = OrdenPorY.Orden(p.transform.position.y - 0.75f);
         TextMesh nombre = p.GetComponentInChildren<TextMesh>();
         if (nombre != null) nombre.transform.position += new Vector3(0f, -0.35f, 0f);   // detrás del mostrador se ve más baja
@@ -25,15 +23,17 @@ public partial class Historia
 
         Interactuable.Crear(t, ing.P(4.6f, 0.9f), "Mirar el registro de visitantes", delegate { Lanzar(RegistroVisitantes()); }, 1.0f);
         Molinetes.Crear(juego, t, ing);
-        PuertaEntrada.Crear(t, ing.P(0f, -4.5f));     // umbral en el borde de las baldosas (línea del muro)
+        PuertaEntrada.Crear(t, ing.P(0f, -4.5f));   // el umbral está en la línea del muro
     }
 
+    // Número escrito en palabras para los diálogos.
     static string Veces(int n)
     {
         string[] v = { "dos", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve" };
         return n < v.Length ? v[Mathf.Max(0, n)] : n.ToString();
     }
 
+    // Conversación con la recepcionista: entrega la credencial y cambia según el día del bucle.
     IEnumerator HablarRecepcionista()
     {
         const string R = "Recepcionista";
@@ -59,7 +59,7 @@ public partial class Historia
         }
         else if (!Memoria.Tiene("recep_reverso_hoy"))
         {
-            // Después de una derrota: te reconoce antes de que digas tu nombre
+            // Después de una muerte, la recepcionista la reconoce antes de que diga su nombre
             Memoria.Obtener("recep_reverso_hoy");
             yield return D.DecirCo(R, "(Antes de que saques nada de la mochila, te devuelve TU horario.)", "Esta vez no lo pierdas, Vale.");
             yield return D.DecirCo("Valeria", "...¿Quién le dijo mi nombre?");
@@ -84,7 +84,8 @@ public partial class Historia
         UI.Toast("Obtuviste: CREDENCIAL DE ESTUDIANTE", 3f);
     }
 
-    // Suena el celular y en el vidrio de la entrada asoma media máscara del Pepino. Al voltear: la puerta, cerrada.
+    // Susto: suena el celular y en el vidrio de la entrada asoma media máscara del Pepino.
+    // Al voltear, la puerta está cerrada.
     IEnumerator ReversoSusto()
     {
         juego.Bloquear("reverso");
@@ -127,6 +128,7 @@ public partial class Historia
         juego.Desbloquear("reverso");
     }
 
+    // Registro de visitantes: muestra cuántas veces aparece el nombre de la protagonista ese día.
     IEnumerator RegistroVisitantes()
     {
         string yo = Protagonista.EsMateo ? "Mateo Choque" : "Valeria Quispe";
@@ -141,7 +143,7 @@ public partial class Historia
     }
 }
 
-// La recepcionista: alterna Reposo y Gesto mientras habla, y mira hacia quien se acerca.
+// La recepcionista alterna entre reposo y gesto mientras habla, y mira hacia quien se acerca.
 public class GestoRecepcion : MonoBehaviour
 {
     SpritesPersonaje sp;
@@ -150,8 +152,9 @@ public class GestoRecepcion : MonoBehaviour
     Sprite[] reposo = new Sprite[4], gesto = new Sprite[4];
     float t;
 
-    static readonly string[] Dirs = { "Frente", "Espalda", "Derecha", "Izquierda" };   // abajo, arriba, lado, izquierda
+    static readonly string[] Dirs = { "Frente", "Espalda", "Derecha", "Izquierda" };   // abajo, arriba, lado e izquierda
 
+    // Carga los dibujos de la recepcionista.
     public static SpritesPersonaje Cargar()
     {
         Sprite[] r = new Sprite[4], g = new Sprite[4];
@@ -172,19 +175,20 @@ public class GestoRecepcion : MonoBehaviour
         return s;
     }
 
-    // Cuadros de 128x232 con los pies a 4 px del borde (como las hojas: 0,75 m debajo del centro)
+    // Cuadros de 128 x 232 px con los pies a 4 px del borde (como las hojas de personajes)
     static Sprite Cuadro(string pose)
     {
         Texture2D tx = ArtePng.Textura("Personajes/Recepcionista_" + pose);
         if (tx == null) return null;
         tx.wrapMode = TextureWrapMode.Clamp;
-        const float ppu = 133f;          // 224 px de alto = 1,68 m
+        const float ppu = 133f;   // 224 px de alto equivalen a 1,68 m
         Vector2 piv = new Vector2(0.5f, (4f + 0.75f * ppu) / tx.height);
         Sprite s = Sprite.Create(tx, new Rect(0, 0, tx.width, tx.height), piv, ppu, 0, SpriteMeshType.FullRect);
         s.name = "recepcionista_" + pose;
         return s;
     }
 
+    // Conecta el gesto con el personaje y su conversación.
     public void Iniciar(Personaje per, SpritesPersonaje s, Juego juego)
     {
         p = per; sp = s; j = juego;
@@ -197,6 +201,7 @@ public class GestoRecepcion : MonoBehaviour
         }
     }
 
+    // Cambia de pose mientras habla y gira hacia la protagonista.
     void Update()
     {
         if (sp == null || p == null || j == null || p.animador == null) return;
@@ -206,7 +211,7 @@ public class GestoRecepcion : MonoBehaviour
         Sprite[][] sets = { sp.abajo, sp.arriba, sp.lado, sp.izquierda };
         for (int i = 0; i < 4; i++) { Sprite x = g ? gesto[i] : reposo[i]; sets[i][0] = sets[i][1] = sets[i][2] = x; }
 
-        // Mira a quien se acerca (detrás del mostrador: de frente o de costado)
+        // Mira a quien se acerca (desde detrás del mostrador: de frente o de costado)
         if (j.jugador == null) return;
         Vector2 d = j.jugador.Posicion - (Vector2)transform.position;
         if (d.magnitude > 4f) p.animador.Mirar(0, false);

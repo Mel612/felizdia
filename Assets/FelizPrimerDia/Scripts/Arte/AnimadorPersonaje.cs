@@ -1,20 +1,22 @@
 using UnityEngine;
 
-// Animación de caminar en 4 direcciones (abajo, arriba, lado + espejo).
+// Animación de caminar en 4 direcciones: abajo, arriba y de lado (izquierda con espejo o con su propia fila).
+// Detecta el movimiento comparando la posición con la del cuadro anterior.
 public class AnimadorPersonaje : MonoBehaviour
 {
     public SpritesPersonaje sprites;
     public float velocidadPasos = 8f;
-    public bool corriendo;          // lo pone el Jugador: usa la hoja de carrera si existe
+    public bool corriendo;   // lo activa Jugador: usa la hoja de carrera si existe
     float tCorrer;
 
     SpriteRenderer sr;
     Vector2 ultima;
     float t;
-    int dir;          // 0 abajo, 1 arriba, 2 lado
+    int dir;   // 0 abajo, 1 arriba, 2 de lado
     bool izq;
     bool primero = true;
 
+    // Asigna los sprites y el SpriteRenderer que se animan.
     public void Iniciar(SpritesPersonaje s, SpriteRenderer r)
     {
         sprites = s;
@@ -22,12 +24,14 @@ public class AnimadorPersonaje : MonoBehaviour
         sr.sprite = s.Frente;
     }
 
+    // Cambia la hoja de sprites (por ejemplo, al ponerse la bata).
     public void CambiarSprites(SpritesPersonaje s)
     {
         sprites = s;
         if (sr != null) sr.sprite = s.Frente;
     }
 
+    // Hace que el personaje mire en una dirección sin caminar.
     public void Mirar(int direccion, bool izquierda)
     {
         dir = direccion;
@@ -39,6 +43,7 @@ public class AnimadorPersonaje : MonoBehaviour
         sr.sprite = set[0];
     }
 
+    // Calcula la velocidad, elige la dirección y el cuadro de la animación.
     void LateUpdate()
     {
         if (sr == null || sprites == null) return;
@@ -48,7 +53,7 @@ public class AnimadorPersonaje : MonoBehaviour
         ultima = pos;
         float dt = Mathf.Max(Time.deltaTime, 0.0001f);
         Vector2 v = d / dt;
-        bool camina = v.sqrMagnitude > 0.2f && v.sqrMagnitude < 400f;   // ignora teletransportes
+        bool camina = v.sqrMagnitude > 0.2f && v.sqrMagnitude < 400f;   // ignora los saltos grandes (teletransportes)
 
         if (camina)
         {
@@ -59,7 +64,7 @@ public class AnimadorPersonaje : MonoBehaviour
         }
         else t = 0f;
 
-        // Carrera: 4 cuadros en bucle a ~13 por segundo
+        // Carrera: 4 cuadros en bucle a unos 13 por segundo
         if (camina && corriendo && sprites.correrAbajo != null)
         {
             tCorrer += dt * 13f;

@@ -2,10 +2,12 @@ using System;
 using System.Collections;
 using UnityEngine;
 
-// ⚖️ DERECHO — Sala de Juicios Simulados (Piso 1)
-// Minijuego: ¡Objeción! · Terror: el juez es el Pepino y cierra las puertas
-// Salvarse: esconderse en el estrado de testigos y moverse cuando no mira
-// Prueba 2: el expediente de la novatada (+ post-it con la contraseña del sistema).
+// Derecho: Sala de Juicios Simulados (Piso 1).
+// Prueba según el nivel: derecho o deber, quién lo hace en el juicio, u ¡Objeción!.
+// Evento de terror: el juez es el Pepino y cierra las puertas; para salvarse hay que
+// esconderse en el estrado de testigos y moverse cuando no mira.
+// Si sobrevive, en el archivero está el expediente de la novatada (prueba 2),
+// con un post-it que tiene la contraseña del sistema.
 public class FacDerecho : Facultad
 {
     protected override string SelloId { get { return Ids.SelloDerecho; } }
@@ -16,6 +18,7 @@ public class FacDerecho : Facultad
     bool ventanaAbierta, seEscondio;
     Vector2 posEstrado;
 
+    // Arma la sala: estrado del juez, escudo, mesas, baranda, el guía y el archivero.
     protected override void Montar()
     {
         juez = Figura("Juez", sala.P(0f, 3.55f), (HojasPersonajes.Cargar("Juez") ?? Arte.Personaje(Arte.Ap("#111111", "#c8a27a", "#9e9e9e", "#111111", false, Accesorio.Toga, null))).Frente);
@@ -37,14 +40,14 @@ public class FacDerecho : Facultad
         }
         Deco("Derecho/BanderaBolivia", 0.6f, sala.P(-3.4f, 2.6f), OrdenPorY.Orden(sala.P(0f, 2.6f).y));
         Deco("Derecho/BanderaBolivia", 0.6f, sala.P(3.4f, 2.6f), OrdenPorY.Orden(sala.P(0f, 2.6f).y));
-        // Mesas de fiscalía, defensa y secretaría (dejando libre el pasillo del medio)
+        // Mesas de fiscalía, defensa y secretaría, dejando libre el pasillo del medio
         if (dib)
         {
             Obj(Dib("Derecho/MesaFiscalia", 2.8f), sala.P(-5.2f, 1.0f), new Vector2(2.6f, 0.5f));
             Obj(Dib("Derecho/MesaDefensa", 2.8f), sala.P(5.2f, 1.0f), new Vector2(2.6f, 0.5f));
             Obj(Dib("Derecho/MesaSecretaria", 2f), sala.P(-4.6f, 2.8f), new Vector2(1.8f, 0.5f));
             Deco("Derecho/LibrosDerecho", 0.6f, sala.P(-4.2f, 3.35f), OrdenPorY.Orden(sala.P(0f, 2.8f).y) + 5);
-            // Baranda que separa el público
+            // Baranda que separa al público
             for (int k = -1; k <= 1; k += 2)
                 Obj(Dib("Derecho/Baranda", 2.6f), sala.P(k * 3.9f, -0.15f), new Vector2(2.6f, 0.25f));
         }
@@ -77,7 +80,7 @@ public class FacDerecho : Facultad
         Escondite(posEstrado, "Esconderte en el estrado de testigos", delegate { return ventanaAbierta; },
             delegate { seEscondio = true; });
 
-        // El Pepino recuerda: si en otro bucle te salvó el estrado, te dejó algo ahí
+        // Si en otro bucle el estrado la salvó, el Pepino le dejó una nota ahí
         Interactuable nota = Interactuable.Crear(transform, posEstrado + new Vector2(0.9f, 0f), "Mirar debajo del estrado",
             delegate { Lanzar(NotaEstrado()); }, 1.4f);
         nota.disponible = delegate { return HayNota && !Memoria.Tiene("nota_estrado_hoy") && !enEvento && !ventanaAbierta; };
@@ -87,6 +90,7 @@ public class FacDerecho : Facultad
         archivero.disponible = delegate { return !Memoria.Tiene(Ids.PruebaExpediente) && !enEvento; };
     }
 
+    // Mini clase y prueba del guía según el nivel de reto.
     IEnumerator HablarGuia()
     {
         string[] explicacion = Dificultad.SegunReto(
@@ -119,7 +123,7 @@ public class FacDerecho : Facultad
         }, "dom_derecho");
     }
 
-    // BÁSICO: ¿derecho o deber? (educación cívica del colegio)
+    // Básico: derecho o deber (educación cívica del colegio).
     Minijuego RetoBasico()
     {
         MJClasificar mj = Minijuego.Crear<MJClasificar>(TituloReto("¿DERECHO O DEBER?"),
@@ -142,7 +146,7 @@ public class FacDerecho : Facultad
         return mj;
     }
 
-    // INTERMEDIO: ¿quién lo hace en el juicio? (el guía lo explica antes)
+    // Intermedio: quién lo hace en el juicio (el guía lo explica antes).
     Minijuego RetoIntermedio()
     {
         MJClasificar mj = Minijuego.Crear<MJClasificar>(TituloReto("¿QUIÉN LO HACE EN EL JUICIO?"),
@@ -166,7 +170,7 @@ public class FacDerecho : Facultad
         return mj;
     }
 
-    // AVANZADO: ¡Objeción! Detectar cuándo un testigo se contradice, usando solo la lógica.
+    // Avanzado: ¡Objeción!, detectar cuándo un testigo se contradice usando la lógica.
     Minijuego RetoAvanzado()
     {
         MJPreguntas mj = Minijuego.Crear<MJPreguntas>(TituloReto("¡OBJECIÓN!"), "Escucha al testigo y presenta la evidencia que lo contradice.");
@@ -202,6 +206,7 @@ public class FacDerecho : Facultad
         return mj;
     }
 
+    // Evento de terror: el juez resulta ser el Pepino, cierra las puertas y hay que esconderse bajo el estrado.
     protected override IEnumerator EventoTerror()
     {
         juego.Bloquear(this);
@@ -240,7 +245,7 @@ public class FacDerecho : Facultad
         float horaEscondida = juego.Hora;
         juez.transform.position = sala.P(3f, 1f);
 
-        // El Pepino aprende: si el estrado ya te salvó en otro bucle, viene directo hacia aquí
+        // El Pepino aprende: si el estrado ya la salvó en otro bucle, viene directo hacia aquí
         bool loSabe = Memoria.Sabe("der_estrado");
         if (loSabe)
         {
@@ -248,7 +253,7 @@ public class FacDerecho : Facultad
             yield return Decir("Valeria", "No duda. Camina directo hacia el estrado.", "Sabe que me escondo aquí.");
         }
 
-        // Llamadas de Camila mientras estás escondida
+        // Llamadas de Camila mientras está escondida
         bool contesto = false;
         yield return Llamadas(delegate (bool c) { contesto = c; });
 
@@ -256,7 +261,7 @@ public class FacDerecho : Facultad
             loSabe ? "Esta vez te busca justo aquí. Muévete cuando no mire: ¡presiona la flecha a tiempo!"
                    : "Ves sus pies caminando. Muévete de escondite en escondite justo cuando no mira: ¡presiona la flecha a tiempo!");
         mj.largo = loSabe ? 9 : 7;
-        mj.ventana = (loSabe ? 0.85f : 1.0f) - (contesto ? 0.15f : 0f);     // si contestaste, te oyó
+        mj.ventana = (loSabe ? 0.85f : 1.0f) - (contesto ? 0.15f : 0f);   // si contestó la llamada, el Pepino la oyó y hay menos tiempo
         mj.maxErrores = 1;
         mj.textoExito = "SALIÓ DE LA SALA...";
         mj.textoFallo = "TE VIO";
@@ -277,14 +282,14 @@ public class FacDerecho : Facultad
         UI.Oscuridad(0f);
         sobrevivio = true;
         Memoria.Aprender("der_estrado");
-        // Lo que el Pepino recordará mañana: cuánto tiempo estuviste ahí
+        // Lo que el Pepino recordará mañana: cuánto tiempo estuvo ahí
         int minutos = Mathf.Clamp(Mathf.RoundToInt((juego.Hora - horaEscondida) * 60f), 4, 59);
         if (minutos < 7) minutos += 6;
         Memoria.Fijar("estrado_min_", minutos.ToString());
         yield return Decir("Valeria", "Se fue. Las puertas se abrieron solas.", "El archivero del fondo quedó abierto...");
     }
 
-    // ---------- Las llamadas de Camila (mientras estás bajo el estrado) ----------
+    // Llamadas de Camila mientras está bajo el estrado
     static readonly string[] Frases =
     {
         "Estoy en Derecho, debajo del estrado.",
@@ -292,6 +297,7 @@ public class FacDerecho : Facultad
         "¿Dónde estás tú?"
     };
 
+    // Suenan las llamadas de Camila; contestar o colgar cambia lo que pasa después.
     IEnumerator Llamadas(Action<bool> alTerminar)
     {
         Sonido.Efecto("zumbido", 0.35f, 1.6f);
@@ -316,9 +322,10 @@ public class FacDerecho : Facultad
         alTerminar(true);
     }
 
+    // Si hay una nota para leer en el estrado (después de haberse salvado ahí en otro bucle).
     bool HayNota { get { return Memoria.Sabe("der_estrado") && Memoria.Valor("llamada_camila_") != null; } }
 
-    // Al día siguiente: la nota pegada debajo del estrado y la llamada de Camila
+    // Al día siguiente: la nota pegada debajo del estrado y la llamada de Camila.
     IEnumerator NotaEstrado()
     {
         juego.Bloquear(this);
@@ -347,7 +354,7 @@ public class FacDerecho : Facultad
         yield return Decir("Camila", "Vale... hay alguien afuera de la cabina.");
         if (Memoria.Sabe("reverso_horario"))
         {
-            // La pista del reverso del horario: comprobar quién está en la llamada
+            // La pista del reverso del horario sirve para comprobar quién está en la llamada
             Resultado<int> q = new Resultado<int>();
             yield return Elegir("Valeria", "(El reverso del horario: «pregúntale qué le dijiste cuando se conocieron».)",
                 new[] { "«¿Qué te dije cuando nos conocimos?»", "No preguntar nada" }, q);
@@ -379,6 +386,7 @@ public class FacDerecho : Facultad
         juego.Desbloquear(this);
     }
 
+    // El archivero: si sobrevivió al evento, ahí está el expediente.
     IEnumerator Archivero()
     {
         if (!sobrevivio)

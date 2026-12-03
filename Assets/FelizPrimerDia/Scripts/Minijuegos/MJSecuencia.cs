@@ -2,18 +2,18 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Presiona la flecha que aparece antes de que se acabe el tiempo.
-// Sirve para: teleprompter (Periodismo), esconderse bajo el estrado (Derecho),
-// el reflector "¡MIRA ARRIBA!" (1 sola flecha) y la persecución final.
+// Aparece una flecha y hay que presionarla antes de que se acabe el tiempo.
+// Se usa en el teleprompter (Periodismo), al esconderse bajo el estrado (Derecho),
+// en el reflector "¡MIRA ARRIBA!" (una sola flecha) y en la persecución final.
 public class MJSecuencia : Minijuego
 {
     public int largo = 6;
-    public float ventana = 1.2f;          // segundos por flecha
+    public float ventana = 1.2f;   // segundos para cada flecha
     public int maxErrores = 1;
-    public string[] palabras;             // opcional: una palabra por flecha (teleprompter)
+    public string[] palabras;   // opcional: una palabra por flecha (teleprompter)
     public string textoExito = "¡LO LOGRASTE!";
     public string textoFallo = "MUY LENTA...";
-    public string textoArriba = "";       // texto grande arriba (ej. "MIRA ARRIBA")
+    public string textoArriba = "";   // texto grande arriba (por ejemplo, "MIRA ARRIBA")
 
     readonly List<int> secuencia = new List<int>();
     int indice, errores;
@@ -21,10 +21,11 @@ public class MJSecuencia : Minijuego
     Text txtFlecha, txtSiguientes, txtPalabras, txtArriba;
     Barra barraTiempo;
 
+    // Arma la secuencia de flechas al azar y dibuja los textos.
     protected override void Construir()
     {
         if (palabras != null && palabras.Length > 0) largo = palabras.Length;
-        for (int i = 0; i < largo; i++) secuencia.Add(Random.Range(0, 4)); // Arriba, Abajo, Izquierda, Derecha
+        for (int i = 0; i < largo; i++) secuencia.Add(Random.Range(0, 4));   // 0 arriba, 1 abajo, 2 izquierda, 3 derecha
 
         txtArriba = TextoEn(area, textoArriba, 46, Util.Hex("#ff4d4d"), new Vector2(0, 230), new Vector2(1200, 80), TextAnchor.MiddleCenter);
         txtPalabras = TextoEn(area, "", 34, Util.Hex("#9a9a9a"), new Vector2(0, 150), new Vector2(1200, 100), TextAnchor.MiddleCenter);
@@ -34,6 +35,7 @@ public class MJSecuencia : Minijuego
         Mostrar();
     }
 
+    // Muestra la flecha actual, las siguientes y, si hay, las palabras del teleprompter.
     void Mostrar()
     {
         txtFlecha.text = Entrada.Simbolo(secuencia[indice]);
@@ -56,6 +58,7 @@ public class MJSecuencia : Minijuego
         t = 0f;
     }
 
+    // Descuenta el tiempo y compara la flecha presionada con la que se pide.
     protected override void Tick(float dt)
     {
         t += dt;
@@ -73,6 +76,7 @@ public class MJSecuencia : Minijuego
         else Error();
     }
 
+    // Suma un error y cambia la flecha actual. Si supera el máximo de errores, pierde.
     void Error()
     {
         errores++;

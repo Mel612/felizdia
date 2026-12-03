@@ -1,19 +1,20 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// Herramientas para crear sprites, textos y UI por código.
-// Todo el arte es provisional (cuadrados y pixel art generado): reemplázalo con tus sprites.
+// Funciones de ayuda que usa todo el juego para crear por código sprites en el mundo,
+// textos, colisiones y elementos de la interfaz.
 public static class Util
 {
     static Sprite cuadrado;
     static Material matSprite;
     static Font fuente;
 
-    // Capa "Ignore Raycast" (2): personajes y zonas. Así la visión del Pepino solo choca con paredes.
+    // Capa 2 de Unity ("Ignore Raycast"). Ahí van los personajes y las zonas, para que la
+    // línea de visión del Pepino los atraviese y solo choque con paredes y muebles.
     public const int CapaSinVision = 2;
 
-    // Letra del juego: Pixelify Sans (pixel, se lee bien) y Bebas Neue para los títulos.
-    // Están en Assets/FelizPrimerDia/Resources/Fuentes. Si faltan, se usa la letra de Unity.
+    // Fuentes del juego: Pixelify Sans para el texto y Bebas Neue para los títulos.
+    // Se cargan desde Resources/Fuentes; si faltan, se usa la fuente de Unity.
     public static Font Fuente
     {
         get
@@ -35,7 +36,7 @@ public static class Util
         }
     }
 
-    // Colores de la interfaz (estilo terror: negro, rojo sangre y hueso)
+    // Colores de la interfaz (negro, rojo sangre y color hueso).
     public static class Tema
     {
         public static readonly Color Fondo = new Color(0.035f, 0.028f, 0.04f, 0.94f);
@@ -45,7 +46,7 @@ public static class Util
         public static readonly Color Gris = Col.H("#8b8290");
         public const string RojoHex = "#e0313f", HuesoHex = "#e9e2d3", GrisHex = "#8b8290", OroHex = "#d9b45a";
 
-        // Los bordes amarillos de antes pasan a rojo oscuro
+        // Cambia los bordes amarillos antiguos por rojo oscuro, para mantener el mismo estilo.
         public static Color BordeDe(Color c)
         {
             if (Mathf.Abs(c.r - 1f) < 0.02f && Mathf.Abs(c.g - 0.82f) < 0.03f && Mathf.Abs(c.b - 0.4f) < 0.03f) return Borde;   // #ffd166
@@ -54,7 +55,7 @@ public static class Util
         }
     }
 
-    // Un texto con la letra de títulos
+    // Aplica la fuente de títulos a un texto.
     public static Text Titulo(Text t)
     {
         t.font = FuenteTitulo;
@@ -62,6 +63,7 @@ public static class Util
         return t;
     }
 
+    // Sprite blanco de 4 x 4 píxeles. Se estira y se colorea para dibujar rectángulos.
     public static Sprite Cuadrado
     {
         get
@@ -81,7 +83,7 @@ public static class Util
         }
     }
 
-    // Material "sin luces" para que los sprites se vean aunque la escena no tenga luces 2D (URP).
+    // Material que no depende de las luces de URP, para que los sprites siempre se vean.
     public static Material MatSprite
     {
         get
@@ -96,16 +98,18 @@ public static class Util
         }
     }
 
+    // Asigna el material adecuado a un sprite.
     public static void AplicarMaterial(SpriteRenderer sr)
     {
-        // En los pisos los sprites reaccionan a las luces 2D (ver Atmosfera.cs)
+        // En los pisos con iluminación se usa el material de Atmosfera; en el resto, el material sin luces.
         if (Atmosfera.ConLuz && !Horno.Horneando && !Atmosfera.BrillaSolo(sr.sprite) && Atmosfera.MatLuz != null) { sr.sharedMaterial = Atmosfera.MatLuz; return; }
         if (MatSprite != null) sr.sharedMaterial = MatSprite;
     }
 
+    // Convierte un color escrito en hexadecimal (#rrggbb) a Color.
     public static Color Hex(string hex) { return Col.H(hex); }
 
-    // Rectángulo de color en el mundo (1 unidad = 1 metro aprox.).
+    // Rectángulo de color en el mundo (1 unidad = 1 metro aproximadamente).
     public static SpriteRenderer Rect(string nombre, Transform padre, Vector2 centro, Vector2 tam, Color c, int orden)
     {
         string id;
@@ -124,6 +128,7 @@ public static class Util
         return sr;
     }
 
+    // Rectángulo que además bloquea el paso (tiene collider).
     public static GameObject Muro(Transform padre, Vector2 centro, Vector2 tam, Color c)
     {
         SpriteRenderer sr = Rect("Muro", padre, centro, tam, c, 0);
@@ -131,7 +136,7 @@ public static class Util
         return sr.gameObject;
     }
 
-    // Devuelve el BoxCollider2D del objeto (lo crea si no tiene). Evita duplicados en objetos de la escena.
+    // Devuelve el BoxCollider2D del objeto y lo crea si no tiene, para no duplicarlo en objetos de la escena.
     public static BoxCollider2D Colision(GameObject go)
     {
         BoxCollider2D bc = go.GetComponent<BoxCollider2D>();
@@ -139,7 +144,7 @@ public static class Util
         return bc;
     }
 
-    // Texto flotante en el mundo (carteles, nombres).
+    // Texto en el mundo (carteles y nombres sobre los personajes). Se dibuja encima del resto.
     public static TextMesh Texto(string texto, Transform padre, Vector2 pos, float tam, Color c, int orden)
     {
         string id;
@@ -152,7 +157,7 @@ public static class Util
         TextMesh tm = go.AddComponent<TextMesh>();
         tm.text = texto;
         tm.font = Fuente;
-        tm.fontSize = 96;                     // más resolución: letras nítidas
+        tm.fontSize = 96;   // tamaño grande y luego escalado, para que las letras se vean nítidas
         tm.characterSize = 0.03f * tam;
         tm.anchor = TextAnchor.MiddleCenter;
         tm.alignment = TextAlignment.Center;
@@ -163,7 +168,7 @@ public static class Util
         return tm;
     }
 
-    // Texto pegado a una pared o placa: se dibuja con esa capa (no encima de todo) y le afecta la oscuridad
+    // Texto pegado a una pared o placa: respeta el orden de dibujo de la pared y se oscurece con ella.
     public static TextMesh TextoEnPared(string texto, Transform padre, Vector2 pos, float tam, Color c, int ordenAbsoluto)
     {
         TextMesh tm = Texto(texto, padre, pos, tam, c, 0);
@@ -171,7 +176,8 @@ public static class Util
         return tm;
     }
 
-    // ---------- Pixel art (ver carpeta Arte/) ----------
+    // Pixel art (los dibujos están en la carpeta Arte)
+    // Atajos para obtener el sprite de un personaje o del Pepino.
     public static Sprite SpritePersonaje(Color ropa, Color piel, Color pelo, Color pantalon)
     {
         Apariencia a = new Apariencia();
@@ -182,8 +188,8 @@ public static class Util
 
     public static Sprite SpritePepino() { return Arte.Pepino().Frente; }
 
-    // Coloca un objeto con sprite en el mundo. Si "colision" no es cero, le pone un collider
-    // de ese tamaño en la base (para que se pueda caminar "detrás" de los muebles altos).
+    // Coloca un objeto con sprite en el mundo, ordenado por profundidad. Si "colision" no es cero,
+    // agrega un collider de ese tamaño solo en la base, para poder pasar por detrás de los muebles altos.
     public static SpriteRenderer Objeto(string nombre, Transform padre, Sprite sprite, Vector2 pos, Vector2 colision)
     {
         string id;
@@ -212,7 +218,7 @@ public static class Util
         return Objeto(nombre, padre, sprite, pos, Vector2.zero);
     }
 
-    // Sprite plano pegado al suelo o a la pared (no se ordena por profundidad).
+    // Sprite plano pegado al suelo o a la pared. No se ordena por profundidad.
     public static SpriteRenderer Plano(string nombre, Transform padre, Sprite sprite, Vector2 centro, int orden)
     {
         string id;
@@ -229,7 +235,7 @@ public static class Util
         return sr;
     }
 
-    // Superficie con textura repetida (suelos, paredes, cortinas).
+    // Superficie con una textura repetida (modo Tiled): suelos, paredes y cortinas.
     public static SpriteRenderer Mosaico(string nombre, Transform padre, Sprite sprite, Vector2 centro, Vector2 tam, int orden)
     {
         string id;
@@ -244,7 +250,7 @@ public static class Util
         return sr;
     }
 
-    // Sombra + animación + orden por profundidad para un personaje.
+    // Agrega a un personaje la animación, la sombra y el orden por profundidad.
     public static AnimadorPersonaje Animar(GameObject go, SpriteRenderer sr, SpritesPersonaje sprites)
     {
         Horno.Suspender();
@@ -258,7 +264,8 @@ public static class Util
         return an;
     }
 
-    // ---------- UI por código ----------
+    // Interfaz por código
+    // Panel de color con anclas y márgenes.
     public static RectTransform Panel(Transform padre, string nombre, Color c, Vector2 anclaMin, Vector2 anclaMax, Vector2 offMin, Vector2 offMax)
     {
         GameObject go = new GameObject(nombre);
@@ -274,7 +281,7 @@ public static class Util
         return rt;
     }
 
-    // Panel con borde pixelado (9-slice).
+    // Panel con borde pixelado que se estira sin deformarse (9-slice).
     public static RectTransform PanelArte(Transform padre, string nombre, Color fondo, Color borde, Vector2 anclaMin, Vector2 anclaMax, Vector2 offMin, Vector2 offMax)
     {
         RectTransform rt = Panel(padre, nombre, UnityEngine.Color.white, anclaMin, anclaMax, offMin, offMax);
@@ -285,6 +292,7 @@ public static class Util
         return rt;
     }
 
+    // Panel con borde pixelado, centrado y de tamaño fijo.
     public static RectTransform PanelArteCentro(Transform padre, string nombre, Color fondo, Color borde, Vector2 pos, Vector2 tam)
     {
         RectTransform rt = PanelArte(padre, nombre, fondo, borde, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
@@ -293,6 +301,7 @@ public static class Util
         return rt;
     }
 
+    // Imagen de la interfaz con anclas y márgenes.
     public static Image Imagen(Transform padre, string nombre, Sprite sprite, Vector2 anclaMin, Vector2 anclaMax, Vector2 offMin, Vector2 offMax)
     {
         RectTransform rt = Panel(padre, nombre, UnityEngine.Color.white, anclaMin, anclaMax, offMin, offMax);
@@ -301,6 +310,7 @@ public static class Util
         return img;
     }
 
+    // Panel de color centrado y de tamaño fijo.
     public static RectTransform PanelCentro(Transform padre, string nombre, Color c, Vector2 pos, Vector2 tam)
     {
         RectTransform rt = Panel(padre, nombre, c, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
@@ -309,6 +319,7 @@ public static class Util
         return rt;
     }
 
+    // Texto de la interfaz con la fuente del juego.
     public static Text TextoUI(Transform padre, string texto, int tam, Color c, TextAnchor alineacion,
                                Vector2 anclaMin, Vector2 anclaMax, Vector2 offMin, Vector2 offMax)
     {
@@ -332,13 +343,14 @@ public static class Util
         return t;
     }
 
-    // Texto que ocupa todo su padre con un margen.
+    // Texto que ocupa todo su contenedor, con un margen.
     public static Text TextoRelleno(Transform padre, string texto, int tam, Color c, TextAnchor alineacion, float margen)
     {
         return TextoUI(padre, texto, tam, c, alineacion, Vector2.zero, Vector2.one,
                        new Vector2(margen, margen), new Vector2(-margen, -margen));
     }
 
+    // Pinta un texto de un color usando etiquetas de texto enriquecido.
     public static string Pintar(string texto, string hex)
     {
         return "<color=" + hex + ">" + texto + "</color>";

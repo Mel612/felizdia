@@ -2,37 +2,34 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Símbolos básicos de un diagrama de flujo
+// Los 4 símbolos básicos de un diagrama de flujo.
 public enum Simbolo { Terminal, Proceso, Decision, Datos }
 
-// =====================================================================
-//  ARMA EL DIAGRAMA (Ingeniería de Sistemas)
-//  Se dibuja un diagrama de flujo de arriba hacia abajo, con la leyenda de
-//  los 4 símbolos a la derecha.
-//   - Modo ARMAR: en cada paso eliges qué símbolo va.
-//       flecha izquierda = óvalo (inicio/fin), arriba = rectángulo (proceso),
-//       derecha = rombo (decisión), abajo = paralelogramo (entrada/salida).
-//       También sirven los números 1-4.
-//   - Modo BUSCAR ERROR: el diagrama ya está armado, pero un paso tiene el
-//       símbolo equivocado. Con arriba/abajo eliges el paso y con E lo marcas.
-//  Puede tener varios diagramas seguidos (rondas).
-// =====================================================================
+// Diagrama de flujo (Ingeniería de Sistemas). Se dibuja un diagrama de arriba hacia abajo,
+// con la leyenda de los 4 símbolos a la derecha. Tiene dos modos:
+// - Armar: en cada paso se elige qué símbolo va (izquierda = óvalo, arriba = rectángulo,
+//   derecha = rombo, abajo = paralelogramo; en la PC también los números 1-4).
+// - Buscar error: el diagrama ya está armado, pero un paso tiene el símbolo equivocado.
+//   Se elige con arriba y abajo y se marca con E.
+// Puede tener varios diagramas seguidos.
 public class MJDiagrama : Minijuego
 {
-    public bool buscarError;            // false = armar · true = encontrar el paso equivocado
+    public bool buscarError;   // false = armar; true = encontrar el paso equivocado
     public int maxErrores = 2;
     public string textoExito = "¡DIAGRAMA CORRECTO!";
     public string textoFallo = "EL DIAGRAMA NO FUNCIONA";
 
+    // Un paso del diagrama: su texto, el símbolo correcto y el que se dibuja.
     class Paso
     {
         public string texto;
-        public Simbolo simbolo;         // el correcto
-        public Simbolo dibujado;        // el que se ve (en "buscar error" uno es distinto)
+        public Simbolo simbolo;   // el símbolo correcto
+        public Simbolo dibujado;   // el que se ve (en "buscar error" uno de los pasos es distinto)
         public Image forma;
         public Text txt;
     }
 
+    // Un diagrama completo, con su nombre y sus pasos.
     class Diagrama
     {
         public string nombre;
@@ -48,15 +45,18 @@ public class MJDiagrama : Minijuego
     bool siguienteRonda;
     Text txtNombre, txtFeedback, txtMarcador;
 
+    // Nombre, uso, color y flecha de cada símbolo, en el orden del enum Simbolo.
     static readonly string[] NombreSimbolo = { "ÓVALO", "RECTÁNGULO", "ROMBO", "PARALELOGRAMO" };
     static readonly string[] UsoSimbolo = { "inicio o fin", "proceso / acción", "decisión (sí o no)", "entrada o salida de datos" };
     static readonly string[] ColorSimbolo = { "#7bd389", "#4cc9f0", "#ffd166", "#c77dff" };
     static readonly Tecla[] TeclaSimbolo = { Tecla.Izquierda, Tecla.Arriba, Tecla.Derecha, Tecla.Abajo };
 
+    // Posiciones y tamaño de las formas en el panel.
     const float XDiagrama = -230f, XLeyenda = 390f;
     static readonly Vector2 TamForma = new Vector2(360f, 60f);
 
-    // ---------- Para armar el contenido ----------
+    // Para cargar el contenido desde cada facultad
+    // Empieza un diagrama nuevo.
     public void NuevoDiagrama(string nombre)
     {
         Diagrama d = new Diagrama();
@@ -64,6 +64,7 @@ public class MJDiagrama : Minijuego
         diagramas.Add(d);
     }
 
+    // Agrega un paso correcto al último diagrama.
     public void AgregarPaso(string texto, Simbolo s)
     {
         Paso p = new Paso();
@@ -73,7 +74,7 @@ public class MJDiagrama : Minijuego
         Ultimo().pasos.Add(p);
     }
 
-    // Solo para "buscar error": el paso correcto sería "correcto", pero se dibuja con "dibujado"
+    // Solo para "buscar error": agrega un paso que se dibuja con el símbolo equivocado.
     public void AgregarPasoErroneo(string texto, Simbolo correcto, Simbolo dibujado, string porque)
     {
         Diagrama d = Ultimo();
@@ -86,19 +87,21 @@ public class MJDiagrama : Minijuego
         d.pasos.Add(p);
     }
 
+    // Último diagrama agregado.
     Diagrama Ultimo()
     {
         if (diagramas.Count == 0) NuevoDiagrama("");
         return diagramas[diagramas.Count - 1];
     }
 
-    // ---------- Construcción ----------
+    // Construcción
+    // Dibuja la leyenda y el primer diagrama.
     protected override void Construir()
     {
         txtNombre = TextoEn(area, "", 28, Util.Hex("#ffd166"), new Vector2(XDiagrama, 238f), new Vector2(640f, 40f), TextAnchor.MiddleCenter);
         txtMarcador = TextoEn(area, "→", 44, Util.Hex("#ff4d4d"), Vector2.zero, new Vector2(60f, 60f), TextAnchor.MiddleCenter);
 
-        // Leyenda de símbolos (derecha)
+        // Leyenda de símbolos, a la derecha
         TextoEn(area, "<b>SÍMBOLOS</b>", 26, Util.Hex("#cfcfcf"), new Vector2(XLeyenda, 205f), new Vector2(420f, 36f), TextAnchor.MiddleCenter);
         for (int i = 0; i < 4; i++)
         {
@@ -113,7 +116,7 @@ public class MJDiagrama : Minijuego
         Dibujar();
     }
 
-    // Dibuja el diagrama de la ronda actual
+    // Dibuja el diagrama de la ronda actual.
     void Dibujar()
     {
         foreach (GameObject g in dibujados) Destroy(g);
@@ -144,6 +147,7 @@ public class MJDiagrama : Minijuego
         Estado();
     }
 
+    // Pinta un paso con la forma y el color de un símbolo.
     void Pintar(Paso p, Simbolo s)
     {
         p.forma.sprite = SpriteForma(s);
@@ -152,6 +156,7 @@ public class MJDiagrama : Minijuego
         p.txt.text = p.texto;
     }
 
+    // Muestra un paso que todavía no tiene símbolo.
     void Pendiente(Paso p)
     {
         p.forma.sprite = SpriteForma(Simbolo.Proceso);
@@ -160,6 +165,7 @@ public class MJDiagrama : Minijuego
         p.txt.text = "?   " + p.texto;
     }
 
+    // Resalta el paso seleccionado.
     void Marcar()
     {
         Diagrama d = diagramas[ronda];
@@ -168,6 +174,7 @@ public class MJDiagrama : Minijuego
         if (ver) txtMarcador.rectTransform.anchoredPosition = d.pasos[actual].forma.rectTransform.anchoredPosition + new Vector2(-TamForma.x / 2f - 40f, 0f);
     }
 
+    // Texto de ayuda y cantidad de errores.
     void Estado()
     {
         string ayuda = buscarError ? Teclas.M("Arriba/abajo", "Joystick arriba/abajo") + ": elegir paso  ·  E: marcar el paso equivocado"
@@ -175,7 +182,8 @@ public class MJDiagrama : Minijuego
         txtEstado.text = ayuda + "     Errores: " + errores + "/" + maxErrores;
     }
 
-    // ---------- Juego ----------
+    // Juego
+    // Llama a la lógica del modo elegido.
     protected override void Tick(float dt)
     {
         if (tPausa > 0f)
@@ -194,6 +202,7 @@ public class MJDiagrama : Minijuego
         else TickArmar();
     }
 
+    // Modo armar: compara la flecha presionada con el símbolo correcto del paso actual.
     void TickArmar()
     {
         int elegido = -1;
@@ -220,6 +229,7 @@ public class MJDiagrama : Minijuego
         else Error("Ese no es. Pista: \"" + p.texto + "\" es " + UsoSimbolo[(int)p.simbolo] + ".");
     }
 
+    // Modo buscar error: mueve la selección y revisa si el paso marcado es el equivocado.
     void TickBuscar()
     {
         Diagrama d = diagramas[ronda];
@@ -242,6 +252,7 @@ public class MJDiagrama : Minijuego
         else Error("Ese paso está bien: " + NombreSimbolo[(int)d.pasos[actual].dibujado].ToLower() + " = " + UsoSimbolo[(int)d.pasos[actual].dibujado] + ".");
     }
 
+    // Suma un error y muestra el mensaje. Si supera el máximo, pierde.
     void Error(string mensaje)
     {
         errores++;
@@ -252,7 +263,8 @@ public class MJDiagrama : Minijuego
         if (errores > maxErrores) Terminar(false, textoFallo);
     }
 
-    // ---------- Formas dibujadas por código ----------
+    // Formas dibujadas por código
+    // Crea la imagen de una forma en una posición.
     Image Forma(Transform padre, Simbolo s, Vector2 pos, Vector2 tam)
     {
         GameObject go = new GameObject("Forma " + s);
@@ -269,7 +281,8 @@ public class MJDiagrama : Minijuego
 
     static readonly Dictionary<Simbolo, Sprite> cache = new Dictionary<Simbolo, Sprite>();
 
-    // Relleno blanco con borde oscuro (el color se le da con Image.color)
+    // Dibuja cada forma píxel por píxel: relleno blanco con borde oscuro.
+    // El color se aplica después con Image.color.
     public static Sprite SpriteForma(Simbolo s)
     {
         Sprite sp;
@@ -296,7 +309,7 @@ public class MJDiagrama : Minijuego
         return sp;
     }
 
-    // m = margen hacia adentro (para dejar el borde)
+    // Indica si un píxel está dentro de la forma. m es un margen hacia adentro, para dejar el borde.
     static bool Dentro(Simbolo s, float x, float y, int w, int h, float m)
     {
         switch (s)

@@ -1,18 +1,20 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+// Accesorios que puede llevar un personaje generado por código.
 public enum Accesorio { Ninguno, Bata, Toga, Bufanda, Gorra, Lentes, Mochila, Pepino, Maniqui }
 
-// Poses especiales (se dibujan de lado).
+// Poses especiales, que se dibujan de lado (persecuciones y muertes).
 public enum Pose { Normal, Salto, Agachada, Ataque, Golpe }
 
-// Cómo se ve un personaje.
+// Apariencia de un personaje generado por código: colores de ropa, piel, pelo, pantalón y accesorio.
 public class Apariencia
 {
     public Color ropa, piel, pelo, pantalon, zapatos, acc;
     public bool peloLargo;
     public Accesorio accesorio;
 
+    // Texto único de la apariencia (para la caché).
     public string Clave()
     {
         return "pj2_" + ColorUtility.ToHtmlStringRGB(ropa) + ColorUtility.ToHtmlStringRGB(piel) + ColorUtility.ToHtmlStringRGB(pelo) +
@@ -21,7 +23,8 @@ public class Apariencia
     }
 }
 
-// Sprites de un personaje: 3 direcciones x (quieto, paso 1, paso 2) + poses de lado.
+// Sprites de un personaje: 3 direcciones (abajo, arriba y lado) con quieto y dos pasos,
+// más las poses de lado. Si vienen de una hoja dibujada, también incluyen la izquierda y la carrera.
 public class SpritesPersonaje
 {
     public Sprite[] abajo = new Sprite[3];
@@ -34,7 +37,7 @@ public class SpritesPersonaje
     public Sprite Frente { get { return abajo[0]; } }
     public bool animada = true;                     // false = hoja con un solo dibujo (se queda quieto, no pasea)
 
-    // Cuadro de caminata para un tiempo t (en pasos): hojas dibujadas ciclo de 4, pixel art viejo de 2
+    // Cuadro de caminata para un tiempo t (en pasos): las hojas dibujadas tienen un ciclo de 4; el pixel art, de 2.
     public Sprite Paso(Sprite[] set, float t)
     {
         int k = Mathf.Abs((int)t);
@@ -42,14 +45,14 @@ public class SpritesPersonaje
         return set[1 + k % 2];
     }
 
-    // De perfil: usa la fila izquierda si existe; si no, la derecha en espejo (flip)
+    // De perfil: usa la fila izquierda si existe; si no, la derecha en espejo.
     public Sprite[] Lado(bool izquierdaMira, out bool flip)
     {
         flip = izquierdaMira && izquierda == null;
         return izquierdaMira && izquierda != null ? izquierda : lado;
     }
 
-    // Corriendo de perfil (hoja de carrera si existe; si no, la caminata)
+    // Corriendo de perfil: hoja de carrera si existe; si no, la caminata.
     public Sprite Corriendo(bool izquierdaMira, float t, out bool flip)
     {
         if (correrLado != null) { flip = izquierdaMira && correrIzq == null; return (izquierdaMira && correrIzq != null ? correrIzq : correrLado)[Mathf.Abs((int)t) % 4]; }
@@ -59,12 +62,13 @@ public class SpritesPersonaje
 
 public static partial class Arte
 {
-    // Los personajes tienen el doble de detalle que el mundo: 32x48 píxeles = 1 x 1.5 metros.
+    // Los personajes tienen el doble de detalle que el mundo: 32 x 48 píxeles = 1 x 1,5 metros.
     public const float PPUPersonaje = 32f;
 
     static readonly Dictionary<string, SpritesPersonaje> cachePj = new Dictionary<string, SpritesPersonaje>();
 
-    // ---------- Personajes del juego ----------
+    // Personajes del juego
+    // Atajo para crear una apariencia con colores hexadecimales.
     public static Apariencia Ap(string ropa, string piel, string pelo, string pantalon, bool peloLargo, Accesorio acc, string accHex)
     {
         Apariencia a = new Apariencia();
@@ -84,13 +88,14 @@ public static partial class Arte
         return Ap(ropa, piel, pelo, pantalon, false, Accesorio.Ninguno, null);
     }
 
+    // Valeria, el Pepino y el maniquí: su hoja dibujada si existe, o la versión por código.
     public static SpritesPersonaje Valeria() { return HojasPersonajes.Cargar("Valeria") ?? Personaje(Ap("#7b2cbf", "#c68a5a", "#1b1414", "#2b2d42", true, Accesorio.Mochila, "#ffb703")); }
     public static SpritesPersonaje Pepino() { return HojasPersonajes.Cargar("Pepino") ?? Personaje(Ap("#d62828", "#c68a5a", "#111111", "#d62828", false, Accesorio.Pepino, null)); }
     public static SpritesPersonaje Maniqui() { return Personaje(Ap("#d9d9d9", "#e6d5c3", "#e6d5c3", "#d9d9d9", false, Accesorio.Maniqui, null)); }
 
-    // Qué personaje dibujado (Resources/Personajes) le toca a una apariencia de código.
-    // Así ningún personaje queda con el estilo viejo: los de la historia usan su hoja y
-    // los estudiantes sin nombre usan uno de los extras dibujados.
+    // Hoja dibujada (Resources/Personajes) que le toca a una apariencia generada por código.
+    // Los personajes de la historia usan su propia hoja y los estudiantes sin nombre usan uno de los extras,
+    // según si tienen pelo largo, pelo corto o bata.
     static readonly string[] conPeloLargo = { "Fernanda", "Gabriela", "Paola", "Extra01", "Extra03", "Rosa", "Sofia" };
     static readonly string[] conPeloCorto = { "Nico", "Ivan", "Joaquin", "Marcos", "Martin", "Extra02", "Extra04", "Bruno", "ExtraDiseno", "ExtraAdministracion" };
     static readonly string[] conBata = { "Lucia", "Ariel", "Lucero" };
@@ -121,6 +126,7 @@ public static partial class Arte
         return pool[h % pool.Length];
     }
 
+    // Devuelve los sprites de una apariencia: su hoja dibujada o el pixel art generado (con caché).
     public static SpritesPersonaje Personaje(Apariencia a)
     {
         SpritesPersonaje dib = HojasPersonajes.Cargar(HojaPara(a));
@@ -143,7 +149,7 @@ public static partial class Arte
         return sp;
     }
 
-    // Retrato de busto (cabeza y hombros) para la caja de diálogo
+    // Retrato de busto (cabeza y hombros) para la caja de diálogo.
     public static Sprite Busto(Sprite cuerpo)
     {
         if (cuerpo == null || cuerpo.texture == null) return cuerpo;
@@ -165,6 +171,7 @@ public static partial class Arte
 
     static Sprite CrearPj(string k, Lienzo L) { return Crear(k, L, PivotCentro, PPUPersonaje, Vector4.zero); }
 
+    // Sombra ovalada bajo los personajes.
     public static Sprite Sombra()
     {
         Sprite s;
@@ -175,16 +182,16 @@ public static partial class Arte
         return Crear("sombra", L, PivotCentro);
     }
 
-    // =================================================================
-    //  DIBUJO DEL PERSONAJE (32 x 48)
-    //  dir: 0 = de frente, 1 = de espaldas, 2 = de lado (mirando a la derecha)
-    //  frame: 0 quieto, 1 y 2 pasos
-    // =================================================================
+    // Dibujo del personaje por código (32 x 48 píxeles)
+    // dir: 0 = de frente, 1 = de espaldas, 2 = de lado mirando a la derecha
+    // frame: 0 quieto, 1 y 2 pasos
+    // Paleta de colores del personaje con sus tonos oscuros y claros.
     class Pal
     {
         public Color ropa, ropaO, ropaC, pant, pantO, piel, pielO, pielC, pelo, peloO, peloC, zap, zapC, ojo, iris, rubor, boca;
     }
 
+    // Dibuja un cuadro del personaje en un lienzo.
     public static Lienzo DibujarPersonaje(Apariencia a, int dir, int frame, Pose pose)
     {
         Lienzo L = new Lienzo(32, 48);
@@ -211,7 +218,7 @@ public static partial class Arte
         return L;
     }
 
-    // ---------- Frente y espalda ----------
+    // Frente y espalda
     static void DibujarFrenteEspalda(Lienzo L, Apariencia a, Pal p, int dir, int frame, bool maniqui)
     {
         bool espalda = dir == 1;
@@ -316,6 +323,7 @@ public static partial class Arte
         }
     }
 
+    // Partes del cuerpo: pierna, brazo, cabeza, ojo, cara y pelo.
     static void PiernaFrente(Lienzo L, Pal p, int x0, int alza)
     {
         L.R(x0, 3 + alza, x0 + 3, 9, p.pant);
@@ -404,13 +412,14 @@ public static partial class Arte
         for (int x = 9; x <= 22; x += 4) L.R(x, 28, x, 34, p.peloO);
     }
 
+    // Marco de lentes.
     static void Marco(Lienzo L, int x0, int y0, int x1, int y1, Color m, Color vidrio)
     {
         L.R(x0, y0, x1, y1, vidrio);
         L.R(x0, y0, x1, y0, m); L.R(x0, y1, x1, y1, m); L.R(x0, y0, x0, y1, m); L.R(x1, y0, x1, y1, m);
     }
 
-    // ---------- De lado (mirando a la derecha) ----------
+    // De lado (mirando a la derecha)
     static void DibujarLado(Lienzo L, Apariencia a, Pal p, int frame, Pose pose, int baja, bool maniqui)
     {
         Color pantAtras = p.pantO, zapAtras = Col.Oscuro(p.zap, 0.7f);
@@ -536,9 +545,7 @@ public static partial class Arte
         }
     }
 
-    // =================================================================
-    //  EL PEPINO: traje de rombos del carnaval paceño + máscara sonriente
-    // =================================================================
+    // El Pepino: traje de rombos del carnaval paceño y máscara sonriente
     static void PintarPepino(Lienzo L, Apariencia a, Pal p, int dir, int baja)
     {
         Color[] rombos = { Col.H("#d62828"), Col.H("#f7b801"), Col.H("#2a9d8f"), Col.H("#3a86ff") };

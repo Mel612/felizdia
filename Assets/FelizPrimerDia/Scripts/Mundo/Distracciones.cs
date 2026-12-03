@@ -1,24 +1,23 @@
 using System.Collections;
 using UnityEngine;
 
-// =====================================================================
-//  DISTRACCIONES
-//  En los pasillos hay botellas vacías tiradas. Recógelas con E (puedes
-//  llevar 2) y lánzalas con F hacia donde miras: al romperse, los Pepinos
-//  cercanos van a ver qué fue... y tú pasas por el otro lado.
-//  Ojo: si corres cerca del Pepino, también te escucha (ver Pepino.cs).
-// =====================================================================
+// Botellas para distraer al Pepino y flash del celular.
+// En los pasillos hay botellas vacías: se recogen con E (máximo 2) y se lanzan con F hacia
+// donde mira la protagonista. Al romperse hacen ruido y los Pepinos cercanos van a ver qué fue.
+// El flash (X) gasta batería y deja ciego al Pepino unos segundos.
 public class Distracciones : MonoBehaviour
 {
+    // Botellas que se pueden llevar y distancia máxima del lanzamiento (en metros).
     public const int Maximo = 2;
     const float Distancia = 5.5f;
 
-    // Dónde hay botellas en cada piso (respecto al centro del pasillo)
+    // Lugares de las botellas en cada piso, medidos desde el centro del pasillo
     static readonly Vector2[] Lugares = { new Vector2(-4f, -2.2f), new Vector2(7f, 1.1f), new Vector2(17f, -2.2f) };
 
     Juego juego;
     bool lanzando;
 
+    // Coloca las botellas del piso que todavía no se recogieron hoy.
     public static void Montar(Transform t, int piso)
     {
         GameObject go = new GameObject("Distracciones");
@@ -30,7 +29,7 @@ public class Distracciones : MonoBehaviour
         for (int k = 0; k < Lugares.Length; k++)
         {
             string clave = "botella_" + piso + "_" + k;
-            if (Memoria.Tiene(clave)) continue;                 // ya la recogiste hoy
+            if (Memoria.Tiene(clave)) continue;   // ya se recogió hoy
             Vector2 pos = Mapa.Origen(piso) + Lugares[k];
             SpriteRenderer sr = Util.Plano("Botella vacía", go.transform, Arte.Botella(), pos, OrdenPorY.Orden(pos.y));
             Interactuable it = Interactuable.Crear(go.transform, pos, "Recoger botella (para distraer)", null, 1.1f);
@@ -48,11 +47,12 @@ public class Distracciones : MonoBehaviour
         Horno.Reanudar();
     }
 
+    // Recarga la batería, y revisa las teclas del flash y de lanzar.
     void Update()
     {
         Juego j = juego;
         if (j == null || j.jugador == null) return;
-        // La batería del celular se recupera de a poquito
+        // La batería del celular se recarga poco a poco
         if (!j.Bloqueado) Partida.Bateria = Mathf.Min(100f, Partida.Bateria + 0.15f * Time.deltaTime);
         if (Entrada.Bajada(Tecla.Flash) && !j.Bloqueado && !j.jugador.Escondido && !Cine.Activa) Flash(j);
         if (lanzando) return;
@@ -67,7 +67,7 @@ public class Distracciones : MonoBehaviour
         StartCoroutine(Lanzar(j.jugador.Posicion, j.jugador.Mirando));
     }
 
-    // ---------- Flash de la cámara: ciega al Pepino 3,5 segundos ----------
+    // Flash del celular: gasta 25 % de batería y ciega a los Pepinos que estén delante
     public const float CostoFlash = 25f;
 
     void Flash(Juego j)
@@ -89,6 +89,7 @@ public class Distracciones : MonoBehaviour
         if (n > 0) j.ui.Toast("¡LO CEGASTE! Tienes unos segundos. Batería: " + Mathf.FloorToInt(Partida.Bateria) + "%", 3f);
     }
 
+    // Lanza la botella en arco hasta 5,5 m (o hasta la pared), la rompe y avisa el ruido a los Pepinos.
     IEnumerator Lanzar(Vector2 desde, Vector2 dir)
     {
         lanzando = true;
@@ -96,7 +97,7 @@ public class Distracciones : MonoBehaviour
         dir.Normalize();
         Vector2 hasta = desde + dir * Distancia;
         RaycastHit2D h = Physics2D.Linecast(desde + dir * 0.6f, hasta);
-        if (h.collider != null) hasta = h.point - dir * 0.3f;          // choca con la pared
+        if (h.collider != null) hasta = h.point - dir * 0.3f;   // si hay una pared, cae antes
 
         Sonido.Efecto("salto", 0.3f, 1.6f);
         SpriteRenderer b = Util.Plano("Botella lanzada", transform, Arte.Botella(), desde, 31000);
@@ -112,7 +113,7 @@ public class Distracciones : MonoBehaviour
         }
         Destroy(b.gameObject);
 
-        // Se rompe: vidrios y ruido
+        // Se rompe: aparecen los vidrios y se avisa el ruido
         Sonido.Efecto("cristal", 0.8f, 1f);
         SpriteRenderer vidrios = Util.Plano("Vidrios", transform, Arte.Vidrios(), hasta, -900);
         int n = Pepino.Ruido(hasta, 11f, true);

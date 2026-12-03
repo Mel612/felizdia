@@ -2,14 +2,13 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// =====================================================================
-//  ESCENA 6_Bienvenida: la fiesta en el auditorio (el final del juego).
-//  Caminas entre el público, examinas a los 4 Pepinos (E) y desenmascaras
-//  al verdadero. Después: persecución de lado entre las butacas y la
-//  confrontación con los 4 finales.
-// =====================================================================
+// Escena 6_Bienvenida: la fiesta en el auditorio, el final del juego.
+// La protagonista camina entre el público, examina a los Pepinos con E y desenmascara al verdadero.
+// Si acierta, hay una persecución de lado entre las butacas y luego la confrontación,
+// donde las opciones de final dependen de las pruebas y pistas reunidas.
 public class EscenaBienvenida : MonoBehaviour
 {
+    // Medidas del auditorio en metros.
     public const float Ancho = 34f, Alto = 20f;
 
     Juego juego;
@@ -17,9 +16,10 @@ public class EscenaBienvenida : MonoBehaviour
     int pepinoReal;
     readonly List<SpriteRenderer> pepinos = new List<SpriteRenderer>();
 
+    // Punto de entrada de la protagonista.
     public Vector2 Entrada { get { return new Vector2(0f, -Alto / 2f + 1.6f); } }
 
-    // La morenada se deforma cerca de los Pepinos... y un poquito más cerca del verdadero (pista para el oído)
+    // La música se deforma cerca de los Pepinos, y un poco más cerca del verdadero (pista para el oído).
     void Update()
     {
         if (juego == null || juego.jugador == null) return;
@@ -35,6 +35,7 @@ public class EscenaBienvenida : MonoBehaviour
     Dialogo D { get { return juego.dialogo; } }
     UIJuego UI { get { return juego.ui; } }
 
+    // Crea la escena del auditorio.
     public static EscenaBienvenida Crear(Juego j, Transform raiz)
     {
         GameObject go = new GameObject("Bienvenida (auditorio)");
@@ -47,9 +48,7 @@ public class EscenaBienvenida : MonoBehaviour
         return e;
     }
 
-    // ---------------------------------------------------------------
-    //  EL AUDITORIO (dibujado en la escena)
-    // ---------------------------------------------------------------
+    // El auditorio (queda dibujado en la escena)
     void Dibujar()
     {
         Transform t = transform;
@@ -116,9 +115,8 @@ public class EscenaBienvenida : MonoBehaviour
         Util.Texto("SALIDA DE EMERGENCIA (cerrada)", t, new Vector2(x0 + 3.4f, 0.8f), 0.55f, Util.Hex("#7bd389"), 0);
     }
 
-    // ---------------------------------------------------------------
-    //  EL PÚBLICO Y LOS CUATRO PEPINOS (se crean al jugar)
-    // ---------------------------------------------------------------
+    // El público y los Pepinos (se crean al jugar)
+    // Coloca al público bailando y a los Pepinos (4, o 6 en Pesadilla). El verdadero se elige al azar.
     public void Poblar()
     {
         Horno.Suspender();
@@ -132,7 +130,7 @@ public class EscenaBienvenida : MonoBehaviour
             if (Vector2.Distance(pos, Entrada) < 3f) continue;
             Apariencia a = Arte.Ap(ropas[r.Next(ropas.Length)], pieles[r.Next(pieles.Length)], pelos[r.Next(pelos.Length)], "#22223b",
                                    r.Next(2) == 0, r.Next(4) == 0 ? Accesorio.Gorra : Accesorio.Ninguno, ropas[r.Next(ropas.Length)]);
-            // Invitados dibujados (Resources/Personajes) si existen; si no, los de código
+            // Invitados dibujados (Resources/Personajes) si existen; si no, los generados por código
             string[] dibujados = { "Bailarin01", "Bailarin02", "Bailarin03", "Bailarin04", "Extra01", "Extra02", "Extra03", "Extra04", "ExtraDiseno", "ExtraAdministracion" };
             SpritesPersonaje dib = HojasPersonajes.Cargar(dibujados[i % dibujados.Length]);
             Figura("Invitado", pos, dib != null ? dib.abajo[0] : Arte.Personaje(a).abajo[0], true);
@@ -152,11 +150,12 @@ public class EscenaBienvenida : MonoBehaviour
             it.accion = "Examinar al Pepino";
             it.radio = 1.6f;
             it.alInteractuar = delegate { Lanzar(Examinar(indice)); };
-            it.disponible = delegate { return !Protagonista.EsMateo; };     // Mateo no examina Pepinos: va a la cabina
+            it.disponible = delegate { return !Protagonista.EsMateo; };   // Mateo no examina Pepinos: va a la cabina
         }
         Horno.Reanudar();
     }
 
+    // Crea una figura del público, bailando o quieta.
     SpriteRenderer Figura(string nombre, Vector2 pos, Sprite s, bool baila)
     {
         GameObject go = new GameObject(nombre);
@@ -175,9 +174,8 @@ public class EscenaBienvenida : MonoBehaviour
         return sr;
     }
 
-    // ---------------------------------------------------------------
-    //  FLUJO DEL FINAL
-    // ---------------------------------------------------------------
+    // Flujo del final
+    // Ejecuta un evento evitando que se lance dos veces.
     void Lanzar(IEnumerator rutina)
     {
         if (ocupado || juego.Terminado) return;
@@ -191,6 +189,7 @@ public class EscenaBienvenida : MonoBehaviour
         ocupado = false;
     }
 
+    // Inicio de la fiesta: mensaje de entrada y, si corresponde, la cabina con las llamadas de Camila.
     public IEnumerator Flujo()
     {
         if (Protagonista.EsMateo) { yield return StartCoroutine(FlujoMateo()); yield break; }
@@ -205,7 +204,7 @@ public class EscenaBienvenida : MonoBehaviour
         juego.Desbloquear(this);
         UI.Toast("Acércate a cada Pepino y examínalo (E). Cuando estés segura, desenmascáralo.", 6f);
 
-        // Si Camila te llamó desde la cabina, la puerta de la cabina de luces está entreabierta
+        // Si Camila llamó desde la cabina, la puerta de la cabina de luces está entreabierta
         if (Memoria.Sabe("camila_llamo_cabina"))
         {
             Vector2 cabina = new Vector2(-Ancho / 2f + 2.5f, -Alto / 2f + 2.6f);
@@ -220,7 +219,7 @@ public class EscenaBienvenida : MonoBehaviour
         }
     }
 
-    // La cabina de Valeria: la grabadora con las tres llamadas de Camila
+    // Cabina de Valeria: la grabadora con las tres llamadas de Camila.
     IEnumerator CabinaValeria()
     {
         juego.Bloquear(this);
@@ -248,9 +247,7 @@ public class EscenaBienvenida : MonoBehaviour
         juego.Desbloquear(this);
     }
 
-    // =================================================================
-    //  LA BIENVENIDA DE MATEO: la cabina de luces
-    // =================================================================
+    // La Bienvenida de Mateo: la cabina de luces
     IEnumerator FlujoMateo()
     {
         Vector2 cabina = new Vector2(-Ancho / 2f + 2.5f, -Alto / 2f + 2.6f);
@@ -272,6 +269,7 @@ public class EscenaBienvenida : MonoBehaviour
         UI.Toast("Ve a la CABINA DE LUCES (fondo izquierdo). Necesitas la llave de Don Teodoro.", 6f);
     }
 
+    // En la cabina, Mateo proyecta los videos; el final depende de lo que consiguió.
     IEnumerator CabinaMateo()
     {
         if (!Memoria.Tiene("llave_cabina"))
@@ -340,6 +338,8 @@ public class EscenaBienvenida : MonoBehaviour
         }
     }
 
+    // Descripción de cada Pepino al examinarlo. Si ya aprendió la pista de la cicatriz o de la
+    // cinta roja, el verdadero muestra esa marca; los falsos muestran otras cosas.
     string Descripcion(int i)
     {
         bool sabeCicatriz = Memoria.Sabe("cicatriz");
@@ -372,6 +372,7 @@ public class EscenaBienvenida : MonoBehaviour
         return falsos[0];
     }
 
+    // Examinar un Pepino: si es el equivocado, muere; si es el verdadero, empieza la confrontación.
     IEnumerator Examinar(int i)
     {
         yield return D.DecirCo("Valeria", Descripcion(i));
@@ -388,6 +389,7 @@ public class EscenaBienvenida : MonoBehaviour
         yield return StartCoroutine(Confrontar());
     }
 
+    // Revelación extra si sabe que Seba también recuerda o lo de la voz en la grabación.
     IEnumerator Revelacion()
     {
         if (Memoria.Sabe("seba_esta_vez"))
@@ -409,9 +411,10 @@ public class EscenaBienvenida : MonoBehaviour
         }
     }
 
+    // Persecución final, desenmascarar a Camila y elegir el final según lo reunido.
     IEnumerator Confrontar()
     {
-        // Persecución final (de lado, entre las butacas y el público)
+        // Persecución final, de lado, entre las butacas y el público
         yield return D.DecirCo("Pepino", "(Te aparta la mano antes de que toques la máscara. Saca un cuchillo.)", "¡Corre detrás del telón!");
         Resultado<bool> ok = new Resultado<bool>();
         yield return Persecucion.Jugar(EscenarioPersecucion.Auditorio, 0, ok);

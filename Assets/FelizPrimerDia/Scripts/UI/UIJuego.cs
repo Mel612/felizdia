@@ -3,7 +3,10 @@ using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Toda la interfaz: reloj, pasaporte, pruebas, avisos, oscuridad, sangre, pantallas y cuaderno.
+// Toda la interfaz del juego: reloj, pasaporte con sellos, pruebas y objetivo, avisos,
+// oscuridad, destellos de sangre, pantallas completas (intro, muerte, finales), cuaderno,
+// y los efectos de cinemáticas y de recuerdos en VHS.
+// Usa un Canvas en Screen Space Overlay que se escala desde 1920 x 1080.
 public class UIJuego : MonoBehaviour
 {
     public Canvas canvas;
@@ -11,7 +14,7 @@ public class UIJuego : MonoBehaviour
 
     Text txtHora, txtPiso, txtPasaporte, txtPrompt, txtToast, txtAyuda, txtLogro;
     RectTransform cajaLogro;
-    // Cinemáticas
+    // Cinemáticas: barras, subtítulos, cartel de lugar y telón
     RectTransform barraArriba, barraAbajo;
     Text txtSubtitulo, txtSaltar, txtCartel, txtCartelSub;
     Image telon;
@@ -43,6 +46,7 @@ public class UIJuego : MonoBehaviour
 
     public bool PantallaVisible { get { return pantalla.gameObject.activeSelf; } }
 
+    // Crea la interfaz con su Canvas, el escalador y, en el celular, los controles táctiles.
     public static UIJuego Crear(Transform raiz)
     {
         GameObject go = new GameObject("UI");
@@ -53,7 +57,7 @@ public class UIJuego : MonoBehaviour
         ui.canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         ui.canvas.sortingOrder = 100;
         CanvasScaler cs = go.AddComponent<CanvasScaler>();
-        if (ControlesTactiles.Activos) ControlesTactiles.Crear(ui);      // y en Update se revisa si cambió la opción
+        if (ControlesTactiles.Activos) ControlesTactiles.Crear(ui);   // en Update se revisa si cambió la opción
         ui.escalador = cs;
         cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         cs.referenceResolution = new Vector2(1920, 1080);
@@ -63,12 +67,13 @@ public class UIJuego : MonoBehaviour
         return ui;
     }
 
+    // Crea todos los elementos de la interfaz.
     void Construir()
     {
         Transform t = transform;
         Vector2 cero = Vector2.zero, uno = Vector2.one;
 
-        // Capas de ambiente (atardecer) y oscuridad (apagones)
+        // Capas de ambiente (atardecer) y de oscuridad (apagones)
         ambiente = Util.Panel(t, "Ambiente", new Color(0.05f, 0.02f, 0.12f, 0f), cero, uno, cero, cero).GetComponent<Image>();
         vineta = Util.Imagen(t, "Viñeta", Arte.Vineta("vineta", 0.6f, 1.45f), cero, uno, cero, cero);
         vineta.color = new Color(0, 0, 0, 0.55f);
@@ -76,46 +81,45 @@ public class UIJuego : MonoBehaviour
         oscuridad.color = new Color(0f, 0f, 0f, 0f);
         Color hudFondo = new Color(0.05f, 0.04f, 0.08f, 0.85f), hudBorde = Util.Hex("#ffd166");
 
-        // Reloj (arriba izquierda)
+        // Reloj, arriba a la izquierda
         RectTransform cajaHora = Util.PanelArte(t, "Reloj", hudFondo, hudBorde, new Vector2(0, 1), new Vector2(0, 1), new Vector2(20, -150), new Vector2(380, -20));
         txtHora = Util.Titulo(Util.TextoRelleno(cajaHora, "", 58, Util.Tema.Hueso, TextAnchor.UpperLeft, 14));
         txtPiso = Util.TextoUI(cajaHora, "", 24, Util.Hex("#cfcfcf"), TextAnchor.LowerLeft, cero, uno, new Vector2(16, 12), new Vector2(-12, -12));
 
-        // Pasaporte (arriba derecha)
-        // En el celular el pasaporte es más chico (el detalle está en el Inventario y el Mapa)
+        // Pasaporte, arriba a la derecha. En el celular es más chico
+        // (el detalle está en el inventario y el mapa)
         bool movil = ControlesTactiles.Activos;
         RectTransform cajaPas = Util.PanelArte(t, "Pasaporte", hudFondo, hudBorde, new Vector2(1, 1), new Vector2(1, 1),
                                                movil ? new Vector2(-400, -290) : new Vector2(-470, -345), new Vector2(-20, -20));
         txtPasaporte = Util.TextoRelleno(cajaPas, "", movil ? 17 : 20, Color.white, TextAnchor.UpperLeft, movil ? 10 : 12);
-        // Cuando el pasaporte se llena (ofrenda, tarjeta, objetivo largo...), la letra se achica sola
-        // para que todo quepa dentro del recuadro en lugar de salirse por abajo.
+        // Si el pasaporte tiene mucho texto, la letra se achica sola para que todo quepa en el recuadro
         txtPasaporte.horizontalOverflow = HorizontalWrapMode.Wrap;
         txtPasaporte.verticalOverflow = VerticalWrapMode.Truncate;
         txtPasaporte.resizeTextForBestFit = true;
         txtPasaporte.resizeTextMinSize = movil ? 12 : 14;
         txtPasaporte.resizeTextMaxSize = movil ? 17 : 20;
 
-        // Prompt de interacción (abajo centro)
+        // Texto de interacción "[E] ...", abajo al centro
         txtPrompt = Util.TextoUI(t, "", 32, Util.Hex("#ffe8a3"), TextAnchor.MiddleCenter, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-600, 250), new Vector2(600, 310));
         Outline o = txtPrompt.gameObject.AddComponent<Outline>();
         o.effectColor = Color.black;
 
-        // Avisos (arriba centro)
+        // Avisos cortos, arriba al centro
         txtToast = Util.TextoUI(t, "", 32, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-560, -220), new Vector2(560, -100));
         Outline o2 = txtToast.gameObject.AddComponent<Outline>();
         o2.effectColor = Color.black;
 
         txtAyuda = Util.TextoUI(t, "[Q] Mapa   [C] Celular   [X] Flash   [Tab] Cuaderno   [P] Menú", 22, new Color(1, 1, 1, 0.6f), TextAnchor.LowerLeft, cero, cero, new Vector2(20, 16), new Vector2(1200, 50));
 
-        // Aviso de logro (abajo derecha)
+        // Aviso de logro, abajo a la derecha
         cajaLogro = Util.PanelArte(t, "Logro", new Color(0.08f, 0.06f, 0.02f, 0.92f), Util.Hex("#ffd166"), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-560, 20), new Vector2(-20, 130));
         txtLogro = Util.TextoRelleno(cajaLogro, "", 28, Color.white, TextAnchor.MiddleLeft, 16);
         cajaLogro.gameObject.SetActive(false);
 
-        // Destello rojo (sangre / golpe)
+        // Destello de color sobre toda la pantalla (sangre o golpe)
         flash = Util.Panel(t, "Flash", new Color(0.6f, 0, 0, 0), cero, uno, cero, cero).GetComponent<Image>();
 
-        // Cuaderno
+        // Cuaderno de pistas
         cuaderno = Util.PanelArteCentro(t, "Cuaderno", Util.Hex("#f3ead2"), Util.Hex("#6b4a2f"), Vector2.zero, new Vector2(1200, 860));
         Image hojas = Util.Imagen(cuaderno, "Líneas", Arte.PapelCuaderno(), Vector2.zero, Vector2.one, new Vector2(20, 20), new Vector2(-20, -90));
         hojas.type = Image.Type.Tiled;
@@ -125,8 +129,8 @@ public class UIJuego : MonoBehaviour
         cuadernoTexto = Util.TextoUI(cuaderno, "", 25, Util.Hex("#2b2015"), TextAnchor.UpperLeft, cero, uno, new Vector2(46, 40), new Vector2(-46, -90));
         cuaderno.gameObject.SetActive(false);
 
-        // Cinemáticas: barras negras, subtítulos, cartel de lugar y telón para fundidos
-        // Barras de cine transparentes: un degradado oscuro suave arriba y abajo (se ve el juego detrás)
+        // Cinemáticas: barras de cine (un degradado oscuro suave arriba y abajo), subtítulos,
+        // cartel de lugar y telón para los fundidos
         barraArriba = Util.Panel(t, "Barra cine arriba", new Color(0, 0, 0, 0.6f), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 0), new Vector2(0, 0));
         barraAbajo = Util.Panel(t, "Barra cine abajo", new Color(0, 0, 0, 0.6f), new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(0, 0));
         Image ia = barraArriba.GetComponent<Image>(), ib = barraAbajo.GetComponent<Image>();
@@ -164,7 +168,7 @@ public class UIJuego : MonoBehaviour
         telon.color = new Color(0, 0, 0, 0);
         telon.raycastTarget = false;
 
-        // Pantalla completa (intro, muerte, finales)
+        // Pantalla completa (intro, muerte y finales)
         pantalla = Util.Panel(t, "Pantalla", Color.black, cero, uno, cero, cero);
         portadaIzq = Util.Imagen(pantalla, "Pepino", Arte.Pepino().Frente, new Vector2(0.03f, 0.18f), new Vector2(0.2f, 0.78f), cero, cero);
         portadaIzq.preserveAspect = true;
@@ -181,9 +185,10 @@ public class UIJuego : MonoBehaviour
         pantalla.gameObject.SetActive(false);
     }
 
+    // Cada cuadro: actualiza el reloj, el pasaporte, los avisos, la oscuridad, el destello y el cuaderno.
     void Update()
     {
-        if (Time.frameCount % 20 == 0) ControlesTactiles.Revisar(this);   // Opciones ▸ Botones táctiles / tamaño
+        if (Time.frameCount % 20 == 0) ControlesTactiles.Revisar(this);   // revisa si cambió la opción de botones táctiles o su tamaño
         AnimarCine();
         Juego j = Juego.I;
         if (j == null) return;
@@ -225,13 +230,13 @@ public class UIJuego : MonoBehaviour
         // Aviso temporal
         if (Time.time > toastHasta) txtToast.text = "";
 
-        // Ventana angosta: la interfaz se achica con el ancho para no tapar el juego
+        // Si la ventana es angosta, la interfaz se achica para no tapar el juego
         if (escalador != null)
             escalador.matchWidthOrHeight = Screen.width < Screen.height * 1.6f ? 0f : 0.5f;
 
-        // Ambiente: oscurece hacia la noche
+        // Ambiente: oscurece al acercarse la noche
         float tarde = Mathf.InverseLerp(15f, 19.5f, j.Hora);
-        // (con las luces 2D encendidas la penumbra ya la pone la Atmósfera: aquí solo un toque)
+        // Con las luces activadas, la penumbra la pone Atmosfera; aquí solo se agrega un poco
         bool conLuces = Atmosfera.ConLuz && Ajustes.Efectos3D;
         ambiente.color = new Color(0.05f, 0.02f, 0.12f, tarde * (conLuces ? 0.1f : 0.4f));
         float parpadeo = (tarde > 0.3f && Random.value < 0.004f) ? 0.25f : 0f;
@@ -244,20 +249,20 @@ public class UIJuego : MonoBehaviour
         if (cajaLogro.gameObject.activeSelf && Time.time > logroHasta) cajaLogro.gameObject.SetActive(false);
         oscuridad.color = new Color(0, 0, 0, oscuridadActual);
 
-        // Destello
+        // Destello: se desvanece poco a poco
         flashAlpha = Mathf.MoveTowards(flashAlpha, 0f, Time.deltaTime * 0.8f);
         flash.color = new Color(flashColor.r, flashColor.g, flashColor.b, flashAlpha);
 
-        // Cuaderno
+        // Cuaderno: Tab lo abre o cierra
         if (Entrada.Bajada(Tecla.Cuaderno) && !PantallaVisible)
         {
             if (cuadernoAbierto) CerrarCuaderno();
             else if (!j.Bloqueado) AbrirCuaderno();
         }
-        else if (cuadernoAbierto && Entrada.Bajada(Tecla.Saltar)) CerrarCuaderno();     // Esc / ATRÁS también lo cierra
+        else if (cuadernoAbierto && Entrada.Bajada(Tecla.Saltar)) CerrarCuaderno();   // Esc (o ATRÁS en el celular) también lo cierra
     }
 
-    // ---------- Pasaporte de Mateo ----------
+    // Pasaporte de Mateo
     static void PasaporteMateo(StringBuilder sb, Juego j)
     {
         sb.Append("<b>MATEO  ·  NIVEL EXTRA</b>\n");
@@ -275,6 +280,7 @@ public class UIJuego : MonoBehaviour
         if (Dificultad.MarcarObjetivo) sb.Append("\n<color=#ffd166>→ ").Append(ObjetivoMateo(j)).Append("</color>");
     }
 
+    // Objetivo actual en la historia de Mateo.
     static string ObjetivoMateo(Juego j)
     {
         if (!Memoria.Tiene("clave_vargas")) return "Habla con el Ing. Vargas (Laboratorio, Piso 4)";
@@ -287,42 +293,39 @@ public class UIJuego : MonoBehaviour
         return j.Hora < j.horaBienvenida ? "Espera las 18:00 (Auditorio, PB)" : "¡Entra a la Bienvenida y sube a la cabina!";
     }
 
-    // Cachimbo: qué hacer ahora
+    // Objetivo actual (se muestra en Cachimbo): qué hacer ahora.
     static string Objetivo(Juego j)
     {
         string[] sellos = { Ids.SelloDerecho, Ids.SelloPeriodismo, Ids.SelloMedicina, Ids.SelloSistemas };
         string[] donde = { "Piso 1: sello de Derecho", "Piso 2: sello de Periodismo", "Piso 3: sello de Medicina", "Piso 4: sello de Sistemas" };
         bool puedeSubir = Memoria.Tiene("escaleras_ok") || Memoria.Tiene("con_diego") || Memoria.Tiene("tarjeta") || j.Hora >= 9f;
         if (Partida.SimulacroEstado == 1 && Partida.Evento == "simulacro") return "¡Baja a la Planta Baja!";
-        // Sin credencial no se pasa de los molinetes del Ingreso (igual que en el mapa).
-        // Antes este paso faltaba y el objetivo mandaba a la Biblioteca aunque no se podía entrar.
+        // Sin credencial no se pueden pasar los molinetes del Ingreso, así que es lo primero
         if (!Memoria.Tiene(Molinetes.Credencial) && j.piso == 0) return "Pide tu credencial en Recepción (Ingreso)";
         if (!puedeSubir && Memoria.Sabe("escaleras")) return "Pide a Diego que suba contigo o la tarjeta a Don Teodoro";
 
-        // El objetivo sigue lo que el jugador YA está haciendo. Antes iba siempre en el mismo orden
-        // (Derecho, Periodismo, Medicina, Sistemas): si aceptabas la misión de Joaquín, el recuadro
-        // seguía mandándote con Doña Rosa por la toga.
+        // El objetivo sigue lo que el jugador ya está haciendo, en este orden de prioridad
 
-        // 1) Si llevas el objeto de una misión, entrégalo
+        // 1. Si lleva el objeto de una misión, entregarlo
         for (int i = 0; i < 4; i++)
         {
             Misiones.Mision m = MisionPendiente(sellos[i]);
             if (m != null && Memoria.Tiene(Misiones.Objeto(m)))
                 return "Lleva " + m.objeto + " a " + m.guiaNombre + " (" + Misiones.NombreSala(m.guiaSala) + ")";
         }
-        // 2) Si aceptaste una misión, busca lo que te pidieron
+        // 2. Si aceptó una misión, buscar lo que le pidieron
         for (int i = 0; i < 4; i++)
         {
             Misiones.Mision m = MisionPendiente(sellos[i]);
             if (m != null && Memoria.Tiene(Misiones.Activa(m))) return TextoBuscar(m);
         }
-        // 3) Si ya tienes la indumentaria de una facultad, ve por su sello
+        // 3. Si ya tiene la prenda de una facultad, ir por su sello
         for (int i = 0; i < 4; i++)
         {
             if (Memoria.Tiene(sellos[i])) continue;
             if (MisionPendiente(sellos[i]) == null) return "Ve al " + donde[i];
         }
-        // 4) Si no, empieza la siguiente misión de indumentaria
+        // 4. Si no, empezar la siguiente misión de indumentaria
         for (int i = 0; i < 4; i++)
         {
             Misiones.Mision m = MisionPendiente(sellos[i]);
@@ -332,7 +335,7 @@ public class UIJuego : MonoBehaviour
         return "¡Entra al Auditorio (Planta Baja)!";
     }
 
-    // Misión de indumentaria que todavía falta para ese sello (null si ya tienes el sello o la prenda)
+    // Misión de indumentaria que falta para ese sello (null si ya tiene el sello o la prenda).
     static Misiones.Mision MisionPendiente(string sello)
     {
         if (Memoria.Tiene(sello)) return null;
@@ -341,13 +344,15 @@ public class UIJuego : MonoBehaviour
         return m;
     }
 
+    // Texto de qué buscar para una misión.
     static string TextoBuscar(Misiones.Mision m)
     {
-        // El manual no se "busca": Doña Rosa lo presta en la Biblioteca
+        // El manual no se busca: Doña Rosa lo presta en la Biblioteca
         if (m.id == "bata") return "Pide el Manual de Bioseguridad a Doña Rosa (la Biblioteca, Planta Baja)";
         return "Busca " + m.objeto + " en " + m.dondeObjeto;
     }
 
+    // Muestra el aviso de un logro conseguido.
     public void Logro(string titulo)
     {
         txtLogro.text = "<color=#ffd166><b>LOGRO DESBLOQUEADO</b></color>\n" + titulo;
@@ -357,24 +362,25 @@ public class UIJuego : MonoBehaviour
         logroHasta = Time.time + 4.5f;
     }
 
+    // Oscuridad fija del piso (por ejemplo, durante un apagón).
     public void OscuridadBase(float alpha) { oscuridadBase = Mathf.Clamp01(alpha); }
 
-    // ---------------------------------------------------------------
-    //  CINEMÁTICAS
-    // ---------------------------------------------------------------
+    // Cinemáticas
+    // Muestra u oculta las barras de cine.
     public void Barras(bool mostrar)
     {
         barrasObjetivo = mostrar ? 1f : 0f;
         if (mostrar) { Prompt(null); txtToast.text = ""; }
     }
 
+    // Muestra un subtítulo con el nombre de quien habla.
     public void Subtitulo(string quien, string texto)
     {
         if (string.IsNullOrEmpty(texto)) { txtSubtitulo.text = ""; return; }
         txtSubtitulo.text = string.IsNullOrEmpty(quien) ? "<i>" + texto + "</i>" : "<color=#ffd166><b>" + quien + ":</b></color>  " + texto;
     }
 
-    // Cartel grande tipo "lugar y hora" (como en las películas)
+    // Cartel grande de lugar y hora, como en las películas.
     public void Cartel(string titulo, string sub, float duracion)
     {
         txtCartel.text = titulo ?? "";
@@ -383,7 +389,7 @@ public class UIJuego : MonoBehaviour
         cartelAlpha = 0f;
     }
 
-    // Fundido a negro (alpha 1) o desde negro (alpha 0)
+    // Fundido a negro (alpha 1) o desde negro (alpha 0).
     public void Telon(float alpha, float segundos)
     {
         telonObjetivo = Mathf.Clamp01(alpha);
@@ -393,7 +399,7 @@ public class UIJuego : MonoBehaviour
 
     public void TelonColor(Color c) { telon.color = new Color(c.r, c.g, c.b, telonActual); }
 
-    // Activa el efecto de cinta vieja (recuerdos). fecha = texto del contador de la cámara.
+    // Activa el efecto de cinta vieja para los recuerdos. fecha es el texto del contador de la cámara.
     public void Recuerdo(bool activo, string fecha)
     {
         vhs.gameObject.SetActive(activo);
@@ -401,6 +407,7 @@ public class UIJuego : MonoBehaviour
         if (activo) vhsTexto.text = "<color=#ff4d4d>●</color> REC     " + fecha + "\n<size=24><color=#ffd166>RECUERDO</color></size>";
     }
 
+    // Anima las barras, el telón y el efecto de recuerdo.
     void AnimarCine()
     {
         if (vhs.gameObject.activeSelf)
@@ -423,7 +430,7 @@ public class UIJuego : MonoBehaviour
         {
             txtHora.transform.parent.gameObject.SetActive(hudVisible);
             txtPasaporte.transform.parent.gameObject.SetActive(hudVisible);
-            txtAyuda.enabled = hudVisible && !ControlesTactiles.Activos;    // en el celular no hay teclado
+            txtAyuda.enabled = hudVisible && !ControlesTactiles.Activos;   // en el celular no se muestra la ayuda de teclado
             if (hudVisible && Juego.I != null && Juego.I.tipoEscena == TipoEscena.Piso)
             {
                 string ayuda = "[Q] Mapa   [I] Inventario   [C] Celular   [X] Flash " + Mathf.FloorToInt(Partida.Bateria) + "%   " +
@@ -445,13 +452,15 @@ public class UIJuego : MonoBehaviour
         txtCartelSub.color = new Color(cs.r, cs.g, cs.b, cartelAlpha);
     }
 
+    // Línea del pasaporte para un sello: marcada si ya se tiene.
     string Linea(string sello, string nombre)
     {
         bool ok = Memoria.Tiene(sello);
         return (ok ? "<color=#7bd389>■ " : "<color=#888888>□ ") + nombre + "</color>\n";
     }
 
-    // ---------------------------------------------------------------
+    // Avisos
+    // Prompt muestra el texto de interacción; Toast muestra un aviso por unos segundos.
     public void Prompt(string texto) { txtPrompt.text = texto ?? ""; }
 
     public void Toast(string texto, float duracion)
@@ -462,7 +471,7 @@ public class UIJuego : MonoBehaviour
 
     public void Toast(string texto) { Toast(texto, 3.5f); }
 
-    // ---------- Sello gigante que cae en la pantalla ----------
+    // Sello gigante que cae en la pantalla al conseguir un sello
     public void SelloGrande(string carrera, int n, Color tinta)
     {
         StartCoroutine(AnimarSello(carrera, n, tinta));
@@ -488,7 +497,7 @@ public class UIJuego : MonoBehaviour
         t3.fontStyle = FontStyle.Bold;
         rt.localRotation = Quaternion.Euler(0f, 0f, -11f);
 
-        // Cae desde grande
+        // Cae desde grande y rebota
         float t = 0f;
         while (t < 0.2f)
         {
@@ -512,7 +521,7 @@ public class UIJuego : MonoBehaviour
         Destroy(go);
     }
 
-    // Brillo (opciones): 1 normal · menos de 1 más oscuro · más de 1 más claro. Va encima de todo.
+    // Brillo de Opciones: 1 normal, menos de 1 más oscuro, más de 1 más claro. Va encima de todo.
     Image capaBrillo;
     public void Brillo(float b)
     {
@@ -533,9 +542,11 @@ public class UIJuego : MonoBehaviour
         capaBrillo.enabled = Mathf.Abs(b - 1f) > 0.01f;
     }
 
+    // Oscurece la pantalla de a poco o al instante.
     public void Oscuridad(float alpha) { oscuridadObjetivo = Mathf.Clamp01(alpha); }
     public void OscuridadInstantanea(float alpha) { oscuridadObjetivo = oscuridadActual = Mathf.Clamp01(alpha); }
 
+    // Sangre: destello rojo oscuro que cubre la pantalla y se desvanece. Golpe y Destello hacen lo mismo con otro color.
     public void Sangre()
     {
         flashColor = new Color(0.55f, 0f, 0f);
@@ -559,7 +570,7 @@ public class UIJuego : MonoBehaviour
         MostrarPantalla(titulo, cuerpo, pie, fondo, 0);
     }
 
-    // estilo: 0 normal, 1 portada (personajes), 2 muerte (sangre)
+    // Pantalla completa con título, texto y pie. estilo: 0 normal, 1 portada, 2 muerte.
     public void MostrarPantalla(string titulo, string cuerpo, string pie, Color fondo, int estilo)
     {
         portadaIzq.gameObject.SetActive(estilo == 1);
@@ -574,14 +585,16 @@ public class UIJuego : MonoBehaviour
         pantalla.SetAsLastSibling();
     }
 
+    // Oculta la pantalla completa.
     public void OcultarPantalla() { pantalla.gameObject.SetActive(false); }
 
-    // ---------------------------------------------------------------
+    // Cuaderno de pistas: las pistas aprendidas (las más nuevas primero) y una última página con los logros
     const int PistasPorPagina = 5;
     int paginaCuaderno;
     readonly System.Collections.Generic.List<string> bloquesCuaderno = new System.Collections.Generic.List<string>();
     readonly System.Collections.Generic.List<string> videosCuaderno = new System.Collections.Generic.List<string>();
 
+    // Abre el cuaderno, arma las páginas y pausa el juego.
     void AbrirCuaderno()
     {
         cuadernoAbierto = true;
@@ -604,11 +617,12 @@ public class UIJuego : MonoBehaviour
         cuaderno.SetAsLastSibling();
     }
 
+    // Dibuja la página actual del cuaderno.
     void DibujarCuaderno()
     {
         StringBuilder sb = new StringBuilder();
         int paginasPistas = Mathf.Max(1, Mathf.CeilToInt(bloquesCuaderno.Count / (float)PistasPorPagina));
-        int paginas = paginasPistas + 1;                 // la última página: logros
+        int paginas = paginasPistas + 1;   // la última página es la de logros
         paginaCuaderno = Mathf.Clamp(paginaCuaderno, 0, paginas - 1);
         if (paginaCuaderno == paginas - 1)
         {
@@ -630,6 +644,7 @@ public class UIJuego : MonoBehaviour
         cuadernoTexto.text = sb.ToString();
     }
 
+    // Mientras el cuaderno está abierto: cambiar de página y volver a ver un recuerdo.
     void LateUpdate()
     {
         if (!cuadernoAbierto) return;
@@ -645,6 +660,7 @@ public class UIJuego : MonoBehaviour
         }
     }
 
+    // Cierra el cuaderno y restaura el tiempo.
     void CerrarCuaderno()
     {
         cuadernoAbierto = false;

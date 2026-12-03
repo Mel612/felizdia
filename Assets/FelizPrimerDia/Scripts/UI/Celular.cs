@@ -4,16 +4,14 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// =====================================================================
-//  EL CELULAR DE VALERIA (o de Mateo)
-//  Durante el día llegan mensajes del grupo de la promo: chismes, pedidos
-//  de los guías (pistas de las misiones) y mensajes de un número
-//  desconocido... Cambian según el bucle (Día 2, 3...).
-//  Aparece una notificación a la derecha y con C abres el chat completo.
-//  Para agregar mensajes: edita la lista "Lista" (hora, quién, texto, condición).
-// =====================================================================
+// Celular de la protagonista. Durante el día llegan mensajes del grupo de la promo:
+// chismes, pedidos de los guías (pistas de las misiones) y mensajes de un número desconocido.
+// Cambian según el día del bucle. Al llegar, aparece una notificación a la derecha;
+// con C se abre el chat completo. Los mensajes están en las listas Valeria y Mateo
+// (hora, quién lo envía, texto y condición).
 public class Celular : MonoBehaviour
 {
+    // Un mensaje: hora de llegada, quién lo envía, color, texto y condición para que llegue.
     class Mensaje
     {
         public string id;
@@ -24,13 +22,16 @@ public class Celular : MonoBehaviour
         public Func<bool> cuando;
     }
 
+    // Nombre del grupo y color de los mensajes del número desconocido.
     const string Grupo = "PROMO CACHIMBOS 2026";
     const string GrupoMateo = "LAB DE SISTEMAS";
     const string Desconocido = "#ff4d4d";
 
+    // Atajo para crear un mensaje.
     static Mensaje M(string id, float hora, string de, string color, string texto, Func<bool> cuando = null)
     { return new Mensaje { id = id, hora = hora, de = de, color = color, texto = texto, cuando = cuando }; }
 
+    // Mensajes de la historia de Valeria, en orden de hora.
     static readonly List<Mensaje> Valeria = new List<Mensaje>
     {
         M("v_hola", 7.0f, "Camila (delegada)", "#ffd166", "¡Bienvenidos, cachimbos! Hoy es la Bienvenida a las 18:00 en el Auditorio. Traigan su Pasaporte con los 4 sellos."),
@@ -52,6 +53,7 @@ public class Celular : MonoBehaviour
         M("v_auditorio", 17.6f, "Número desconocido", Desconocido, "Te veo en el auditorio."),
     };
 
+    // Mensajes de la historia de Mateo.
     static readonly List<Mensaje> Mateo = new List<Mensaje>
     {
         M("m_vargas", 7.0f, "Ing. Vargas", "#c77dff", "Mateo, pasa por mi oficina en el Piso 4. Es sobre las cámaras viejas."),
@@ -61,7 +63,7 @@ public class Celular : MonoBehaviour
         M("m_cabina", 17.0f, "Sebastián", "#ffd166", "Nos vemos en la cabina."),
     };
 
-    // Lo que ya llegó hoy (se borra al empezar un día nuevo)
+    // Mensajes que ya llegaron hoy (se borran al empezar un día nuevo)
     static readonly HashSet<string> entregados = new HashSet<string>();
     static readonly List<string> historial = new List<string>();
 
@@ -72,7 +74,7 @@ public class Celular : MonoBehaviour
 
     static Celular actual;
 
-    // Un mensaje que llega ahora mismo (lo usan los sustos al azar)
+    // Hace llegar un mensaje en este momento (lo usan los sustos al azar).
     public static void Forzar(string de, string texto)
     {
         if (actual == null) return;
@@ -92,9 +94,11 @@ public class Celular : MonoBehaviour
     float tNoti = -1f, tEspera = 2f, tRevisar;
     bool abierto;
 
+    // Lista de mensajes y nombre del grupo según el personaje.
     static List<Mensaje> Lista { get { return Protagonista.EsMateo ? Mateo : Valeria; } }
     static string NombreGrupo { get { return Protagonista.EsMateo ? GrupoMateo : Grupo; } }
 
+    // Crea el celular en la interfaz.
     public static Celular Crear(Juego j)
     {
         if (j == null || j.ui == null) return null;
@@ -106,43 +110,45 @@ public class Celular : MonoBehaviour
         c.juego = j;
         actual = c;
         c.Armar();
-        // Lo que "ya llegó" antes de entrar a este piso va directo al historial, sin notificación
+        // Lo que llegó antes de entrar a este piso va directo al historial, sin notificación
         foreach (Mensaje m in Lista)
             if (!entregados.Contains(m.id) && m.hora < j.Hora - 0.4f && (m.cuando == null || m.cuando()))
                 Entregar(m);
         return c;
     }
 
+    // Marca un mensaje como recibido y lo agrega al historial.
     static void Entregar(Mensaje m)
     {
         entregados.Add(m.id);
         historial.Add(Linea(m));
     }
 
+    // Texto de un mensaje con quién lo envía y su hora.
     static string Linea(Mensaje m)
     {
         int h = Mathf.FloorToInt(m.hora), mi = Mathf.FloorToInt((m.hora - h) * 60f);
         return "<color=" + m.color + "><b>" + m.de + "</b></color>  <size=18><color=#777777>" + h.ToString("00") + ":" + mi.ToString("00") + "</color></size>\n" + m.texto;
     }
 
+    // Arma la notificación y la pantalla del chat.
     void Armar()
     {
         Vector2 cero = Vector2.zero;
-        // Notificación (a la derecha, entra deslizándose)
-        // Va arriba a la derecha, justo DEBAJO del pasaporte (antes iba centrada en la altura de la pantalla
-        // y, en pantallas más bajas, se montaba encima del pasaporte). En el celular el pasaporte es más
-        // chico y abajo a la derecha están los botones, así que el cuadro es un poco más bajo.
+        // Notificación: arriba a la derecha, justo debajo del pasaporte, para no taparlo.
+        // En el celular el pasaporte es más chico y abajo a la derecha están los botones,
+        // así que el cuadro es un poco más bajo.
         bool movil = ControlesTactiles.Activos;
-        float arriba = movil ? -305f : -360f;            // el pasaporte termina en -290 (celular) o -345 (PC)
+        float arriba = movil ? -305f : -360f;   // el pasaporte termina en -290 (celular) o -345 (PC)
         float alto = movil ? 190f : 220f;
         notiArriba = arriba; notiIzq = movil ? -580f : -640f;
         notiMinAlto = alto; notiMaxAlto = movil ? 330f : 360f;
         noti = Util.PanelArte(transform, "Notificación", new Color(0.07f, 0.09f, 0.08f, 0.95f), Util.Hex("#25d366"),
                               new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(movil ? -580f : -640f, arriba - alto), new Vector2(-20f, arriba));
-        posNoti = noti.anchoredPosition;   // posición donde se queda quieta (la animación se mueve desde aquí)
+        posNoti = noti.anchoredPosition;   // posición donde queda quieta; la animación se mueve desde aquí
         txtNoti = Util.TextoUI(noti, "", 27, Color.white, TextAnchor.UpperLeft, cero, Vector2.one, new Vector2(22, 16), new Vector2(-18, -14));
         txtNoti.lineSpacing = 1.1f;
-        // Si aun con el cuadro más alto no cabe, la letra se achica un poco en vez de salirse del marco
+        // Si con el cuadro más alto el texto todavía no cabe, la letra se achica un poco en vez de salirse
         txtNoti.resizeTextForBestFit = true;
         txtNoti.resizeTextMinSize = 18;
         txtNoti.resizeTextMaxSize = 27;
@@ -159,6 +165,7 @@ public class Celular : MonoBehaviour
         pantalla.gameObject.SetActive(false);
     }
 
+    // Muestra la notificación de un mensaje nuevo, con sonido y vibración.
     void Mostrar(Mensaje m)
     {
         Entregar(m);
@@ -167,13 +174,13 @@ public class Celular : MonoBehaviour
         noti.gameObject.SetActive(true);
         tNoti = 0f;
         Sonido.Efecto("blip", 0.5f, 1.5f);
-        Sonido.Efecto("zumbido", 0.25f, 1.6f);     // vibra
+        Sonido.Efecto("zumbido", 0.25f, 1.6f);   // vibración
     }
 
-    // Mide cuánto ocupa el mensaje (con el ancho real del cuadro) y estira el cuadro hacia abajo para que quepa.
+    // Mide el alto que necesita el mensaje (con el ancho real del cuadro) y estira el cuadro hacia abajo para que quepa.
     void AjustarNoti()
     {
-        float ancho = (-20f - notiIzq) - 22f - 18f;          // ancho del cuadro menos los márgenes del texto
+        float ancho = (-20f - notiIzq) - 22f - 18f;   // ancho del cuadro menos los márgenes del texto
         TextGenerationSettings s = txtNoti.GetGenerationSettings(new Vector2(ancho, 0f));
         s.resizeTextForBestFit = false;
         float h = txtNoti.cachedTextGeneratorForLayout.GetPreferredHeight(txtNoti.text, s) / txtNoti.pixelsPerUnit;
@@ -183,28 +190,28 @@ public class Celular : MonoBehaviour
         posNoti = noti.anchoredPosition;
     }
 
+    // Cada cuadro: abrir o cerrar el chat, animar la notificación y revisar si llegó un mensaje nuevo.
     void Update()
     {
         if (juego == null || juego.ui == null) return;
         bool puede = !Cine.Activa && !juego.ui.PantallaVisible && juego.ui.HudVisible;
 
-        // Abrir / cerrar el chat
+        // Abrir o cerrar el chat
         if (abierto && (Entrada.Bajada(Tecla.Celular) || Entrada.Bajada(Tecla.Saltar) || !puede)) Cerrar();
         else if (!abierto && puede && !juego.Bloqueado && !MiniMapa.HayUnoAbierto && Entrada.Bajada(Tecla.Celular)) Abrir();
 
-        // Notificación entrando y saliendo
+        // Notificación: entra deslizándose, se queda 5 segundos y sale
         if (tNoti >= 0f)
         {
             tNoti += Time.deltaTime;
             float x = tNoti < 0.25f ? Mathf.Lerp(700f, 0f, tNoti / 0.25f) : tNoti > 5f ? Mathf.Lerp(0f, 700f, (tNoti - 5f) / 0.3f) : 0f;
-            // Antes se ponía en (x, 0), que dejaba la mitad del cuadro fuera de la pantalla y cortaba el texto.
-            // Ahora se desliza desde su posición original.
+            // Se desliza desde su posición original para que el texto no quede fuera de la pantalla
             noti.anchoredPosition = posNoti + new Vector2(x, 0f);
             noti.gameObject.SetActive(puede && !abierto);
             if (tNoti > 5.3f) { tNoti = -1f; noti.gameObject.SetActive(false); }
         }
 
-        // ¿Llegó un mensaje nuevo?
+        // Revisa si llegó la hora de algún mensaje nuevo
         tEspera -= Time.deltaTime;
         tRevisar -= Time.deltaTime;
         if (tRevisar > 0f) return;
@@ -223,13 +230,14 @@ public class Celular : MonoBehaviour
 
     public static bool HayUnoAbierto;
 
-    // ---------- El segundo mensaje de Seba (desde el Día 2) ----------
+    // Segundo mensaje de Seba (desde el día 2)
+    // El mensaje del primer día y el que llega desde el segundo día.
     public const string MensajeSeba1 = "Suerte en tu primer día, hermanita. Y cuidado con la Bienvenida, jaja.";
     public const string MensajeSeba2 = "Suerte en tu primer día, hermanita. Esta vez, si ves a Camila en la cabina, quédate con ella.";
 
     // Chat privado con Seba a pantalla completa: llega el mensaje, Valeria contesta "¿Esta vez?",
-    // Seba empieza a escribir... y los tres puntitos desaparecen. Se ve completo la primera vez;
-    // los días siguientes solo llega el mensaje (queda en el chat con C).
+    // Seba empieza a escribir y se detiene. Se ve completo la primera vez; los días siguientes
+    // solo llega el mensaje, que queda en el chat.
     public static IEnumerator SegundoMensajeSeba(Juego j)
     {
         string lineaSeba = "<color=#ffd166><b>Seba</b></color>  <size=18><color=#777777>06:46</color></size>\n" + MensajeSeba2;
@@ -264,13 +272,13 @@ public class Celular : MonoBehaviour
         yield return Esperar(1.2f);
         chat.text = lineaSeba + "\n\n" + lineaVal + "  <size=18><color=#53bdeb>visto</color></size>";
         yield return Esperar(1.2f);
-        // Seba empieza a escribir...
+        // Seba empieza a escribir
         for (int k = 0; k < 14; k++)
         {
             Estado("escribiendo" + new string('.', 1 + k % 3));
             yield return Esperar(0.28f);
         }
-        // ...y se detiene
+        // y se detiene
         Estado("en línea");
         yield return Esperar(1.3f);
         Estado("últ. vez hace un momento");
@@ -288,8 +296,10 @@ public class Celular : MonoBehaviour
         j.Desbloquear("seba");
     }
 
+    // Espera unos segundos, más rápido si se presiona E.
     static IEnumerator Esperar(float s) { float t = 0f; while (t < s) { t += Time.unscaledDeltaTime; if (Entrada.Avanzar()) t += 0.5f; yield return null; } }
 
+    // Abre el chat y pausa el juego.
     void Abrir()
     {
         abierto = true;
@@ -300,6 +310,7 @@ public class Celular : MonoBehaviour
         Sonido.Efecto("click", 0.5f, 1.4f);
     }
 
+    // Cierra el chat y restaura el tiempo.
     void Cerrar()
     {
         abierto = false;
@@ -307,6 +318,7 @@ public class Celular : MonoBehaviour
         pantalla.gameObject.SetActive(false);
     }
 
+    // Dibuja el historial de mensajes del día.
     void Dibujar()
     {
         if (historial.Count == 0) { txtChat.text = "<color=#777777>Todavía no hay mensajes.</color>"; return; }

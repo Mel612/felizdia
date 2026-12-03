@@ -1,9 +1,10 @@
 using System.Collections;
 using UnityEngine;
 
-// 🎥 PERIODISMO — Set de TV (Piso 2)
-// Minijuego: Al aire (teleprompter) · Terror: "MIRA ARRIBA" y cae el reflector
-// Salvarse: QTE, moverse al instante · Prueba 3: la grabación (editar los clips).
+// Periodismo: Set de TV (Piso 2).
+// Prueba según el nivel: noticia, falsa u opinión; teleprompter en vivo; o armar la noticia.
+// Evento de terror: el teleprompter dice "MIRA ARRIBA" y cae un reflector; para salvarse hay que
+// presionar la flecha a tiempo. Si sobrevive, en la cabina de edición se recupera la grabación (prueba 3).
 public class FacPeriodismo : Facultad
 {
     protected override string SelloId { get { return Ids.SelloPeriodismo; } }
@@ -13,6 +14,7 @@ public class FacPeriodismo : Facultad
     SpriteRenderer reflector;
     Vector2 marca;
 
+    // Arma el set: la marca en el piso, el reflector, las cámaras, el guía y la cabina.
     protected override void Montar()
     {
         marca = sala.P(0f, 0.6f);
@@ -26,7 +28,7 @@ public class FacPeriodismo : Facultad
         if (Dib("Salas/Teleprompter", 0.8f) != null) Obj(Dib("Salas/Teleprompter", 0.8f), sala.P(0.3f, -1.6f), new Vector2(0.5f, 0.25f));
         else Util.Rect("Teleprompter", transform, sala.P(0f, -1.6f), new Vector2(1.6f, 0.2f), Util.Hex("#4cc9f0"), -1300);
         reflector = Util.Plano("Reflector", transform, Arte.Reflector(), marca + new Vector2(0, 3.3f), 2500);
-        reflector.transform.position = marca + new Vector2(0, 3.3f);       // por si quedó caído de otro día
+        reflector.transform.position = marca + new Vector2(0, 3.3f);   // vuelve a colgarlo por si quedó caído de otro día
         Util.Plano("Reflector", transform, Arte.Reflector(), sala.P(-4f, 3.3f), 2500);
         Util.Plano("Reflector", transform, Arte.Reflector(), sala.P(4f, 3.3f), 2500);
         Obj(Dib("Salas/MesaEdicion", 2f) ?? Arte.Escritorio(true, "#f72585"), sala.P(9.5f, 2.6f), new Vector2(1.8f, 0.6f));
@@ -44,6 +46,7 @@ public class FacPeriodismo : Facultad
         cabina.disponible = delegate { return !Memoria.Tiene(Ids.PruebaGrabacion) && !enEvento; };
     }
 
+    // Mini clase y prueba del guía según el nivel de reto. El nivel intermedio es el teleprompter.
     IEnumerator HablarGuia()
     {
         string[] explicacion = Dificultad.SegunReto(
@@ -83,7 +86,7 @@ public class FacPeriodismo : Facultad
         }, "dom_periodismo");
     }
 
-    // BÁSICO: ¿noticia, falsa u opinión? (lo que se ve a diario en redes)
+    // Básico: noticia, falsa u opinión (lo que se ve a diario en redes).
     Minijuego RetoBasico()
     {
         MJClasificar mj = Minijuego.Crear<MJClasificar>(TituloReto("¿NOTICIA, FALSA U OPINIÓN?"),
@@ -106,7 +109,7 @@ public class FacPeriodismo : Facultad
         return mj;
     }
 
-    // AVANZADO: ordenar las partes de una noticia, con tiempo.
+    // Avanzado: ordenar las partes de una noticia, con tiempo.
     Minijuego RetoAvanzado()
     {
         MJOrdenar mj = Minijuego.Crear<MJOrdenar>(TituloReto("ARMA LA NOTICIA"), "Ordena las partes de la noticia antes de salir al aire.");
@@ -125,6 +128,8 @@ public class FacPeriodismo : Facultad
         return mj;
     }
 
+    // Evento de terror: toma en vivo; el teleprompter avisa y hay una flecha para moverse
+    // antes de que caiga el reflector (más tiempo si ya murió así en otro bucle).
     protected override IEnumerator EventoTerror()
     {
         juego.Bloquear(this);
@@ -160,6 +165,7 @@ public class FacPeriodismo : Facultad
         yield return Decir("Valeria", "Cayó justo donde yo estaba parada.", "Sofía desapareció... pero la cámara sigue grabando.", "¡La cabina de edición! Ahí debe estar el video.");
     }
 
+    // Animación del reflector cayendo sobre la marca.
     IEnumerator CaeReflector(Vector2 destino)
     {
         Vector3 a = reflector.transform.position;
@@ -175,6 +181,7 @@ public class FacPeriodismo : Facultad
         yield return new WaitForSeconds(0.4f);
     }
 
+    // Cabina de edición: si sobrevivió, se ordenan los clips para recuperar la grabación.
     IEnumerator Cabina()
     {
         if (!sobrevivio)

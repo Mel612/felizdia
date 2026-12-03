@@ -1,9 +1,11 @@
 using UnityEngine;
 
-// Hace que una figura "baile": rebota y se da vuelta al ritmo de la música.
+// Anima una figura como si bailara: rebota y se da vuelta siguiendo un ritmo.
+// Se usa en el público de la fiesta.
 public class Bailarin : MonoBehaviour
 {
-    public float ritmo = 2.2f;      // golpes por segundo
+    public float ritmo = 2.2f;   // rebotes por segundo
+    // Desfase al azar para que no todos bailen al mismo tiempo.
     public float fase;
     Vector3 escala;
     SpriteRenderer sr;
@@ -15,6 +17,7 @@ public class Bailarin : MonoBehaviour
         if (fase == 0f) fase = Random.Range(0f, 10f);
     }
 
+    // Estira la figura con una onda seno y la voltea cada cierto tiempo.
     void Update()
     {
         float t = Time.time * ritmo * Mathf.PI + fase;

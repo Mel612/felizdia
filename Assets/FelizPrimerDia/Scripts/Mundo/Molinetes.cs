@@ -1,12 +1,8 @@
 using UnityEngine;
 
-// =====================================================================
-//  MOLINETES DEL INGRESO
-//  Sin la credencial de estudiante (te la da la Recepcionista) no giran:
-//  una barra invisible tapa el paso del Ingreso al pasillo. Con la
-//  credencial se abren y suenan al pasar. La credencial es del día
-//  (Memoria.Obtener), así que en cada vuelta del bucle hay que pedirla.
-// =====================================================================
+// Molinetes del Ingreso. Sin la credencial de estudiante (la entrega la recepcionista)
+// una barra invisible bloquea el paso del Ingreso al pasillo. Con la credencial se abren
+// y suenan al pasar. La credencial es un objeto del día, así que hay que pedirla en cada bucle.
 public class Molinetes : MonoBehaviour
 {
     public const string Credencial = "credencial";
@@ -14,12 +10,14 @@ public class Molinetes : MonoBehaviour
     Juego j;
     Sala sala;
     BoxCollider2D barra;
-    bool listo, libre;          // libre: llegaste por otro lado (escaleras), no te encierra
+    bool listo, libre;   // libre: llegó por otro lado (escaleras), así que no queda encerrada
     float aviso;
-    int lado;                    // -1 del lado del Ingreso, 1 del lado del pasillo
+    int lado;   // -1 del lado del Ingreso, 1 del lado del pasillo
 
+    // Están abiertos si hoy tiene la credencial.
     public static bool Abiertos { get { return Memoria.Tiene(Credencial); } }
 
+    // Crea los molinetes y la barra que bloquea el paso en la sala del Ingreso.
     public static Molinetes Crear(Juego j, Transform padre, Sala ingreso)
     {
         Horno.Suspender();
@@ -41,6 +39,7 @@ public class Molinetes : MonoBehaviour
 
     bool Pasa { get { return libre || Abiertos; } }
 
+    // Mensaje al intentar pasar sin credencial.
     void Usar()
     {
         if (Pasa) { Sonido.Efecto("blip", 0.5f, 1.5f); return; }
@@ -52,6 +51,7 @@ public class Molinetes : MonoBehaviour
         });
     }
 
+    // Activa o quita la barra según si puede pasar, y hace sonar el molinete al cruzar.
     void Update()
     {
         if (j == null || j.jugador == null) return;
@@ -59,7 +59,7 @@ public class Molinetes : MonoBehaviour
         if (!listo)
         {
             listo = true;
-            libre = !sala.Contiene(pj);          // empezaste fuera del Ingreso
+            libre = !sala.Contiene(pj);   // empezó fuera del Ingreso
         }
         barra.enabled = !Pasa;
 
@@ -68,7 +68,7 @@ public class Molinetes : MonoBehaviour
         int nuevo = dy > 0.15f ? 1 : dy < -0.15f ? -1 : lado;
         if (lado != 0 && nuevo != lado && cerca && Pasa)
         {
-            // El molinete gira: bip y clac
+            // El molinete gira: sonido de bip y clac
             Sonido.Efecto("blip", 0.55f, 1.7f);
             Sonido.Efecto("puerta", 0.35f, 1.9f);
         }

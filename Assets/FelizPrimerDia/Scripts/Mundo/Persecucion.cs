@@ -3,29 +3,31 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
+// Dónde ocurre la persecución: un pasillo de un piso o el auditorio de la Bienvenida.
 public enum EscenarioPersecucion { Pasillo, Auditorio }
 
-// =====================================================================
-//  PERSECUCIÓN DE LADO (estilo plataformas, como Mario)
-//  La cámara cambia a vista lateral: Valeria corre hacia la salida mientras
-//  el Pepino la persigue. Hay que saltar obstáculos y agacharse bajo carteles.
-//
-//  Controles: → / D correr · ← / A frenar · ESPACIO / W / ↑ saltar
-//             ↓ / S agacharse · SHIFT esprintar
-// =====================================================================
+// Persecución de lado, como un juego de plataformas.
+// La cámara pasa a vista lateral: la protagonista corre hacia la salida mientras el Pepino
+// la persigue, y tiene que saltar obstáculos y agacharse bajo lo que cuelga del techo.
+// Esta parte no usa el Rigidbody2D de Unity: tiene su propia física (gravedad, salto y
+// choques con rectángulos) para controlar el salto con precisión.
+// Controles: derecha corre, izquierda frena, Espacio o arriba salta, abajo se agacha
+// y Shift corre más rápido.
 public class Persecucion : MonoBehaviour
 {
-    // Cada nivel de lado está dibujado lejos del campus (a la izquierda), uno debajo del otro.
+    // Cada nivel está dibujado lejos del campus, a la izquierda, uno debajo del otro.
     public Vector2 Base;
 
+    // Posición del nivel de cada piso (o del auditorio) en el mundo.
     public static Vector2 BaseDe(EscenarioPersecucion esc, int piso)
     {
         return esc == EscenarioPersecucion.Auditorio ? new Vector2(-4000f, -200f) : new Vector2(-4000f, -40f * piso);
     }
 
+    // Largo del recorrido en metros.
     public static float LargoDe(EscenarioPersecucion esc) { return esc == EscenarioPersecucion.Auditorio ? 58f : 72f; }
 
-    // Usado por el editor para dibujar los niveles en la escena.
+    // Lo usa el editor para dejar los niveles dibujados en la escena.
     public static Persecucion Hornear(EscenarioPersecucion esc, int piso, Transform padre)
     {
         GameObject go = new GameObject(esc == EscenarioPersecucion.Auditorio ? "Persecución: Auditorio" : "Persecución: " + Mapa.NombresPiso[piso]);
@@ -42,20 +44,21 @@ public class Persecucion : MonoBehaviour
     public int piso;
     public float largo = 72f;
 
-    // Física de Valeria
-    const float Gravedad = 40f, Salto = 15f, Acel = 32f;     // salto completo ~2,8 m; con un toque ~1,8 m
-    const float Coyote = 0.12f, BufferSalto = 0.15f;          // perdón: saltar justo después de salir del borde o un poco antes de tocar el piso
+    // Física de la protagonista
+    const float Gravedad = 40f, Salto = 15f, Acel = 32f;   // salto completo de unos 2,8 m; con un toque corto, unos 1,8 m
+    const float Coyote = 0.12f, BufferSalto = 0.15f;   // margen: puede saltar justo después de salir de un borde o un poco antes de tocar el piso
     const float VelCorrer = 5.3f, VelSprint = 6.3f, VelAgachada = 2.9f;
-    // Alturas del cuerpo iguales a los dibujos: de pie 1,74 m; agachada (Valeria_agachada.png) ~1,46 m
+    // Medidas del cuerpo según los dibujos: de pie y agachada
     const float Ancho = 0.5f, Alto = 1.65f, AltoAgachada = 1.4f;
 
+    // Obstáculo: un rectángulo sólido. Si es "techo", cuelga y hay que pasar agachada.
     class Solido { public Rect r; public bool techo; }
     readonly List<Solido> solidos = new List<Solido>();
 
     Transform raiz, objetivoCamara;
     SpriteRenderer srValeria, srPepino, srCuchillo;
     SpritesPersonaje sV, sP;
-    Vector2 pos, vel;                 // pos = pies de Valeria (coordenadas locales: el piso es y = 0)
+    Vector2 pos, vel;   // pos son los pies de la protagonista; el piso está en y = 0
     bool enSuelo, agachada;
     float desdeSuelo = 99f, pedidoSalto = 99f;
     float pepinoX, pepinoVel, tAnim, tPepinoAnim, tiempo;
@@ -63,7 +66,8 @@ public class Persecucion : MonoBehaviour
     Text txtHud, txtAyuda;
     RectTransform hud;
 
-    // ---------------------------------------------------------------
+    // Juega la persecución completa: arma el nivel, cambia la cámara y la música,
+    // espera a que termine y devuelve si escapó.
     public static IEnumerator Jugar(EscenarioPersecucion esc, int piso, Resultado<bool> resultado)
     {
         Juego j = Juego.I;
@@ -82,7 +86,7 @@ public class Persecucion : MonoBehaviour
         Sonido.Latido(0.8f);
         j.ui.OscuridadInstantanea(0f);
         j.camaraSeguir = p.objetivoCamara;
-        if (j.camara != null) j.camara.orthographicSize = 4.2f;      // más cerca: personajes grandes
+        if (j.camara != null) j.camara.orthographicSize = 4.2f;   // cámara más cerca para ver a los personajes grandes
         p.CrearHud();
 
         while (!p.terminado) yield return null;
@@ -98,11 +102,10 @@ public class Persecucion : MonoBehaviour
         Destroy(go);
     }
 
+    // Convierte una posición del nivel a una posición del mundo.
     Vector2 W(float x, float y) { return Base + new Vector2(x, y); }
 
-    // ---------------------------------------------------------------
-    //  CONSTRUCCIÓN DEL NIVEL
-    // ---------------------------------------------------------------
+    // Construcción del nivel
     public void Construir()
     {
         Base = BaseDe(escenario, piso);
@@ -113,6 +116,7 @@ public class Persecucion : MonoBehaviour
         CrearPersonajes();
     }
 
+    // Fondo, piso, techo, decoración, obstáculos y meta.
     void ConstruirNivel()
     {
         sV = Protagonista.Sprites;
@@ -139,7 +143,7 @@ public class Persecucion : MonoBehaviour
         Decorar(aud);
         CrearObstaculos(aud);
 
-        // Meta
+        // Meta: la salida al final del pasillo
         float meta = largo;
         Util.Plano("Salida", raiz, Arte.Puerta(aud ? "#3d2236" : "#2d6a4f"), W(meta + 1.5f, 0f), -2900);
         Util.Plano("Letrero", raiz, Arte.LetreroSalida(), W(meta + 1.5f, 3.3f), -2900);
@@ -147,10 +151,11 @@ public class Persecucion : MonoBehaviour
 
     }
 
+    // Crea los sprites de la protagonista y del Pepino.
     void CrearPersonajes()
     {
         Horno.Suspender();
-        // Valeria
+        // Protagonista
         pos = new Vector2(1.5f, 0f);
         GameObject gv = new GameObject("Valeria (lateral)");
         gv.transform.SetParent(raiz, false);
@@ -165,7 +170,7 @@ public class Persecucion : MonoBehaviour
         gp.transform.SetParent(raiz, false);
         srPepino = gp.AddComponent<SpriteRenderer>();
         srPepino.sprite = sP.lado[0];
-        if (Protagonista.EsMateo && !sP.hoja) srPepino.color = new Color(1f, 0.82f, 0.45f);      // el quinto disfraz (Sebastián)
+        if (Protagonista.EsMateo && !sP.hoja) srPepino.color = new Color(1f, 0.82f, 0.45f);   // el quinto disfraz (Sebastián) en la historia de Mateo
         srPepino.sortingOrder = 490;
         Util.AplicarMaterial(srPepino);
         GameObject gc = new GameObject("Cuchillo");
@@ -180,11 +185,12 @@ public class Persecucion : MonoBehaviour
         objetivoCamara = gcam.transform;
         Horno.Reanudar();
         Actualizar();
-        // Luces reales del pasillo y la luz que sigue a Valeria
+        // Luces del pasillo y la luz que sigue a la protagonista
         Atmosfera.BuscarLuces(raiz);
         Atmosfera.Seguir(srValeria.transform);
     }
 
+    // Decoración del fondo según el lugar.
     void Decorar(bool aud)
     {
         System.Random r = new System.Random(piso * 31 + (aud ? 7 : 3));
@@ -220,7 +226,7 @@ public class Persecucion : MonoBehaviour
                 Util.Plano("Lámpara", raiz, Arte.LamparaTecho(), W(x, 6f), -2900);
                 Util.Plano("Luz", raiz, Arte.ConoLuz(), W(x, 5.7f), -2950).transform.localScale = new Vector3(1.2f, 1.4f, 1f);
             }
-            // Más detalles dibujados (si están en Resources/Arte): extintores, relojes, dispensadores...
+            // Más detalles dibujados si están en Resources/Arte (extintores, relojes, dispensadores)
             string[] props = { "Extintor", "Dispensador", "Archivador", "PanelElectrico" };
             float[] altos = { 1.1f, 1.7f, 1.8f, 1.6f };
             int k2 = 0;
@@ -261,6 +267,7 @@ public class Persecucion : MonoBehaviour
         }
     }
 
+    // Registra un obstáculo sólido.
     void Solid(float x, float y, float w, float h, bool techo)
     {
         Solido s = new Solido();
@@ -269,6 +276,7 @@ public class Persecucion : MonoBehaviour
         solidos.Add(s);
     }
 
+    // Coloca cajas, carteles colgantes y otros obstáculos a lo largo del recorrido.
     void CrearObstaculos(bool aud)
     {
         System.Random r = new System.Random(piso * 17 + (aud ? 99 : 0));
@@ -320,13 +328,14 @@ public class Persecucion : MonoBehaviour
     // Algo que cuelga del techo: hay que agacharse para pasar por debajo.
     void Colgante(float x, Sprite s, float ancho)
     {
-        float yBase = 1.5f;          // más alto que Valeria agachada (1,46 m) y más bajo que de pie
+        float yBase = 1.5f;   // más alto que ella agachada (1,46 m) y más bajo que de pie
         Util.Plano("Colgante", raiz, s, W(x, yBase), 300);
         float tope = yBase + s.rect.height / s.pixelsPerUnit;
         if (tope < 6f) Util.Rect("Cuerda", raiz, W(x, (tope + 6f) / 2f), new Vector2(0.06f, 6f - tope), Util.Hex("#444"), 299);
         Solid(x, yBase, ancho * 0.9f, 6f - yBase, true);
     }
 
+    // Texto de distancia arriba y ayuda de controles abajo.
     void CrearHud()
     {
         Transform ui = Juego.I.ui.transform;
@@ -340,9 +349,8 @@ public class Persecucion : MonoBehaviour
         txtAyuda.transform.SetParent(hud, true);
     }
 
-    // ---------------------------------------------------------------
-    //  JUEGO
-    // ---------------------------------------------------------------
+    // Juego
+    // Revisa si la caja de la protagonista se superpone con algún obstáculo (colisión de rectángulos).
     bool Choca(float x, float y, float alto, out Solido con)
     {
         Rect yo = new Rect(x - Ancho / 2f, y, Ancho, alto);
@@ -352,16 +360,17 @@ public class Persecucion : MonoBehaviour
         return false;
     }
 
+    // Cada cuadro: mueve a la protagonista con su física, mueve al Pepino y revisa si escapó o la alcanzó.
     void Update()
     {
         if (terminado) return;
         float dt = Mathf.Min(Time.deltaTime, 0.05f);
         tiempo += dt;
 
-        // Pequeña pausa al inicio: "¡CORRE!"
+        // Pequeña pausa al inicio con el mensaje "¡CORRE!"
         bool arranque = tiempo < 1.0f;
 
-        // ---------- Valeria ----------
+        // Protagonista
         float entradaX = 0f;
         if (Entrada.Presionada(Tecla.Derecha)) entradaX += 1f;
         if (Entrada.Presionada(Tecla.Izquierda)) entradaX -= 1f;
@@ -377,7 +386,7 @@ public class Persecucion : MonoBehaviour
         bool saltar = Entrada.Bajada(Tecla.Accion) || Entrada.Bajada(Tecla.Arriba);
         desdeSuelo = enSuelo ? 0f : desdeSuelo + dt;
         pedidoSalto = saltar ? 0f : pedidoSalto + dt;
-        // Si estaba agachada y pide saltar, se para (si cabe) y salta
+        // Si estaba agachada y quiere saltar, se para (si cabe) y salta
         if (pedidoSalto < BufferSalto && agachada && !Choca(pos.x, pos.y, Alto, out tmp)) agachada = false;
         if (pedidoSalto < BufferSalto && desdeSuelo < Coyote && !agachada && vel.y <= 0.01f)
         {
@@ -385,12 +394,12 @@ public class Persecucion : MonoBehaviour
             Sonido.Efecto("salto", 0.4f, 1f);
         }
         bool sosteniendo = Entrada.Presionada(Tecla.Accion) || Entrada.Presionada(Tecla.Arriba);
-        float g = Gravedad * (vel.y > 0f && !sosteniendo ? 1.6f : 1f);       // salto más corto si sueltas (pero siempre alcanza)
+        float g = Gravedad * (vel.y > 0f && !sosteniendo ? 1.6f : 1f);   // si suelta el botón mientras sube, cae antes y el salto es más corto
         vel.y -= g * dt;
 
         float alto = agachada ? AltoAgachada : Alto;
 
-        // Movimiento horizontal
+        // Movimiento horizontal: si choca con un obstáculo, se detiene en su borde
         pos.x += vel.x * dt;
         Solido s;
         if (Choca(pos.x, pos.y, alto, out s))
@@ -401,7 +410,7 @@ public class Persecucion : MonoBehaviour
         }
         pos.x = Mathf.Max(pos.x, -10f);
 
-        // Movimiento vertical
+        // Movimiento vertical: gravedad, piso y caer sobre los obstáculos
         pos.y += vel.y * dt;
         enSuelo = false;
         if (pos.y <= 0f) { pos.y = 0f; vel.y = 0f; enSuelo = true; }
@@ -412,17 +421,17 @@ public class Persecucion : MonoBehaviour
         }
         else if (vel.y <= 0f && Choca(pos.x, pos.y - 0.02f, alto, out s) && pos.y >= s.r.yMax - 0.03f) enSuelo = true;
 
-        // ---------- Pepino ----------
+        // Pepino: acelera de a poco y se multiplica por la dificultad
         if (!arranque)
         {
             float objetivo = ((escenario == EscenarioPersecucion.Auditorio ? 4.9f : 4.5f) + tiempo * 0.012f) * Dificultad.VelPersecucion;
-            // Si se queda muy atrás, acelera (para que siempre haya tensión)
+            // Si queda muy atrás, acelera más para que siempre haya tensión
             if (pos.x - pepinoX > 9f) objetivo += 1.6f;
             pepinoVel = Mathf.MoveTowards(pepinoVel, objetivo, 6f * dt);
             pepinoX += pepinoVel * dt;
         }
 
-        // ---------- Fin ----------
+        // Fin: escapa al llegar a la meta; pierde si el Pepino la alcanza
         if (pos.x >= largo)
         {
             terminado = true;
@@ -442,9 +451,10 @@ public class Persecucion : MonoBehaviour
         ActualizarHud(arranque);
     }
 
+    // Actualiza los sprites, la animación y la cámara.
     void Actualizar()
     {
-        // Valeria
+        // Protagonista
         float dt = Time.deltaTime;
         bool corre = Mathf.Abs(vel.x) > 0.3f;
         if (corre && enSuelo) tAnim += dt * Mathf.Abs(vel.x) * 2.2f;
@@ -458,7 +468,7 @@ public class Persecucion : MonoBehaviour
         srValeria.flipX = flipV;
         srValeria.transform.position = W(pos.x, pos.y + 0.75f);
 
-        // Pepino: salta los obstáculos que tiene delante (es más ágil que tú)
+        // Pepino: salta los obstáculos que tiene delante
         tPepinoAnim += dt * Mathf.Max(pepinoVel, 0.5f) * 2.2f;
         float yPep = 0f;
         foreach (Solido so in solidos)
@@ -481,13 +491,13 @@ public class Persecucion : MonoBehaviour
         srCuchillo.transform.localPosition = pepAgacha ? new Vector3(0.45f, -0.35f, 0f) : new Vector3(0.1f, 0.18f, 0f);
         srCuchillo.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(tiempo * 14f) * 25f + 60f);
 
-        // Cámara
-        // La cámara intenta mostrar a los dos: a Valeria y al Pepino que la persigue.
+        // Cámara: trata de mostrar a la protagonista y al Pepino a la vez.
         float camX = Mathf.Max(pos.x + 1.5f, (pos.x + pepinoX) / 2f + 2.5f);
         camX = Mathf.Clamp(camX, -3f, largo - 2f);
         objetivoCamara.position = new Vector3(W(camX, 0f).x, Base.y + 2.5f, 0f);
     }
 
+    // Muestra la distancia que falta y qué tan cerca está el Pepino.
     void ActualizarHud(bool arranque)
     {
         if (txtHud == null || terminado) return;

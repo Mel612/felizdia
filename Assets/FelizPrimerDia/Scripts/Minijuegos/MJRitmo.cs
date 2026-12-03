@@ -1,14 +1,15 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// Presiona ESPACIO cuando el marcador pase por la zona verde.
-// Medicina: "RCP al ritmo".
+// Minijuego de ritmo (RCP en Medicina): una línea va y viene por una barra y hay que
+// presionar ESPACIO cuando pasa por la zona verde. Cada acierto acelera la línea.
 public class MJRitmo : Minijuego
 {
+    // Aciertos necesarios para ganar y fallos con los que se pierde.
     public int objetivo = 8;
     public int maxFallos = 3;
-    public float velocidad = 0.75f;       // recorridos de barra por segundo
-    public float anchoZona = 0.16f;       // 0..1
+    public float velocidad = 0.75f;   // recorridos de la barra por segundo
+    public float anchoZona = 0.16f;   // ancho de la zona verde (de 0 a 1)
     public string nombreContador = "Compresiones";
     public string textoExito = "¡PULSO RECUPERADO!";
     public string textoFallo = "LÍNEA PLANA...";
@@ -21,6 +22,7 @@ public class MJRitmo : Minijuego
     int aciertos, fallos;
     float latido;
 
+    // Dibuja el monitor, la barra con la zona verde y la línea.
     protected override void Construir()
     {
         txtMonitor = TextoEn(area, "♥", 120, Util.Hex("#ff4d6d"), new Vector2(0, 150), new Vector2(600, 160), TextAnchor.MiddleCenter);
@@ -30,6 +32,7 @@ public class MJRitmo : Minijuego
         Actualizar();
     }
 
+    // Mueve la línea y, al presionar ESPACIO, revisa si está dentro de la zona verde.
     protected override void Tick(float dt)
     {
         pos += dir * velocidad * dt;
@@ -59,6 +62,7 @@ public class MJRitmo : Minijuego
         }
     }
 
+    // Actualiza el contador de aciertos y fallos.
     void Actualizar()
     {
         txtEstado.text = nombreContador + ": " + aciertos + "/" + objetivo + "     Fallos: " + fallos + "/" + maxFallos;

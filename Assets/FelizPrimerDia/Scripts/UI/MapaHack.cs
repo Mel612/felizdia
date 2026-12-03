@@ -3,11 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// =====================================================================
-//  HACKEO DE CÁMARAS (habilidad de Mateo)
-//  Muestra el plano del piso con los puntos de: tú (celeste) y los
-//  disfraces (dorado / rojo). Se cierra solo o con E / Esc.
-// =====================================================================
+// Hackeo de cámaras (habilidad de Mateo). Muestra el plano del piso con la posición de Mateo
+// (celeste) y la de los disfraces (dorado y rojo). Se cierra solo o con E o Esc.
 public class MapaHack : MonoBehaviour
 {
     RectTransform area;
@@ -17,6 +14,7 @@ public class MapaHack : MonoBehaviour
     Image yo;
     float t;
 
+    // Muestra el plano durante unos segundos y bloquea el juego mientras tanto.
     public static IEnumerator Mostrar(Juego j, int piso, float segundos)
     {
         GameObject go = new GameObject("Hackeo de cámaras", typeof(RectTransform));
@@ -39,6 +37,7 @@ public class MapaHack : MonoBehaviour
         Destroy(go);
     }
 
+    // Dibuja el plano del piso: sus límites y las salas.
     void Construir(int piso)
     {
         RectTransform panel = Util.PanelArteCentro(transform, "Monitor", new Color(0.02f, 0.07f, 0.04f, 0.96f), Util.Hex("#7bd389"), Vector2.zero, new Vector2(1300, 640));
@@ -83,6 +82,7 @@ public class MapaHack : MonoBehaviour
         Actualizar();
     }
 
+    // Crea un punto de color en el plano.
     Image Punto(Color c)
     {
         RectTransform r = Util.PanelCentro(area, "Punto", c, Vector2.zero, new Vector2(22, 22));
@@ -90,11 +90,13 @@ public class MapaHack : MonoBehaviour
         return r.GetComponent<Image>();
     }
 
+    // Convierte una posición del mundo a una posición de 0 a 1 dentro del piso.
     Vector2 Norm(Vector2 w)
     {
         return new Vector2(Mathf.InverseLerp(limites.xMin, limites.xMax, w.x), Mathf.InverseLerp(limites.yMin, limites.yMax, w.y));
     }
 
+    // Coloca un punto del plano según una posición del mundo.
     void Colocar(Image img, Vector2 mundo)
     {
         Vector2 n = Norm(mundo);
@@ -103,6 +105,7 @@ public class MapaHack : MonoBehaviour
         r.anchoredPosition = Vector2.zero;
     }
 
+    // Actualiza los puntos de Mateo y de los disfraces.
     void Actualizar()
     {
         if (juego.jugador != null) Colocar(yo, juego.jugador.Posicion);
@@ -116,6 +119,7 @@ public class MapaHack : MonoBehaviour
         }
     }
 
+    // Cierra con E o Esc.
     void Update()
     {
         transform.SetAsLastSibling();

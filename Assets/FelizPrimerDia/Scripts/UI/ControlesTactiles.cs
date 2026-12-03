@@ -6,23 +6,18 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 #endif
 
-// =====================================================================
-//  CONTROLES TÁCTILES (celular / tablet)
-//  Aparecen solos en Android/iOS. Para probarlos en la PC: en el objeto
-//  "Juego" marca "Forzar Controles Tactiles" (se usan con el mouse).
-//
-//   Abajo izquierda: JOYSTICK (moverse, y en los menús arriba/abajo)
-//   Abajo derecha:   E (usar / aceptar) · CORRER · FLASH · BOTELLA (si tienes)
-//                    Persecución: SALTAR (grande) · AGACHAR · CORRER
-//   En los diálogos: tocar la mitad derecha de la pantalla avanza (como E)
-//   Opciones ▸ "Botones táctiles" (AUTO / SÍ / NO) y "Tamaño de los botones" (chicos / normales / grandes)
-//   Arriba izquierda: MENÚ → se despliega MAPA · INVENTARIO · CELULAR · BOTELLA · CUADERNO · PAUSA
-//                     ESC siempre visible: salta cinemáticas y tutorial, cierra, vuelve atrás o pausa
-//   Centro abajo:    1-6 (solo cámaras del cuarto secreto y videos del cuaderno)
-//  Todo se acomoda a la "zona segura" de la pantalla (sin el notch).
-//
-//  Cada botón "aprieta" una tecla del juego: el resto del código no cambia.
-// =====================================================================
+// Controles táctiles para celular y tablet. Aparecen solos en Android e iOS; para probarlos
+// en la PC se marca "Forzar Controles Tactiles" en el objeto Juego (se usan con el mouse).
+// - Abajo a la izquierda: joystick (moverse, y arriba o abajo en los menús).
+// - Abajo a la derecha: E (usar o aceptar), CORRER, FLASH y BOTELLA si se tiene.
+//   En la persecución: SALTAR (grande), AGACHAR y CORRER.
+// - En los diálogos, tocar la mitad derecha de la pantalla avanza, como E.
+// - Arriba a la izquierda: MENÚ, que despliega mapa, inventario, celular, botella, cuaderno y pausa,
+//   y ESC, siempre visible: salta cinemáticas, cierra, vuelve atrás o pausa.
+// - Centro abajo: números 1-6 (solo en las cámaras del cuarto secreto y los videos del cuaderno).
+// Todo se acomoda a la zona segura de la pantalla (sin el notch).
+// Cada botón "presiona" una tecla del juego, así el resto del código funciona igual que con teclado.
+// Teclas virtuales: guarda qué botones táctiles están presionados, para que Entrada los lea como teclas.
 public static class Tactil
 {
     static readonly HashSet<Tecla> presionadas = new HashSet<Tecla>();
@@ -31,9 +26,10 @@ public static class Tactil
     public static Vector2 Joystick;
     static int frame = -1;
 
+    // Indica si una tecla virtual está presionada (o se presionó en este cuadro).
     public static bool Revisar(Tecla t, bool bajada) { return bajada ? bajadas.Contains(t) : presionadas.Contains(t); }
 
-    // Lo llama ControlesTactiles una vez por cuadro, con las teclas que están apretadas
+    // Lo llama ControlesTactiles una vez por cuadro con los botones que están presionados.
     public static void Actualizar(HashSet<Tecla> ahora, Vector2 joy)
     {
         if (frame == Time.frameCount) return;
@@ -52,13 +48,15 @@ public static class Tactil
         foreach (Tecla t in ahora) antes.Add(t);
     }
 
+    // Suelta todas las teclas virtuales.
     public static void Limpiar() { presionadas.Clear(); bajadas.Clear(); antes.Clear(); Joystick = Vector2.zero; }
 }
 
+// Dibuja los botones en pantalla y lee los dedos.
 public class ControlesTactiles : MonoBehaviour
 {
-    public static bool Forzar;      // Juego ▸ "Forzar Controles Tactiles" (para probar en la PC)
-    // Opciones ▸ "Botones táctiles": AUTO (solo en el celular) · SÍ (también en la PC, con el mouse) · NO
+    public static bool Forzar;   // opción del objeto Juego para probar en la PC
+    // Opción "Botones táctiles": AUTO (solo en el celular), SÍ (también en la PC, con el mouse) o NO.
     public static bool Activos
     {
         get
@@ -66,13 +64,13 @@ public class ControlesTactiles : MonoBehaviour
             Ajustes.Cargar();
             if (Forzar || Ajustes.Tactiles == 1) return true;
             if (Ajustes.Tactiles == 2) return false;
-            return Application.isMobilePlatform;          // Android, iOS y WebGL abierto desde el celular
+            return Application.isMobilePlatform;   // Android, iOS y WebGL abierto desde el celular
         }
     }
     public static ControlesTactiles Instancia;
     float tamArmado;
 
-    // UIJuego lo llama cada cuadro: crea, quita o rearma los botones si cambió la opción
+    // UIJuego lo llama cada cuadro: crea, quita o rearma los botones si cambió la opción.
     public static void Revisar(UIJuego ui)
     {
         bool quiero = Activos;
@@ -85,8 +83,10 @@ public class ControlesTactiles : MonoBehaviour
         }
     }
 
+    // Grupos de botones, para mostrar u ocultar cada grupo según la situación.
     enum Grupo { Siempre, Accion, Menu, ItemMenu, Atras, Numero, Saltar, Agachar, Botella }
 
+    // Un botón: su texto, la tecla que presiona, su posición y su grupo.
     class Boton
     {
         public RectTransform rt;
@@ -94,8 +94,8 @@ public class ControlesTactiles : MonoBehaviour
         public Text txt;
         public Tecla tecla;
         public Grupo grupo;
-        public int numero;           // 1..6 para los botones de números
-        public Vector2 pos;          // posición normal (en las persecuciones algunos se mueven)
+        public int numero;   // 1 a 6 para los botones de números
+        public Vector2 pos;   // posición normal (en la persecución algunos se mueven)
         public float tam;
     }
 
@@ -103,30 +103,32 @@ public class ControlesTactiles : MonoBehaviour
     RectTransform raiz, zona, baseJoy, palanca, filaNumeros, barraMenu;
     readonly List<Boton> botones = new List<Boton>();
     Boton botonMenu, botonSaltar, botonE, botonCorrer, botonEsc;
-    float F = 1f;                  // tamaño elegido en Opciones
+    float F = 1f;   // tamaño elegido en Opciones
     bool desplegado, cerrarMenu, menuTocadoAntes;
     int dedoJoy = -1;
     Vector2 centroJoy;
     readonly HashSet<Tecla> ahora = new HashSet<Tecla>();
     Rect ultimaZona;
 
+    // Radio y posición del joystick.
     const float RadioJoy = 150f;
     static readonly Vector2 PosJoy = new Vector2(240, 230);
 
+    // Crea el canvas de los controles encima de la interfaz.
     public static void Crear(UIJuego ui)
     {
         GameObject go = new GameObject("Controles táctiles", typeof(RectTransform));
         go.transform.SetParent(ui.transform, false);
         Canvas cv = go.AddComponent<Canvas>();
         cv.overrideSorting = true;
-        cv.sortingOrder = 450;                        // encima de diálogos y menús (el brillo va en 500)
+        cv.sortingOrder = 450;   // encima de diálogos y menús (el brillo va en 500)
         ControlesTactiles c = go.AddComponent<ControlesTactiles>();
         c.ui = ui;
         c.F = c.tamArmado = Ajustes.FactorBotones;
         Instancia = c;
         c.raiz = go.GetComponent<RectTransform>();
         c.raiz.anchorMin = Vector2.zero; c.raiz.anchorMax = Vector2.one; c.raiz.offsetMin = c.raiz.offsetMax = Vector2.zero;
-        // "Zona segura": sin el notch ni los bordes curvos del celular
+        // Zona segura: sin el notch ni los bordes curvos del celular
         GameObject gz = new GameObject("Zona segura", typeof(RectTransform));
         gz.transform.SetParent(go.transform, false);
         c.zona = gz.GetComponent<RectTransform>();
@@ -134,33 +136,34 @@ public class ControlesTactiles : MonoBehaviour
         c.Armar();
     }
 
+    // Crea el joystick y todos los botones.
     void Armar()
     {
-        // Joystick (abajo a la izquierda)
+        // Joystick, abajo a la izquierda
         baseJoy = Circulo("Joystick", PosJoy * F, new Vector2(260, 260) * F, new Color(1, 1, 1, 0.1f));
         palanca = Circulo("Palanca", Vector2.zero, new Vector2(115, 115) * F, new Color(1, 1, 1, 0.3f));
         palanca.SetParent(baseJoy, false);
         palanca.anchorMin = palanca.anchorMax = new Vector2(0.5f, 0.5f);
         palanca.anchoredPosition = Vector2.zero;
 
-        // Botones de acción (abajo a la derecha, donde llega el pulgar)
+        // Botones de acción, abajo a la derecha, donde llega el pulgar
         Vector2 abajoDer = new Vector2(1, 0);
         botonE = Agregar("E", Tecla.Interactuar, abajoDer, new Vector2(-150, 170), 190, Util.Hex("#ffd166"), Grupo.Siempre, 64);
         botonCorrer = Agregar("CORRER", Tecla.Correr, abajoDer, new Vector2(-350, 105), 135, Util.Hex("#4cc9f0"), Grupo.Accion, 24);
         botonSaltar = Agregar("SALTAR", Tecla.Accion, abajoDer, new Vector2(-340, 285), 125, Util.Hex("#7bd389"), Grupo.Saltar, 24);
         Agregar("FLASH", Tecla.Flash, abajoDer, new Vector2(-150, 380), 115, Util.Hex("#ffffff"), Grupo.Accion, 24);
-        // Persecución: AGACHARSE (para pasar bajo tubos y carteles). Pasillos: BOTELLA directa si tienes alguna
+        // Persecución: AGACHAR (para pasar bajo tubos y carteles). Pasillos: BOTELLA si se tiene alguna
         Agregar("AGACHAR", Tecla.Abajo, abajoDer, new Vector2(-370, 120), 150, Util.Hex("#ff9f1c"), Grupo.Agachar, 22);
         Agregar("BOTELLA", Tecla.Lanzar, abajoDer, new Vector2(-345, 300), 115, Util.Hex("#a3e635"), Grupo.Botella, 20);
 
         // Arriba a la izquierda, debajo del reloj: MENÚ (en el juego) o ATRÁS (en menús y cinemáticas)
         Vector2 arribaIzq = new Vector2(0, 1);
         botonMenu = Agregar("MENÚ", Tecla.Saltar, arribaIzq, new Vector2(85, -235), 115, Util.Hex("#ffd166"), Grupo.Menu, 24);
-        // ESC del celular: siempre a mano. Salta cinemáticas y tutorial, cierra menús y pantallas,
-        // vuelve atrás; en la persecución y en el cuarto secreto pausa. Jugando libre (sin tutorial) también pausa.
+        // ESC: salta cinemáticas y tutorial, cierra menús y pantallas y vuelve atrás;
+        // en la persecución, en el cuarto secreto y jugando libre, pausa
         botonEsc = Agregar("ESC", Tecla.Saltar, arribaIzq, new Vector2(85, -235), 115, Util.Hex("#ff8080"), Grupo.Atras, 28);
 
-        // El menú desplegable: una barra con los demás botones
+        // Menú desplegable: una barra con los demás botones
         GameObject gb = new GameObject("Menú desplegado", typeof(RectTransform));
         gb.transform.SetParent(zona, false);
         barraMenu = gb.GetComponent<RectTransform>();
@@ -176,7 +179,7 @@ public class ControlesTactiles : MonoBehaviour
         for (int i = 0; i < nombres.Length; i++)
         {
             Boton b = Agregar(nombres[i], teclas[i], arribaIzq, new Vector2(85 + 128 + 12 + i * 128, -235), 112, new Color(1, 1, 1, 0.95f), Grupo.ItemMenu, 18);
-            if (i == nombres.Length - 1) b.tecla = Tecla.N6 + 100;      // CERRAR: no aprieta ninguna tecla
+            if (i == nombres.Length - 1) b.tecla = Tecla.N6 + 100;   // CERRAR no presiona ninguna tecla
         }
 
         // Números (solo para las cámaras del cuarto secreto y los videos del cuaderno)
@@ -194,6 +197,7 @@ public class ControlesTactiles : MonoBehaviour
         }
     }
 
+    // Crea un círculo de color en la pantalla.
     RectTransform Circulo(string nombre, Vector2 pos, Vector2 tam, Color c)
     {
         GameObject go = new GameObject(nombre, typeof(RectTransform));
@@ -209,6 +213,7 @@ public class ControlesTactiles : MonoBehaviour
         return rt;
     }
 
+    // Crea un botón con su texto, su tecla, su posición, su tamaño y su grupo.
     Boton Agregar(string texto, Tecla tecla, Vector2 ancla, Vector2 pos, float tam, Color c, Grupo grupo, int letra)
     {
         GameObject go = new GameObject("Botón " + texto, typeof(RectTransform));
@@ -221,7 +226,7 @@ public class ControlesTactiles : MonoBehaviour
         im.sprite = Arte.CirculoUI();
         im.color = new Color(0.05f, 0.04f, 0.08f, 0.5f);
         im.raycastTarget = false;
-        // aro de color: se distingue el botón aunque el fondo sea oscuro
+        // Aro de color para distinguir el botón aunque el fondo sea oscuro
         GameObject ga = new GameObject("Aro", typeof(RectTransform));
         ga.transform.SetParent(rt, false);
         RectTransform ra = ga.GetComponent<RectTransform>();
@@ -240,15 +245,16 @@ public class ControlesTactiles : MonoBehaviour
         return b;
     }
 
-    // ---------- Dedos en la pantalla ----------
+    // Dedos en la pantalla
     struct Dedo { public int id; public Vector2 pos; public bool empezo; }
     readonly List<Dedo> dedos = new List<Dedo>();
-    // Dedos que ya estaban en la pantalla cuando aparecieron estos controles (por ejemplo, el dedo sobre E
-    // al elegir piso en el ascensor): se ignoran hasta que se levanten, si no "aprietan" E otra vez en el piso nuevo
+    // Dedos que ya estaban en la pantalla cuando aparecieron los controles (por ejemplo, el dedo sobre E
+    // al elegir piso en el ascensor). Se ignoran hasta que se levanten, para que no presionen E otra vez en el piso nuevo.
     readonly HashSet<int> dedosViejos = new HashSet<int>();
     bool primerCuadro = true;
     float creado;
 
+    // Lee los dedos que están tocando la pantalla, sin contar los viejos.
     void LeerDedos()
     {
         LeerDedosCrudo();
@@ -259,6 +265,7 @@ public class ControlesTactiles : MonoBehaviour
         dedos.RemoveAll(d => dedosViejos.Contains(d.id));
     }
 
+    // Lee los toques de la pantalla (o el mouse en la PC).
     void LeerDedosCrudo()
     {
         dedos.Clear();
@@ -282,8 +289,10 @@ public class ControlesTactiles : MonoBehaviour
 #endif
     }
 
+    // Relación entre píxeles de la pantalla y unidades del canvas.
     float Escala { get { return raiz.rect.width > 0f ? Screen.width / raiz.rect.width : 1f; } }
 
+    // Ajusta los controles a la zona segura de la pantalla.
     void AjustarZonaSegura()
     {
         Rect s = Screen.safeArea;
@@ -294,6 +303,7 @@ public class ControlesTactiles : MonoBehaviour
         zona.offsetMax = new Vector2(-(Screen.width - s.xMax) / e, -(Screen.height - s.yMax) / e);
     }
 
+    // Cada cuadro: muestra los botones que corresponden, lee los dedos y presiona las teclas virtuales.
     void Update()
     {
         transform.SetAsLastSibling();
@@ -301,7 +311,7 @@ public class ControlesTactiles : MonoBehaviour
         Juego j = Juego.I;
         TipoEscena tipo = j != null ? j.tipoEscena : TipoEscena.Menu;
 
-        // ¿Hay algo en pantalla completa? (pausa, mapa, inventario, cuaderno, celular, pantallas)
+        // Si hay algo a pantalla completa (pausa, mapa, inventario, cuaderno, celular), se ocultan los botones del juego
         bool pantallaCompleta = j == null || j.Pausado || MiniMapa.HayUnoAbierto || Inventario.HayUnoAbierto ||
                                 ui.CuadernoAbierto || Celular.HayUnoAbierto || ui.PantallaVisible;
         bool jugandoLibre = tipo == TipoEscena.Piso && !pantallaCompleta && !Cine.Activa && j != null && !j.Bloqueado;
@@ -315,7 +325,7 @@ public class ControlesTactiles : MonoBehaviour
         else if (ui.CuadernoAbierto) n = 5;
 
         botonSaltar.txt.text = persecucion ? "SALTAR" : "ACCIÓN";
-        // ESC: jugando libre va debajo de MENÚ (ese lugar es de MENÚ); en todo lo demás, arriba a la izquierda
+        // ESC: jugando libre va debajo de MENÚ; en todo lo demás, arriba a la izquierda
         Posicionar(botonEsc, jugandoLibre ? new Vector2(85, -375) * F : botonEsc.pos, botonEsc.tam * (jugandoLibre ? 0.85f : 1f));
         bool escPausa = !pantallaCompleta && !Cine.Activa && !Tutorial.Activo &&
                         (persecucion || tipo == TipoEscena.Cuarto || jugandoLibre);
@@ -367,7 +377,7 @@ public class ControlesTactiles : MonoBehaviour
                 ahora.Add(Tecla.Interactuar);
                 continue;
             }
-            // Un dedo nuevo en la mitad izquierda de la pantalla agarra el joystick
+            // Un dedo nuevo en la mitad izquierda de la pantalla toma el joystick
             if (d.empezo && dedoJoy < 0 && d.pos.x < Screen.width * 0.45f && !(desplegado && d.pos.y > Screen.height * 0.6f))
             {
                 dedoJoy = d.id;
@@ -377,10 +387,10 @@ public class ControlesTactiles : MonoBehaviour
         }
         if (menuTocado && !menuTocadoAntes) { desplegado = !desplegado; Sonido.Efecto("click", 0.5f, 1.2f); }
         menuTocadoAntes = menuTocado;
-        if (cerrarMenu && !itemTocado) { desplegado = false; cerrarMenu = false; }   // se cierra al soltar el botón elegido
+        if (cerrarMenu && !itemTocado) { desplegado = false; cerrarMenu = false; }   // el menú se cierra al soltar el botón elegido
         if (!joyVivo) { dedoJoy = -1; palanca.anchoredPosition = Vector2.zero; baseJoy.anchoredPosition = PosJoy * F; }
 
-        // Los botones apretados se iluminan
+        // Los botones presionados se iluminan
         foreach (Boton b in botones)
         {
             bool on = (b.grupo == Grupo.Menu && desplegado) || ((int)b.tecla < 100 && ahora.Contains(b.tecla)) || (b == botonEsc && ahora.Contains(Tecla.Pausa));
@@ -389,6 +399,7 @@ public class ControlesTactiles : MonoBehaviour
         Tactil.Actualizar(ahora, joy);
     }
 
+    // Coloca un botón en una posición y tamaño.
     static void Posicionar(Boton b, Vector2 pos, float tam)
     {
         if (b == null) return;
@@ -396,9 +407,10 @@ public class ControlesTactiles : MonoBehaviour
         if (!Mathf.Approximately(b.rt.sizeDelta.x, tam)) b.rt.sizeDelta = new Vector2(tam, tam);
     }
 
+    // Calcula la dirección del joystick a partir de la posición del dedo.
     Vector2 MoverJoy(Vector2 dedo)
     {
-        // La base del joystick sigue al dedo donde lo apoyaste
+        // La base del joystick sigue al dedo donde se apoyó
         float escala = Escala;
         baseJoy.anchoredPosition = (centroJoy - new Vector2(Screen.safeArea.xMin, Screen.safeArea.yMin)) / escala;
         Vector2 delta = (dedo - centroJoy) / escala;

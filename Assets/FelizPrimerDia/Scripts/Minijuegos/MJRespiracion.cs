@@ -2,17 +2,20 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Sigilo: mantén ESPACIO (o el botón ACCIÓN en el celular) para contener la respiración cuando el Pepino esté al lado.
-// Si respiras cuando está al lado, o te quedas sin aire, te descubre.
+// Esconderse bajo la sábana en Medicina. Hay fases: pasos lejanos, se acerca y al lado.
+// Mientras se mantiene ESPACIO (o ACCIÓN en el celular) no se respira y baja el aire;
+// al soltar, el aire se recupera. Se pierde si respira cuando el Pepino está al lado
+// (con 0,4 segundos de margen) o si se queda sin aire.
 public class MJRespiracion : Minijuego
 {
     public float aireMaximo = 4f;
-    public float recuperacion = 1.5f;     // aire por segundo al respirar
+    public float recuperacion = 1.5f;   // aire que se recupera por segundo al respirar
     public string textoExito = "LOS PASOS SE ALEJAN...";
 
+    // Una fase del paso del Pepino: su tipo y cuánto dura.
     struct Fase
     {
-        public int tipo;      // 0 lejos, 1 se acerca, 2 al lado
+        public int tipo;   // 0 lejos, 1 se acerca, 2 al lado
         public float dur;
         public Fase(int t, float d) { tipo = t; dur = d; }
     }
@@ -21,14 +24,15 @@ public class MJRespiracion : Minijuego
     int indice;
     float tFase, duracionTotal, transcurrido;
     float aire;
-    float sinContener;                    // margen para reaccionar al empezar "al lado"
+    float sinContener;   // tiempo que lleva sin contener la respiración durante "al lado"
     const float Reaccion = 0.4f;
     Barra barraAire, barraTiempo;
     Text txtPeligro, txtValeria;
 
+    // Arma la secuencia de fases y dibuja los textos y las barras de aire y de tiempo.
     protected override void Construir()
     {
-        // "Se acerca" dura lo suficiente para leerlo y presionar a tiempo (también en el celular)
+        // La fase "se acerca" dura lo suficiente para leer el aviso y presionar a tiempo
         fases.Add(new Fase(0, 2.5f)); fases.Add(new Fase(1, 1.6f)); fases.Add(new Fase(2, 2.6f));
         fases.Add(new Fase(0, 1.8f)); fases.Add(new Fase(1, 1.4f)); fases.Add(new Fase(2, 3.0f));
         fases.Add(new Fase(0, 1.5f)); fases.Add(new Fase(1, 1.2f)); fases.Add(new Fase(2, 3.3f));
@@ -44,6 +48,7 @@ public class MJRespiracion : Minijuego
         barraTiempo = new Barra(area, new Vector2(60, -110), new Vector2(900, 24), Util.Hex("#222230"), Util.Hex("#ffd166"));
     }
 
+    // Cada cuadro: actualiza el aire, avanza las fases, muestra qué hacer y revisa si la descubren.
     protected override void Tick(float dt)
     {
         bool conteniendo = Entrada.Presionada(Tecla.Accion);
@@ -60,7 +65,7 @@ public class MJRespiracion : Minijuego
         }
 
         int tipo = fases[indice].tipo;
-        // Mensajes claros: qué hacer en cada momento, con el control correcto (PC o celular)
+        // Mensaje de cada fase con el control que corresponde (PC o celular)
         if (tipo == 0) { txtPeligro.text = "Pasos lejanos...  SUELTA " + Teclas.AccionCorta + " y respira"; txtPeligro.color = Util.Hex("#9a9a9a"); }
         else if (tipo == 1) { txtPeligro.text = "Se acerca...  ¡prepárate!"; txtPeligro.color = Util.Hex("#ffd166"); }
         else { txtPeligro.text = "¡ESTÁ AL LADO!  MANTÉN " + Teclas.AccionCorta; txtPeligro.color = Util.Hex("#ff4d4d"); }
@@ -71,7 +76,7 @@ public class MJRespiracion : Minijuego
         barraTiempo.Valor(transcurrido / duracionTotal);
         txtEstado.text = "Cuando esté AL LADO, mantén " + Teclas.Accion + " (no respiras). Cuando se aleje, suéltalo para recuperar aire.";
 
-        // Al lado: si no contienes, tienes un instante para reaccionar antes de que te escuche
+        // Al lado: si no contiene la respiración, tiene un instante para reaccionar antes de que la escuche
         sinContener = (tipo == 2 && !conteniendo) ? sinContener + dt : 0f;
         if (sinContener > Reaccion) { Terminar(false, "TE ESCUCHÓ RESPIRAR"); return; }
         if (aire <= 0f) Terminar(false, "TE QUEDASTE SIN AIRE Y JADEASTE");

@@ -1,7 +1,8 @@
 using UnityEngine;
 
-// Marca un objeto dibujado en la escena para que el código lo encuentre y lo use.
-// No cambies el texto del id (si lo borras, el juego creará otro objeto igual).
+// Identificador de un objeto guardado en la escena. El código lo usa para encontrar
+// ese objeto y reutilizarlo en vez de crear uno nuevo. Si se cambia el id, el juego
+// crea un objeto duplicado.
 [DisallowMultipleComponent]
 public class IdHorneado : MonoBehaviour
 {

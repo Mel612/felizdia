@@ -2,8 +2,10 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Arma la historia sobre el mapa: personajes de la Planta Baja, escaleras, ascensor,
-// casilleros, los Pepinos de los pasillos, las 4 facultades y el final en el auditorio.
+// Arma la historia sobre el mapa del piso: personajes de la Planta Baja, escaleras, ascensor,
+// casilleros, el Pepino del piso, la facultad, las salas para explorar, las grabaciones,
+// la ñatita, el cuarto secreto y la puerta del auditorio.
+// Es una clase partial: la recepción y la historia de Mateo están en otros archivos.
 public partial class Historia : MonoBehaviour
 {
     Juego juego;
@@ -15,6 +17,7 @@ public partial class Historia : MonoBehaviour
     UIJuego UI { get { return juego.ui; } }
     Jugador J { get { return juego.jugador; } }
 
+    // Crea el objeto Historia y arma todo dentro del contexto "Historia" del Horno.
     public static Historia Construir(Juego j)
     {
         GameObject go = new GameObject("Historia");
@@ -28,11 +31,13 @@ public partial class Historia : MonoBehaviour
         return h;
     }
 
+    // Atajo para crear la apariencia de un personaje generado por código.
     static SpritesPersonaje Persona(string ropa, string piel, string pelo, string pantalon, bool largo, Accesorio acc, string accHex)
     {
         return Arte.Personaje(Arte.Ap(ropa, piel, pelo, pantalon, largo, acc, accHex));
     }
 
+    // Ejecuta una conversación o evento evitando que se lance dos veces al mismo tiempo.
     void Lanzar(IEnumerator rutina)
     {
         if (ocupado || juego.Terminado) return;
@@ -46,23 +51,23 @@ public partial class Historia : MonoBehaviour
         ocupado = false;
     }
 
-    // =================================================================
+    // Arma el contenido del piso actual.
     void Montar()
     {
         Mapa m = juego.mapa;
         Transform t = transform;
         int piso = juego.piso;
 
-        // Nivel extra: la historia de Mateo (HistoriaMateo.cs)
+        // Si se juega con Mateo, se arma su historia (HistoriaMateo.cs)
         if (Protagonista.EsMateo) { MontarMateo(m, t, piso); return; }
 
         if (piso == 0) MontarPlantaBaja(m, t);
 
-        // ---------- Escaleras y ascensor ----------
+        // Escaleras y ascensor
         Interactuable.Crear(t, Mapa.Escaleras(piso), "Usar las escaleras", delegate { Lanzar(UsarEscaleras(piso)); }, 1.6f);
         Interactuable.Crear(t, Mapa.Ascensor(piso), "Usar el ascensor", delegate { Lanzar(UsarAscensor(piso)); }, 1.4f);
 
-        // ---------- Casilleros y el Pepino de este piso ----------
+        // Casilleros y el Pepino de este piso, que patrulla un rectángulo alrededor del pasillo
         if (piso > 0)
         {
             CrearCasilleros(t, piso);
@@ -77,29 +82,28 @@ public partial class Historia : MonoBehaviour
             pepinoPiso = pep;
         }
 
-        // ---------- Facultad principal del piso ----------
+        // Facultad principal del piso
         if (piso == 1) CrearFacultad<FacDerecho>(m.Salas["derecho"]);
         else if (piso == 2) CrearFacultad<FacPeriodismo>(m.Salas["periodismo"]);
         else if (piso == 3) CrearFacultad<FacMedicina>(m.Salas["medicina"]);
         else if (piso == 4) CrearFacultad<FacSistemas>(m.Salas["sistemas"]);
 
-        // ---------- Salas de otras carreras para explorar ----------
+        // Salas de otras carreras para explorar
         foreach (Exploracion.Sala ex in Exploracion.Salas)
         {
             Sala s;
             if (m.Salas.TryGetValue(ex.id, out s)) MontarExploracion(t, s, ex);
         }
 
-        // ---------- Grabaciones de Camila, la ñatita y la ofrenda ----------
-        // (van al final y en su propio grupo para no mover los objetos ya dibujados)
+        // Grabaciones de Camila, la ñatita y la ofrenda. Van al final y en su propio contexto,
+        // para no cambiar la numeración de los objetos ya dibujados en la escena
         Horno.Empezar("Extras");
         try { MontarExtras(m, t, piso); }
         finally { Horno.Terminar(); }
     }
 
-    // =================================================================
-    //  GRABACIONES DE CAMILA · LA ÑATITA · LA OFRENDA
-    // =================================================================
+    // Grabaciones de Camila, la ñatita y la ofrenda
+    // Sala y posición de cada una de las 8 grabaciones.
     static readonly string[] SalaAudio = { "patio", "biblioteca", "psicologia", "administracion", "radio", "bioquimica", "servidores", "comercial" };
     static readonly Vector2[] PosAudio =
     {
@@ -107,11 +111,13 @@ public partial class Historia : MonoBehaviour
         new Vector2(4f, -2.5f), new Vector2(4.5f, 1.2f), new Vector2(4.5f, -2.5f), new Vector2(4.5f, -2.5f)
     };
 
+    // Indica si una sala existe y está en el piso actual.
     bool EnEstePiso(Mapa m, string id, out Sala s)
     {
         return m.Salas.TryGetValue(id, out s) && Mapa.PisoDe(s.Centro) == juego.piso;
     }
 
+    // Coloca los objetos extra del piso actual.
     void MontarExtras(Mapa m, Transform t, int piso)
     {
         Sala s;
@@ -144,7 +150,7 @@ public partial class Historia : MonoBehaviour
             fl.disponible = delegate { return Memoria.Sabe("natita") && !Memoria.Tiene("ofrenda_flores") && !Memoria.Tiene("ofrenda_natita"); };
         }
 
-        // El cuarto secreto (puerta sin letrero en Seguridad)
+        // El cuarto secreto: una puerta sin letrero en Seguridad
         if (EnEstePiso(m, "seguridad", out s))
         {
             Horno.Suspender();
@@ -159,7 +165,7 @@ public partial class Historia : MonoBehaviour
         {
             Misiones.Mision toga = Misiones.DeSello(Ids.SelloDerecho), prensa = Misiones.DeSello(Ids.SelloPeriodismo);
             Interactuable libro = ObjetoMision(t, s.P(-3.2f, -1.6f), "Recoger el libro olvidado en la mesa", toga, "Es un CÓDIGO PENAL con el sello de la Biblioteca. Se lo llevo a Doña Rosa.");
-            // El libro se ve encima de la mesa (s.P(-3.5, -1.4)) mientras no lo recojas
+            // El libro se ve encima de la mesa mientras no se recoja
             DibujoMientras(t, "Libro olvidado", "Objetos/CodigoPenal", 0.42f, s.P(-3.4f, -0.62f), OrdenPorY.Orden(s.P(0f, -1.4f).y) + 60, libro);
             ObjetoMision(t, s.P(-4.6f, 2.2f), "Comprar un café", prensa, "Un café cargado para Joaquín. Cuidado, quema.");
         }
@@ -180,9 +186,8 @@ public partial class Historia : MonoBehaviour
         }
     }
 
-    // =================================================================
-    //  EL CUARTO SECRETO (minijuego de las cámaras)
-    // =================================================================
+    // El cuarto secreto
+    // Entrar al cuarto secreto: se desbloquea en el menú y se carga su escena.
     IEnumerator CuartoSecreto()
     {
         if (!Memoria.Tiene("llave_cuarto"))
@@ -197,7 +202,7 @@ public partial class Historia : MonoBehaviour
         if (r.valor != 0) yield break;
 
         Sonido.Efecto("puerta", 0.7f, 0.8f);
-        // Encontraste el nivel escondido: desde ahora aparece en el menú de inicio
+        // Al encontrarlo por primera vez, queda disponible en el menú de inicio
         if (NocheMonitoreo.MarcarEncontrado())
         {
             Sonido.Efecto("logro", 0.7f, 1f);
@@ -206,7 +211,7 @@ public partial class Historia : MonoBehaviour
         yield return D.DecirCo("Valeria", "Me siento frente a los monitores. Todo está en silencio...", "...sin darme cuenta, me quedo dormida.");
         UI.Telon(1f, 0.6f);
         yield return new WaitForSeconds(0.7f);
-        // El cuarto es su propia escena (7_CuartoSecreto). Al terminar vuelves aquí.
+        // El cuarto es su propia escena (7_CuartoSecreto); al terminar se vuelve aquí
         if (Partida.PuedeCargar(Partida.EscenaCuarto))
         {
             Partida.IrACuarto(noche, false);
@@ -227,7 +232,7 @@ public partial class Historia : MonoBehaviour
             yield return D.DecirCo("Valeria", "Me despierto en el piso, sudando. Fue solo una pesadilla...", "...¿verdad?");
     }
 
-    // Al volver del cuarto secreto (escena 7) se cuenta qué pasó
+    // Al volver del cuarto secreto se cuenta qué pasó.
     void Start()
     {
         if (juego != null && juego.piso == 0 && Partida.ResultadoCuarto != 0) Lanzar(VolverDelCuarto());
@@ -249,7 +254,7 @@ public partial class Historia : MonoBehaviour
             yield return D.DecirCo("Valeria", "Me despierto en el piso del cuarto, sudando. Fue solo una pesadilla...", "...¿verdad?");
     }
 
-    // Un dibujo que solo se ve mientras su interactuable está disponible (ej. el libro sobre la mesa)
+    // Dibujo que solo se ve mientras su interactuable está disponible (por ejemplo, el libro sobre la mesa).
     static void DibujoMientras(Transform t, string nombre, string ruta, float ancho, Vector2 pos, int orden, Interactuable it)
     {
         Sprite sp = ArtePng.PorAncho(ruta, ancho, Arte.PivotPies);
@@ -260,6 +265,7 @@ public partial class Historia : MonoBehaviour
         Horno.Reanudar();
     }
 
+    // Objeto que se recoge para una misión de indumentaria.
     Interactuable ObjetoMision(Transform t, Vector2 pos, string accion, Misiones.Mision mis, string texto)
     {
         Misiones.Mision mm = mis;
@@ -277,12 +283,13 @@ public partial class Historia : MonoBehaviour
         return it;
     }
 
+    // Escuchar una grabación de Camila: se guarda como recuerdo y se muestra como video.
     IEnumerator EscucharAudio(int i)
     {
         string id = Ids.Audios[i];
         bool nuevo = !Memoria.Sabe(id);
         if (nuevo) yield return D.DecirCo("Valeria", "Un celular con funda roja, tirado en el piso. Tiene una grabación. (Le das Play.)");
-        // La grabación se ve como un recuerdo (video)
+        // La grabación se muestra como un recuerdo en video
         yield return StartCoroutine(Recuerdos.Reproducir(id));
         if (i == 7)
         {
@@ -297,6 +304,7 @@ public partial class Historia : MonoBehaviour
         }
     }
 
+    // Conversación con la ñatita y la entrega de la ofrenda.
     IEnumerator HablarNatita()
     {
         if (Memoria.Tiene("ofrenda_natita"))
@@ -333,6 +341,7 @@ public partial class Historia : MonoBehaviour
         UI.Toast("La ofrenda está puesta por HOY. Llévale la verdad a Camila en la Bienvenida.", 5f);
     }
 
+    // Personajes y lugares de la Planta Baja: recepción, Diego, Don Teodoro, Andrea, Camila y el auditorio.
     void MontarPlantaBaja(Mapa m, Transform t)
     {
         Sala ingreso = m.Salas["ingreso"];
@@ -373,7 +382,7 @@ public partial class Historia : MonoBehaviour
         };
     }
 
-    // Guía que explica la carrera + objeto para revisar.
+    // Coloca al guía de una sala para explorar y el objeto que se puede revisar.
     void MontarExploracion(Transform t, Sala s, Exploracion.Sala ex)
     {
         Exploracion.Sala dato = ex;
@@ -382,6 +391,7 @@ public partial class Historia : MonoBehaviour
         Interactuable.Crear(t, s.P(dato.posObjeto.x, dato.posObjeto.y), dato.objeto, delegate { Lanzar(RevisarObjeto(dato)); }, 1.5f);
     }
 
+    // Conversación con el guía de una carrera.
     IEnumerator HablarGuiaCarrera(Exploracion.Sala ex)
     {
         Resultado<bool> resuelto = new Resultado<bool>();
@@ -394,6 +404,7 @@ public partial class Historia : MonoBehaviour
             UI.Toast("CARRERA CONOCIDA: " + ex.carrera + "  (" + CarrerasConocidas() + ")", 3.5f);
     }
 
+    // Revisar el objeto de la sala; puede enseñar una pista.
     IEnumerator RevisarObjeto(Exploracion.Sala ex)
     {
         if (ex.pista != null && Recuerdos.Existe(ex.pista))
@@ -407,6 +418,7 @@ public partial class Historia : MonoBehaviour
             UI.Toast("Nueva pista en tu cuaderno: " + Pistas.Catalogo[ex.pista].titulo, 3.5f);
     }
 
+    // Cantidad de carreras del juego y cuántas ya se conocen (para el logro y el pasaporte).
     public static int TotalCarreras { get { return Exploracion.Salas.Count + 4; } }
 
     public static int NumCarreras()
@@ -425,6 +437,7 @@ public partial class Historia : MonoBehaviour
         return n + "/" + (Exploracion.Salas.Count + 4);
     }
 
+    // Crea el objeto de la facultad y le entrega su sala.
     void CrearFacultad<T>(Sala s) where T : Facultad
     {
         GameObject go = new GameObject("Facultad: " + typeof(T).Name.Replace("Fac", ""));
@@ -432,9 +445,9 @@ public partial class Historia : MonoBehaviour
         go.AddComponent<T>().Iniciar(s);
     }
 
-    public static string UltimoCasillero;     // para que el tutorial no le enseñe un casillero al Pepino
+    public static string UltimoCasillero;   // para que el tutorial no haga que el Pepino recuerde este casillero
 
-    // Casilleros ordenados contra la pared de arriba del pasillo (los lugares los calcula el Mapa)
+    // Casilleros contra la pared de arriba del pasillo (los lugares los calcula el Mapa).
     void CrearCasilleros(Transform t, int piso)
     {
         List<Vector2> l;
@@ -444,7 +457,9 @@ public partial class Historia : MonoBehaviour
             foreach (float x in new[] { -13f, 3f, 15f }) CrearCasillero(t, Mapa.Origen(piso) + new Vector2(x, -2.1f));
     }
 
-    // pos: dónde se le habla y dónde queda Valeria escondida; el casillero se dibuja con su base 0,85 m más abajo
+    // Un casillero. pos es donde se usa y donde queda escondida la protagonista;
+    // el dibujo se coloca 0,85 m más abajo. Cada casillero usado se guarda como recuerdo:
+    // si se vuelve a usar en otro día, el Pepino va directo a revisarlo.
     void CrearCasillero(Transform t, Vector2 pos, float bajo = 0.85f)
     {
         Util.Objeto("Casillero", t, Arte.Casillero(), pos + new Vector2(0f, -bajo));
@@ -458,7 +473,7 @@ public partial class Historia : MonoBehaviour
             J.Teletransportar(pos);
             J.Esconder(true);
             UltimoCasillero = clave;
-            // El Pepino aprende: recuerda los casilleros que usaste en OTROS días
+            // El Pepino aprende: recuerda los casilleros usados en otros días
             bool conocido = Dificultad.Escalada > 0f && Memoria.Sabe(clave) && !Memoria.Tiene(clave);
             Memoria.Aprender(clave);
             Memoria.Obtener(clave);
@@ -467,9 +482,8 @@ public partial class Historia : MonoBehaviour
         };
     }
 
-    // =================================================================
-    //  ESCALERAS Y ASCENSOR
-    // =================================================================
+    // Escaleras y ascensor
+    // Lista de pisos a los que se puede ir (todos menos el actual).
     string[] OpcionesPisos(int actual, List<int> destinos)
     {
         List<string> ops = new List<string>();
@@ -483,6 +497,7 @@ public partial class Historia : MonoBehaviour
         return ops.ToArray();
     }
 
+    // Usar las escaleras: elegir el piso y cambiar de escena.
     IEnumerator UsarEscaleras(int piso)
     {
         if (J.Escondido) yield break;
@@ -491,7 +506,7 @@ public partial class Historia : MonoBehaviour
         yield return D.ElegirCo("Escaleras", "¿A qué piso vas?", OpcionesPisos(piso, destinos), r);
         int destino = destinos[r.valor];
 
-        // La primera muerte: subir sola antes de las 9:00
+        // La primera muerte del juego: subir sola antes de las 9:00
         if (destino > piso && juego.Hora < 9f && !Memoria.Tiene("escaleras_ok") && !Protagonista.EsMateo)
         {
             if (Memoria.Tiene("con_diego"))
@@ -518,6 +533,7 @@ public partial class Historia : MonoBehaviour
         Partida.IrAPiso(destino, "escaleras");
     }
 
+    // Usar el ascensor: necesita la tarjeta de Don Teodoro y no funciona si hoy está en mantenimiento.
     IEnumerator UsarAscensor(int piso)
     {
         if (J.Escondido) yield break;
@@ -540,9 +556,8 @@ public partial class Historia : MonoBehaviour
         Partida.IrAPiso(destino, "ascensor");
     }
 
-    // =================================================================
-    //  PERSONAJES DE LA PLANTA BAJA
-    // =================================================================
+    // Personajes de la Planta Baja
+    // Diego: puede subir con la protagonista por las escaleras y sabe algo de Camila.
     IEnumerator HablarDiego()
     {
         List<string> ops = new List<string>();
@@ -576,6 +591,7 @@ public partial class Historia : MonoBehaviour
         }
     }
 
+    // Don Teodoro (seguridad): presta la tarjeta del ascensor y habla de las cámaras.
     IEnumerator HablarTeodoro()
     {
         List<string> ops = new List<string>();
@@ -627,6 +643,7 @@ public partial class Historia : MonoBehaviour
         }
     }
 
+    // Andrea: sospechosa falsa; se puede comprobar que es inocente.
     IEnumerator HablarAndrea()
     {
         bool puedePreguntar = Memoria.Sabe("andrea_disfraz") && !Memoria.Sabe("andrea_inocente") &&
@@ -651,6 +668,7 @@ public partial class Historia : MonoBehaviour
         Memoria.Aprender("andrea_disfraz");
     }
 
+    // Camila: cada charla se desbloquea con una pista distinta (son 4 en total).
     IEnumerator HablarCamila()
     {
         string[] requisito = { "quemaduras", "motivo", "cicatriz", "usuario" };
@@ -731,9 +749,8 @@ public partial class Historia : MonoBehaviour
         UI.Toast("Charlas con Camila: " + Memoria.CuantosRecuerdos(Ids.CharlasCamila) + "/4", 3f);
     }
 
-    // =================================================================
-    //  LA BIENVENIDA (FINAL)
-    // =================================================================
+    // La Bienvenida (final)
+    // Puerta del auditorio: se abre a las 18:00 y solo con los 4 sellos.
     IEnumerator PuertaAuditorio()
     {
         if (juego.Hora < juego.horaBienvenida)
@@ -754,7 +771,7 @@ public partial class Historia : MonoBehaviour
     }
 }
 
-// Muestra u oculta el dibujo según una condición (se revisa cada pocos cuadros)
+// Muestra u oculta un dibujo según una condición, revisándola cada pocos cuadros.
 public class VisibleSi : MonoBehaviour
 {
     public System.Func<bool> cuando;

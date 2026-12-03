@@ -1,8 +1,9 @@
 using UnityEngine;
 
+// Arte de la interfaz: paneles, lluvia, degradados, papel del cuaderno y viñeta.
 public static partial class Arte
 {
-    // Panel oscuro con borde fino (se estira con 9-slice): marco negro, borde de color,
+    // Panel oscuro con borde fino que se estira sin deformarse (9-slice): marco negro, borde de color,
     // una línea interior más tenue y el fondo con una textura sucia muy suave.
     public static Sprite Panel(Color fondo, Color borde)
     {
@@ -13,7 +14,7 @@ public static partial class Arte
         Lienzo L = new Lienzo(N, N);
         Color negro = new Color(0.01f, 0.008f, 0.012f, Mathf.Max(fondo.a, 0.85f));
         Color interior = Col.Alfa(Col.Mezcla(borde, fondo, 0.6f), Mathf.Max(fondo.a, 0.6f));
-        bool claro = fondo.r + fondo.g + fondo.b > 1.6f;     // papeles (cuaderno): sin textura oscura
+        bool claro = fondo.r + fondo.g + fondo.b > 1.6f;   // los paneles claros (el cuaderno) no llevan textura oscura
         for (int y = 0; y < N; y++)
             for (int x = 0; x < N; x++)
             {
@@ -32,12 +33,12 @@ public static partial class Arte
                 if (d <= 2 && d >= 1 && dx + dy < 4) c = Col.Oscuro(borde, 0.7f);
                 L.P(x, y, c);
             }
-        // brillo en el borde de arriba
+        // Brillo en el borde de arriba
         for (int x = 3; x < N - 3; x++) L.P(x, N - 2, Col.Claro(borde, 0.18f));
         return Crear(k, L, PivotCentro, 100f, new Vector4(8, 8, 8, 8));
     }
 
-    // Lluvia: textura que se repite (se desliza en el menú para que parezca que llueve)
+    // Lluvia: textura que se repite y se desliza en el menú.
     static Texture2D lluvia;
     public static Texture2D TexturaLluvia()
     {
@@ -65,7 +66,7 @@ public static partial class Arte
         return lluvia;
     }
 
-    // Degradado vertical (niebla abajo) u horizontal (sombra a la izquierda del menú)
+    // Degradado vertical (niebla abajo) u horizontal (sombra a la izquierda del menú).
     public static Sprite Degradado(string clave, bool horizontal, Color c, float potencia)
     {
         Sprite s;

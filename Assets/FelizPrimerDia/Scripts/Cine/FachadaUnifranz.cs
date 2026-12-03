@@ -1,26 +1,23 @@
 using UnityEngine;
 
-// =====================================================================
-//  LA ENTRADA DE LA UNIFRANZ (vista de frente), para la pantalla de inicio
-//  (de noche) y la cinemática de llegada (de día).
-//  Edificio blanco de 7 pisos con la torre gris, la marquesina oscura con el
-//  letrero, banderas, la entrada de vidrio y "UNIFRANZ" abajo a la izquierda.
-//  Detrás: el cielo de La Paz con el Illimani.
-// =====================================================================
+// Fachada de la Unifranz vista de frente, para la pantalla de inicio (de noche)
+// y la cinemática de llegada (de día).
+// Edificio blanco con la torre gris, la marquesina oscura con el letrero, banderas,
+// la entrada de vidrio y el cielo de La Paz con el Illimani detrás.
 public static class FachadaUnifranz
 {
     public const float Ancho = 16f;        // unidades (256 px / 16)
 
-    // Dónde está dibujada en la escena de la Planta Baja (lejos del campus)
+    // Dónde queda dibujada en la escena de la Planta Baja (lejos del campus)
     public static readonly Vector2 OrigenNoche = new Vector2(-6000f, 0f);
     public static readonly Vector2 OrigenDia = new Vector2(-6000f, 100f);
 
     static Transform padre;
     static Cine cine;
 
-    // Arma todo en "o" (centro de la base del edificio). Devuelve el punto de la puerta.
-    // En OrigenNoche / OrigenDia queda dibujada en la escena (se puede ver y editar);
-    // en cualquier otro lugar (recuerdos) se arma solo para la cinemática.
+    // Arma la fachada con su centro en "o" (la base del edificio) y devuelve el punto de la puerta.
+    // En OrigenNoche y OrigenDia queda dibujada en la escena; en otro lugar (recuerdos)
+    // se arma solo para la cinemática.
     public static Vector2 Construir(Cine c, Vector2 o, bool noche)
     {
         bool enEscena = (noche && (o - OrigenNoche).sqrMagnitude < 0.01f) || (!noche && (o - OrigenDia).sqrMagnitude < 0.01f);
@@ -103,13 +100,14 @@ public static class FachadaUnifranz
 
     static SpriteRenderer Plano(string nombre, Sprite s, Vector2 pos, int orden) { return R(Util.Plano(nombre, padre, s, pos, orden)); }
 
-    // Lo que no queda en la escena se borra al terminar la cinemática
+    // Lo que no queda en la escena se borra al terminar la cinemática.
     static SpriteRenderer R(SpriteRenderer sr)
     {
         if (cine != null && sr != null) cine.Registrar(sr.gameObject);
         return sr;
     }
 
+    // Farol de la calle (de noche, con su luz).
     static void Farol(Vector2 pie, bool noche)
     {
         R(Util.Rect("Poste", padre, pie + new Vector2(0f, 1.7f), new Vector2(0.14f, 3.4f), Util.Hex("#2b2d42"), OrdenPorY.Orden(pie.y)));
@@ -123,15 +121,13 @@ public static class FachadaUnifranz
         refl.transform.localScale = new Vector3(1.6f, 0.7f, 1f);
     }
 
-    // =================================================================
-    //  ARTE
-    // =================================================================
+    // Arte
     static float Azar(int n)
     {
         unchecked { uint x = (uint)n * 2654435761u; x ^= x >> 15; x *= 2246822519u; x ^= x >> 13; return (x & 0xFFFF) / 65535f; }
     }
 
-    // Fachada dibujada (Resources/Fondos/Unifranz_Frente_Dia/Noche.png), 18 m de ancho
+    // Fachada dibujada (Resources/Fondos/Unifranz_Frente_Dia o _Noche), de 18 m de ancho.
     const float AnchoDibujado = 12.3f;          // ~10 m de alto (5 pisos y la planta baja)
     public static bool EdificioDibujado(bool noche) { return ArtePng.Textura("Fondos/Unifranz_Frente_" + (noche ? "Noche" : "Dia")) != null; }
 
@@ -143,7 +139,7 @@ public static class FachadaUnifranz
         string k = "fachada_unifranz_" + noche;
         if (Arte.EnCache(k, out s)) return s;
         Lienzo L = new Lienzo(256, 180);
-        // De noche: concreto azulado oscuro y ventanas con luz cálida (como en el afiche)
+        // De noche: concreto azulado oscuro y ventanas con luz cálida
         Color pared = Col.H(noche ? "#5d6478" : "#f4f5f7"), paredS = Col.H(noche ? "#454b5c" : "#d5d9e0");
         Color marco = Col.H(noche ? "#1b1f2a" : "#5c6675");
         Color vidOsc = Col.H(noche ? "#0e131d" : "#86b2d3"), vidBrillo = Col.H(noche ? "#1b2333" : "#c8e2f3");
@@ -247,15 +243,15 @@ public static class FachadaUnifranz
         return Arte.Crear(k, L, Arte.PivotPies);
     }
 
-    // Cielo de La Paz con el Illimani al fondo (320x200 px, se dibuja a 1,6x)
+    // Cielo de La Paz con el Illimani al fondo (320 x 200 px, dibujado a 1,6x).
     public const float EscalaCielo = 1.6f;
     public static Sprite Cielo(bool noche)
     {
         Sprite s;
         string k = "cielo_lapaz3_" + noche;
         if (Arte.EnCache(k, out s)) return s;
-        // 960 px de ancho (96 m en el mundo): alcanza para pantallas muy anchas sin bordes negros.
-        // El dibujo original (320 px) queda en el centro: OX corre todo 320 px a la derecha.
+        // 960 px de ancho (96 m en el mundo) para que alcance en pantallas muy anchas.
+        // El dibujo original de 320 px queda en el centro.
         const int W = 960, H = 200, OX = 320;
         Lienzo L = new Lienzo(W, H);
         Color arriba = Col.H(noche ? "#05070f" : "#4ea3dc"), abajo = Col.H(noche ? "#1c2645" : "#cfe8f7");
@@ -299,7 +295,7 @@ public static class FachadaUnifranz
             for (int p = 0; p < picos.Length; p++) h = Mathf.Max(h, altos[p] - Mathf.Abs(x - picos[p]) * 0.75f + Mathf.Sin(x * 0.9f) * 1.2f);
             for (int y = 0; y < (int)h; y++) L.P(x, y, y > h - 16f ? (Azar(x * 7 + y) < 0.04f ? roca : nieve) : roca);
         }
-        // Laderas de La Paz llenas de lucecitas (las casas de los cerros)
+        // Laderas de La Paz llenas de luces (las casas de los cerros)
         if (noche)
         {
             Color cerro = Col.H("#10142a");

@@ -3,11 +3,11 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Base de todos los minijuegos. Abren un panel, pausan el juego y devuelven éxito o fallo.
-//
-// Uso típico dentro de una corrutina:
+// Clase base de todos los minijuegos. Cada minijuego abre un panel, bloquea el juego
+// (el reloj se detiene) y al final devuelve si se ganó o se perdió.
+// Cada tipo de minijuego solo programa Construir() (qué dibuja) y Tick() (su lógica en cada cuadro).
+// Ejemplo de uso dentro de una corrutina:
 //   MJRitmo mj = Minijuego.Crear<MJRitmo>("RCP al ritmo", "Presiona ESPACIO...");
-//   mj.objetivo = 8;
 //   Resultado<bool> r = new Resultado<bool>();
 //   yield return mj.Jugar(r);
 //   if (r.valor) { ... }
@@ -19,16 +19,18 @@ public abstract class Minijuego : MonoBehaviour
     public Color colorBorde = new Color(1f, 0.82f, 0.4f);
 
     protected RectTransform panel;
-    protected RectTransform area;      // zona central para dibujar el minijuego
+    protected RectTransform area;   // zona central donde cada minijuego dibuja lo suyo
     protected Text txtTitulo, txtInstrucciones, txtEstado, txtResultado;
     protected bool activo;
-    public static Minijuego Actual;          // el que está en pantalla (los controles táctiles muestran 1-4)
+    public static Minijuego Actual;   // el minijuego en pantalla (los controles táctiles lo usan para mostrar los números)
+    // Los minijuegos que se responden con números 1-4.
     public bool UsaNumeros { get { return this is MJPreguntas || this is MJOrdenar; } }
     protected float tiempo;
 
     Action<bool> alTerminar;
     int frameInicio;
 
+    // Crea un minijuego del tipo indicado dentro de la interfaz.
     public static T Crear<T>(string titulo, string instrucciones) where T : Minijuego
     {
         GameObject go = new GameObject("Minijuego: " + titulo);
@@ -39,6 +41,7 @@ public abstract class Minijuego : MonoBehaviour
         return mj;
     }
 
+    // Empieza el minijuego: ajusta el tiempo según la dificultad, bloquea el juego y dibuja el panel.
     public void Comenzar(Action<bool> fin)
     {
         alTerminar = fin;
@@ -51,6 +54,7 @@ public abstract class Minijuego : MonoBehaviour
         frameInicio = Time.frameCount;
     }
 
+    // Juega el minijuego y espera a que termine. El resultado queda en resultado.valor.
     public IEnumerator Jugar(Resultado<bool> resultado)
     {
         bool listo = false;
@@ -58,6 +62,7 @@ public abstract class Minijuego : MonoBehaviour
         while (!listo) yield return null;
     }
 
+    // Panel con título, instrucciones, zona central, texto de estado y texto del resultado.
     void ConstruirPanel()
     {
         Transform ui = Juego.I.ui.transform;
@@ -81,9 +86,12 @@ public abstract class Minijuego : MonoBehaviour
         panel.SetAsLastSibling();
     }
 
+    // Lo que cada minijuego debe programar: qué dibuja al empezar y qué hace en cada cuadro.
     protected abstract void Construir();
     protected abstract void Tick(float dt);
 
+    // Llama a Tick en cada cuadro mientras el minijuego está activo.
+    // El primer cuadro se salta para que la tecla que lo abrió no cuente como respuesta.
     void Update()
     {
         if (!activo) return;
@@ -92,6 +100,7 @@ public abstract class Minijuego : MonoBehaviour
         Tick(Time.deltaTime);
     }
 
+    // Termina el minijuego con éxito o fallo y un mensaje.
     protected void Terminar(bool exito, string mensaje)
     {
         if (!activo) return;
@@ -100,6 +109,8 @@ public abstract class Minijuego : MonoBehaviour
         StartCoroutine(Fin(exito, mensaje));
     }
 
+    // Muestra el resultado en verde o rojo, espera 1,4 segundos, cierra el panel,
+    // desbloquea el juego y avisa el resultado a quien lo llamó.
     IEnumerator Fin(bool exito, string mensaje)
     {
         txtResultado.text = mensaje;
@@ -114,12 +125,14 @@ public abstract class Minijuego : MonoBehaviour
         if (f != null) f(exito);
     }
 
-    // ---------- Ayudas para dibujar ----------
+    // Ayudas para dibujar
+    // Caja de color centrada.
     protected RectTransform Caja(Transform padre, Vector2 pos, Vector2 tam, Color c)
     {
         return Util.PanelCentro(padre, "Caja", c, pos, tam);
     }
 
+    // Texto en una posición de la zona central.
     protected Text TextoEn(Transform padre, string texto, int tam, Color c, Vector2 pos, Vector2 tamCaja, TextAnchor alineacion)
     {
         GameObject go = new GameObject("Texto");
@@ -141,7 +154,7 @@ public abstract class Minijuego : MonoBehaviour
         return t;
     }
 
-    // Barra que se llena de izquierda a derecha (valor 0..1).
+    // Barra que se llena de izquierda a derecha (valor de 0 a 1), para tiempos y medidores.
     protected class Barra
     {
         public RectTransform fondo, relleno;
@@ -162,6 +175,7 @@ public abstract class Minijuego : MonoBehaviour
         public void Pintar(Color c) { relleno.GetComponent<Image>().color = c; }
     }
 
+    // Mezcla una lista al azar (algoritmo de Fisher-Yates).
     protected static void Mezclar<T>(System.Collections.Generic.IList<T> lista)
     {
         for (int i = lista.Count - 1; i > 0; i--)

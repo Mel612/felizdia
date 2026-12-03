@@ -2,19 +2,15 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
-// =====================================================================
-//  TUTORIAL JUGANDO (Día 1, Planta Baja, con Valeria)
-//  En vez de leer, el jugador aprende haciendo. Un aviso corto arriba
-//  dice qué tecla presionar y una flecha amarilla marca adónde ir.
-//    1 Moverse   2 Correr   3 Hablar con alguien   4 Cuaderno (Tab)
-//    5 Mapa (Q)  6 Esconderse en un casillero
-//    → Susto: el Pepino pasa frente al casillero... y se va.
-//    → Explicación del bucle en 2 líneas y el objetivo del día.
-//  Mientras dura, el reloj no avanza. Esc lo salta.
-//  Sale la primera vez que se juega y siempre en dificultad Cachimbo.
-// =====================================================================
+// Tutorial jugando (día 1, Planta Baja, con Valeria). En vez de leer, el jugador aprende haciendo:
+// un aviso arriba dice qué hacer y una flecha amarilla marca adónde ir.
+// Pasos: moverse, correr, hablar con alguien, abrir el cuaderno, abrir el mapa y esconderse
+// en un casillero. Luego el Pepino pasa frente al casillero y se va, y se explica el bucle
+// en dos líneas. Mientras dura, el reloj no avanza y con Esc se salta.
+// Aparece la primera vez que se juega y siempre en dificultad Cachimbo.
 public class Tutorial : MonoBehaviour
 {
+    // Se guarda en PlayerPrefs que el tutorial ya se hizo.
     const string Clave = "fpd_tutorial_hecho";
 
     Juego j;
@@ -25,10 +21,11 @@ public class Tutorial : MonoBehaviour
     bool usado, saltar, ocupadoAntes;
     float t;
 
-    public static bool Activo;            // hay un tutorial en pantalla (el botón ESC del celular lo salta)
+    public static bool Activo;   // hay un tutorial en pantalla (el botón ESC del celular lo salta)
     void OnEnable() { Activo = true; }
     void OnDisable() { Activo = false; }
 
+    // Indica si hay que mostrar el tutorial.
     public static bool Toca(Juego j)
     {
         if (j == null || j.tipoEscena != TipoEscena.Piso || j.piso != 0 || j.jugador == null) return false;
@@ -38,6 +35,7 @@ public class Tutorial : MonoBehaviour
         return !hecho || Dificultad.Actual == Nivel.Cachimbo;
     }
 
+    // Juega el tutorial completo.
     public static IEnumerator Jugar(Juego j)
     {
         GameObject go = new GameObject("Tutorial", typeof(RectTransform));
@@ -64,6 +62,7 @@ public class Tutorial : MonoBehaviour
         j.ui.Toast("OBJETIVO: consigue los 4 sellos y entra al Auditorio a las 18:00.  (Q: mapa con tus misiones)", 7f);
     }
 
+    // Arma la caja del aviso y la flecha.
     void Armar()
     {
         caja = Util.PanelArte(transform, "Aviso", new Color(0.05f, 0.04f, 0.08f, 0.92f), Util.Hex("#ffd166"),
@@ -80,6 +79,7 @@ public class Tutorial : MonoBehaviour
         gf.SetActive(false);
     }
 
+    // Dibuja la flecha amarilla.
     static Sprite SpriteFlecha()
     {
         Lienzo L = new Lienzo(13, 12);
@@ -90,9 +90,10 @@ public class Tutorial : MonoBehaviour
         return Arte.Crear("flecha_tutorial", L, Arte.PivotPies);
     }
 
-    // Texto para teclado o para el celular
+    // Texto para la PC o para el celular.
     static string M(string pc, string celular) { return ControlesTactiles.Activos ? celular : pc; }
 
+    // Muestra el aviso de un paso.
     void Mostrar(string tecla, string texto, int paso)
     {
         txtTecla.text = tecla;
@@ -102,12 +103,14 @@ public class Tutorial : MonoBehaviour
         t = 0f;
     }
 
+    // Detecta cuando se habló con alguien.
     void AlUsar(Interactuable i) { usado = i != null && i.Texto.StartsWith("Hablar"); }
 
+    // Cada cuadro: Esc salta el tutorial y la flecha apunta al objetivo.
     void Update()
     {
         t += Time.unscaledDeltaTime;
-        // Esc salta el tutorial (pero no cuando se usa para cerrar el mapa, el cuaderno o un diálogo)
+        // Esc salta el tutorial, salvo cuando se usa para cerrar el mapa, el cuaderno o un diálogo
         bool ocupado = Cine.Activa || MiniMapa.HayUnoAbierto || j.ui.CuadernoAbierto || j.Bloqueado;
         if (Entrada.Bajada(Tecla.Saltar) && !ocupado && !ocupadoAntes) saltar = true;
         ocupadoAntes = ocupado;
@@ -120,12 +123,12 @@ public class Tutorial : MonoBehaviour
         {
             flecha.gameObject.SetActive(true);
             flecha.transform.position = objetivo.position + new Vector3(0f, 1.6f + Mathf.Abs(Mathf.Sin(t * 4f)) * 0.35f, 0f);
-            flecha.transform.localScale = new Vector3(1f, -1f, 1f);       // apunta hacia abajo
+            flecha.transform.localScale = new Vector3(1f, -1f, 1f);   // la flecha apunta hacia abajo
         }
         else flecha.gameObject.SetActive(false);
     }
 
-    // Interactuable disponible más cercano cuyo texto empiece con...
+    // Interactuable disponible más cercano cuyo texto empiece con cierto texto.
     Transform MasCercano(string empieza)
     {
         Interactuable mejor = null; float d = 1e9f;
@@ -138,6 +141,7 @@ public class Tutorial : MonoBehaviour
         return mejor != null ? mejor.transform : null;
     }
 
+    // Espera hasta que se cumpla la condición del paso.
     IEnumerator Esperar(System.Func<bool> listo)
     {
         while (!listo() && !saltar) yield return null;
@@ -150,6 +154,7 @@ public class Tutorial : MonoBehaviour
         }
     }
 
+    // Los pasos del tutorial, en orden.
     IEnumerator Pasos()
     {
         Jugador pj = j.jugador;
@@ -168,7 +173,7 @@ public class Tutorial : MonoBehaviour
             return corriendo > 0.8f;
         });
 
-        // 3. Hablar: la recepcionista te da la credencial (sin ella no pasas los molinetes)
+        // 3. Hablar: la recepcionista entrega la credencial (sin ella no se pasan los molinetes)
         usado = false;
         bool hayRecepcion = MasCercano("Hablar con Recepcionista") != null && !Memoria.Tiene(Molinetes.Credencial);
         string quien = hayRecepcion ? "Hablar con Recepcionista" : "Hablar";
@@ -218,6 +223,7 @@ public class Tutorial : MonoBehaviour
         while (pj.Escondido && !saltar) yield return null;
     }
 
+    // El Pepino camina por el pasillo, se detiene frente al casillero y sigue de largo.
     IEnumerator PasaElPepino(Vector2 casillero)
     {
         Cine c = Cine.Empezar(false);
@@ -229,13 +235,13 @@ public class Tutorial : MonoBehaviour
         yield return c.Parpadeo(2, 0.15f);
         Sonido.Latido(0.7f);
         yield return c.CaminarLado(pep, sp, casillero.x + 0.4f, 2.2f);
-        // Se detiene frente al casillero...
+        // Se detiene frente al casillero
         pep.sprite = sp.abajo[0];
         Sonido.Efecto("respiracion", 0.6f, 0.8f);
         yield return c.Esperar(1.4f);
         pep.flipX = !pep.flipX;
         yield return c.Esperar(0.6f);
-        // ...y sigue de largo
+        // y sigue de largo
         yield return c.CaminarLado(pep, sp, casillero.x - 10f, 2.6f);
         Sonido.Latido(0f);
         yield return c.Terminar();

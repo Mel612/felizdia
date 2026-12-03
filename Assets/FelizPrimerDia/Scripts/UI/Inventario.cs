@@ -2,24 +2,22 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// =====================================================================
-//  INVENTARIO (estilo Resident Evil) — tecla I (en el celular: botón INV)
-//  Muestra en casillas todo lo que llevas HOY: sellos, pruebas, ropa de las
-//  misiones, objetos, la ofrenda de la ñatita, llaves, botellas y el celular.
-//  Con las flechas eliges una casilla y a la derecha ves qué es y para qué sirve.
-//  Mientras está abierto, el juego se pausa. Lo del inventario se pierde al morir
-//  (lo que aprendiste queda en el cuaderno).
-// =====================================================================
+// Inventario (tecla I; en el celular, desde el menú). Muestra en casillas todo lo que se lleva hoy:
+// sellos, pruebas, prendas de las misiones, objetos, la ofrenda, llaves, botellas y el celular.
+// Con las flechas se elige una casilla y a la derecha se ve qué es y para qué sirve.
+// Mientras está abierto el juego se pausa. Todo esto se pierde al morir.
 public class Inventario : MonoBehaviour
 {
+    // Un objeto del inventario: nombre, descripción, ícono, color y cantidad.
     class Item
     {
         public string nombre, descripcion, icono;
-        public string dibujo;          // PNG propio en Resources/Objetos (si existe)
+        public string dibujo;   // dibujo propio en Resources/Objetos, si existe
         public Color color;
         public int cantidad;
     }
 
+    // Tamaño de la cuadrícula de casillas.
     const int Columnas = 4, Filas = 4;
 
     Juego juego;
@@ -36,6 +34,7 @@ public class Inventario : MonoBehaviour
 
     public static bool HayUnoAbierto;
 
+    // Crea el inventario (cerrado) en la interfaz.
     public static Inventario Crear(Juego j)
     {
         if (j == null || j.ui == null) return null;
@@ -49,6 +48,7 @@ public class Inventario : MonoBehaviour
         return inv;
     }
 
+    // Arma el panel: casillas a la izquierda y detalle a la derecha.
     void Armar()
     {
         Vector2 cero = Vector2.zero, uno = Vector2.one;
@@ -56,7 +56,7 @@ public class Inventario : MonoBehaviour
         txtTitulo = Util.TextoUI(pantalla, "INVENTARIO", 60, Util.Hex("#e9f1ff"), TextAnchor.UpperLeft, new Vector2(0.05f, 0.86f), new Vector2(0.6f, 0.97f), cero, cero);
         txtTitulo.fontStyle = FontStyle.Bold;
 
-        // Casillas (izquierda)
+        // Casillas, a la izquierda
         RectTransform rejilla = Util.PanelArte(pantalla, "Casillas", new Color(0.05f, 0.07f, 0.1f, 0.95f), Util.Hex("#8ecae6"),
                                                new Vector2(0.05f, 0.12f), new Vector2(0.5f, 0.84f), cero, cero);
         for (int f = 0; f < Filas; f++)
@@ -75,7 +75,7 @@ public class Inventario : MonoBehaviour
                 cantidades.Add(n);
             }
 
-        // Detalle (derecha)
+        // Detalle del objeto elegido, a la derecha
         RectTransform lado = Util.PanelArte(pantalla, "Detalle", new Color(0.03f, 0.06f, 0.13f, 0.95f), Util.Hex("#ffd166"),
                                             new Vector2(0.53f, 0.12f), new Vector2(0.95f, 0.84f), cero, cero);
         RectTransform ig = Util.Panel(lado, "Ícono grande", Color.white, new Vector2(0.3f, 0.55f), new Vector2(0.7f, 0.95f), cero, cero);
@@ -91,12 +91,13 @@ public class Inventario : MonoBehaviour
         pantalla.gameObject.SetActive(false);
     }
 
-    // ---------- Qué llevas hoy ----------
+    // Lo que se lleva hoy
     static void Agregar(List<Item> l, string nombre, string desc, string icono, string color, int cantidad = 1, string dibujo = null)
     {
         l.Add(new Item { nombre = nombre, descripcion = desc, icono = icono, color = Util.Hex(color), cantidad = cantidad, dibujo = dibujo });
     }
 
+    // Arma la lista de objetos según lo que hay en Memoria y Partida.
     static List<Item> Contenido()
     {
         List<Item> l = new List<Item>();
@@ -123,7 +124,7 @@ public class Inventario : MonoBehaviour
         if (Memoria.Tiene(Ids.PruebaGrabacion)) Agregar(l, "Grabación", "La grabación del set de Periodismo. Lo que pasó esa noche.", "cinta", "#adb5bd", 1, "GrabacionVideo");
         if (Memoria.Tiene(Ids.PruebaRegistros)) Agregar(l, "Registros de \"c.rojas\"", "El registro de cambios de la lista de la Bienvenida, con el usuario que los hizo.", "usb", "#c77dff", 1, "RegistrosRojas");
 
-        // Ropa y objetos de las misiones
+        // Prendas y objetos de las misiones
         foreach (Misiones.Mision m in Misiones.Lista)
         {
             if (Memoria.Tiene(Misiones.Prenda(m)))
@@ -149,6 +150,7 @@ public class Inventario : MonoBehaviour
 
     static string Mayuscula(string s) { return string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0]) + s.Substring(1); }
 
+    // Nombre del dibujo de cada prenda y de cada objeto de misión.
     static string DibPrenda(string mision)
     {
         switch (mision) { case "toga": return "TogaCorbata"; case "prensa": return "CredencialPrensa"; case "bata": return "BataBarbijo"; default: return "TarjetaLaboratorio"; }
@@ -161,6 +163,7 @@ public class Inventario : MonoBehaviour
 
     static bool TieneDibujo(Item it) { return it.dibujo != null && ArtePng.Textura("Objetos/" + it.dibujo) != null; }
 
+    // Ícono de un objeto: su dibujo si existe, o uno generado por código.
     static Sprite IconoDe(Item it)
     {
         if (TieneDibujo(it))
@@ -182,7 +185,8 @@ public class Inventario : MonoBehaviour
         switch (mision) { case "toga": return "libro"; case "prensa": return "taza"; case "bata": return "libro"; default: return "usb"; }
     }
 
-    // ---------- Abrir / cerrar ----------
+    // Abrir y cerrar
+    // Abre el inventario y pausa el juego (Time.timeScale = 0).
     void Abrir()
     {
         abierto = true;
@@ -198,6 +202,7 @@ public class Inventario : MonoBehaviour
         Dibujar();
     }
 
+    // Cierra el inventario y restaura el tiempo.
     void Cerrar()
     {
         abierto = false;
@@ -210,6 +215,7 @@ public class Inventario : MonoBehaviour
 
     void OnDestroy() { if (abierto) { Time.timeScale = escalaAntes; HayUnoAbierto = false; } }
 
+    // Dibuja las casillas y el detalle del objeto elegido.
     void Dibujar()
     {
         for (int i = 0; i < casillas.Count; i++)
@@ -237,6 +243,7 @@ public class Inventario : MonoBehaviour
         }
     }
 
+    // Abre o cierra con I, y mueve la selección con las flechas.
     void Update()
     {
         if (juego == null || juego.ui == null) return;
@@ -262,10 +269,10 @@ public class Inventario : MonoBehaviour
             casillas[i].color = i == sel ? Color.Lerp(Util.Hex("#3a5a80"), Util.Hex("#ffd166"), p * 0.6f) : new Color(0.12f, 0.16f, 0.22f, 1f);
     }
 
-    // ---------- Íconos dibujados por código (blancos: se tiñen con el color del objeto) ----------
+    // Íconos dibujados por código (blancos; se tiñen con el color del objeto)
     static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
 
-    // Íconos dibujados (Resources/Objetos): se muestran con sus colores, sin teñir
+    // Íconos dibujados en Resources/Objetos: se muestran con sus colores, sin teñir
     static readonly Dictionary<string, string> dibujos = new Dictionary<string, string>
     {
         { "celular", "Celular" }, { "botella", "Botella" }, { "papel", "Nota" }, { "cinta", "Cinta" }, { "usb", "USB" },
@@ -275,6 +282,7 @@ public class Inventario : MonoBehaviour
 
     static bool EsDibujo(string tipo) { string n; return dibujos.TryGetValue(tipo, out n) && ArtePng.Textura("Objetos/" + n) != null; }
 
+    // Dibuja un ícono por código según su tipo.
     static Sprite Icono(string tipo)
     {
         Sprite s;

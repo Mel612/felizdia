@@ -3,18 +3,14 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// =====================================================================
-//  PANTALLA DE INICIO (estilo Resident Evil)
-//  De fondo se ve la entrada de la U de noche, con truenos y el Pepino
-//  parado bajo un farol.
-//  Menú: Continuar · Cargar partida · Nueva partida · (Cuarto secreto) ·
-//        Logros · Opciones · Cómo jugar · Créditos.
-//  El CUARTO SECRETO es un nivel escondido: no aparece en el menú hasta que
-//  lo encuentras jugando la historia.
-// =====================================================================
+// Pantalla de inicio. De fondo se ve la entrada de la universidad de noche, con truenos,
+// lluvia y el Pepino parado bajo un farol.
+// Opciones: continuar, cargar partida, nueva partida, cuarto secreto, logros, opciones,
+// cómo jugar y créditos. El cuarto secreto es un nivel escondido: solo aparece después
+// de encontrarlo jugando la historia.
 public class MenuInicio : MonoBehaviour
 {
-    // Lo que se ve en el menú depende de lo que ya desbloqueaste
+    // Opciones del menú: dependen de lo que ya se desbloqueó
     readonly List<string> ids = new List<string>();
     readonly List<string> nombres = new List<string>();
 
@@ -28,15 +24,16 @@ public class MenuInicio : MonoBehaviour
     float tTrueno = 4f, tPepino = 2f, tTitulo;
     SpriteRenderer pepino, farol;
 
-    // ---------- Fondo ilustrado (Resources/Fondos/Menu_Noche.png, 1600x540, se ve en pixel art) ----------
+    // Fondo ilustrado (Resources/Fondos/Menu_Noche.png, 1600 x 540, en pixel art).
     // Se ajusta a cualquier pantalla: llena el alto y, si sobra ancho, muestra más ciudad a la izquierda.
     // El edificio queda siempre a la derecha y el menú sobre la ciudad y el Illimani.
     const float FondoW = 1600f, FondoH = 540f;
-    const float FocoX = 1480f;                 // borde derecho del edificio (+ farol): siempre visible
+    const float FocoX = 1480f;   // borde derecho del edificio y el farol: siempre visibles
     RectTransform fondo, pepinoUI, farolUI, lobbyUI;
     Image imgPepino;
     float tLobby;
 
+    // Indica si existe el fondo ilustrado.
     public static bool HayFondo { get { return TexturaFondo() != null; } }
 
     static Texture2D TexturaFondo()
@@ -46,7 +43,7 @@ public class MenuInicio : MonoBehaviour
         return t;
     }
 
-    // Un elemento puesto en coordenadas del dibujo (x desde la izquierda, y desde arriba, en px del fondo)
+    // Coloca un elemento en coordenadas del dibujo (x desde la izquierda, y desde arriba, en px del fondo).
     RectTransform EnFondo(string nombre, Sprite s, float x, float yPies, float alto, Color c, Vector2 pivote)
     {
         Image im = Util.Imagen(fondo, nombre, s, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
@@ -63,6 +60,7 @@ public class MenuInicio : MonoBehaviour
         return r;
     }
 
+    // Arma el fondo con sus luces y el Pepino.
     void ArmarFondo(Vector2 cero, Vector2 uno)
     {
         Texture2D tx = TexturaFondo();
@@ -78,18 +76,19 @@ public class MenuInicio : MonoBehaviour
         fondo.pivot = Vector2.zero;
         AjustarFondo();
 
-        // Lobby encendido (el tubo falla de vez en cuando)
+        // Lobby encendido; el tubo falla de vez en cuando
         lobbyUI = EnFondo("Lobby (parpadeo)", Arte.Luz(), 1255f, 462f, 120f, new Color(0.55f, 0.85f, 0.85f, 0.18f), new Vector2(0.5f, 0f));
-        // El Pepino parado en la calle, bajo la lluvia, frente a la U
+        // El Pepino parado en la calle, bajo la lluvia, frente a la universidad
         Sprite sp = Arte.Pepino() != null ? Arte.Pepino().Frente : null;
         pepinoUI = EnFondo("Pepino", sp, 1392f, 506f, 84f, new Color(0.5f, 0.48f, 0.58f, 1f), new Vector2(0.5f, 0f));
         imgPepino = pepinoUI.GetComponent<Image>();
         EnFondo("Sombra del Pepino", Arte.Sombra(), 1392f, 509f, 8f, new Color(0f, 0f, 0f, 0.55f), new Vector2(0.5f, 0.5f));
         pepinoUI.SetAsLastSibling();
-        // Halo del farol de la derecha (parpadea)
+        // Halo del farol de la derecha, que parpadea
         farolUI = EnFondo("Luz del farol", Arte.Luz(), 1498f, 360f, 120f, new Color(1f, 0.82f, 0.5f, 0.25f), new Vector2(0.5f, 0.5f));
     }
 
+    // Ajusta el fondo al tamaño de la pantalla.
     void AjustarFondo()
     {
         if (fondo == null || raiz == null) return;
@@ -97,24 +96,25 @@ public class MenuInicio : MonoBehaviour
         if (r.width <= 1f || r.height <= 1f) { r = new Rect(0, 0, 1920, 1080); }
         float esc = Mathf.Max(r.height / FondoH, r.width / FondoW);
         float dw = FondoW * esc, dh = FondoH * esc;
-        float x = r.width * 0.985f - FocoX * esc;               // el edificio pegado a la derecha
+        float x = r.width * 0.985f - FocoX * esc;   // el edificio pegado a la derecha
         x = Mathf.Clamp(x, r.width - dw, 0f);
         fondo.sizeDelta = new Vector2(dw, dh);
-        fondo.anchoredPosition = new Vector2(x, 0f);           // la calle siempre abajo; si sobra, se corta el cielo
+        fondo.anchoredPosition = new Vector2(x, 0f);   // la calle siempre abajo; si sobra, se corta el cielo
     }
 
-    // Encuadre del fondo: se ve el cielo con la luna, el edificio y la vereda mojada
+    // Encuadre de la cámara cuando no hay fondo ilustrado: el cielo con la luna, el edificio y la vereda
     public static Vector2 CamaraOffset { get { return FachadaUnifranz.EdificioDibujado(true) ? new Vector2(-6.2f, 4.4f) : new Vector2(-0.6f, 5.1f); } }
     public const float CamaraZoom = 7.5f;
 
+    // Muestra el menú y espera a que se elija nueva partida (o se cargue una).
     public static IEnumerator Mostrar(Juego j)
     {
         Cine c = Cine.Empezar(true);
         j.ui.Barras(false);
         j.ui.HudVisible = false;
-        // La entrada de la Unifranz de noche (se arma lejos del campus)
+        // Fachada de la universidad de noche (se arma lejos del campus)
         Vector2 o = FachadaUnifranz.OrigenNoche;
-        bool conFondo = TexturaFondo() != null;          // ilustración del menú: no hace falta armar la fachada
+        bool conFondo = TexturaFondo() != null;   // con la ilustración no hace falta armar la fachada
         if (!conFondo) FachadaUnifranz.Construir(c, o, true);
         c.Camara(o + CamaraOffset, CamaraZoom);
         j.ui.Telon(1f, 0f);
@@ -122,7 +122,7 @@ public class MenuInicio : MonoBehaviour
         Sonido.Musica("m_menu", 2f);
         Sonido.Ambiente(null, 0f);
 
-        // Necesita RectTransform que ocupe toda la pantalla (si no, el texto sale en una columna)
+        // Necesita un RectTransform que ocupe toda la pantalla; si no, el texto sale en una columna
         GameObject go = new GameObject("Menú de inicio", typeof(RectTransform));
         go.transform.SetParent(j.ui.transform, false);
         RectTransform rt = go.GetComponent<RectTransform>();
@@ -134,7 +134,7 @@ public class MenuInicio : MonoBehaviour
         m.juego = j;
         if (!conFondo)
         {
-            m.pepino = c.Actor("Pepino", Arte.Pepino(), o + new Vector2(5.6f, -0.9f));      // bajo el farol
+            m.pepino = c.Actor("Pepino", Arte.Pepino(), o + new Vector2(5.6f, -0.9f));   // bajo el farol
             m.farol = c.Objeto("Luz del farol (parpadeo)", Arte.Luz(), o + new Vector2(5.6f, 0.6f), 30001);
             m.farol.color = new Color(1f, 0.85f, 0.55f, 0.2f);
             m.farol.transform.localScale = new Vector3(2.4f, 2.4f, 1f);
@@ -152,8 +152,8 @@ public class MenuInicio : MonoBehaviour
         j.ui.Telon(1f, 0f);
     }
 
-    // Dibuja el menú en la escena 00_Menu para verlo en el editor (en la pestaña Game).
-    // Es una muestra: al darle Play se borra y el menú de verdad se arma solo.
+    // Dibuja el menú en la escena 00_Menu para verlo en el editor. Es solo una muestra:
+    // al jugar se borra y el menú real se arma desde el código.
     public static GameObject VistaPrevia()
     {
         GameObject go = new GameObject("(muestra) Menú de inicio", typeof(RectTransform));
@@ -170,7 +170,7 @@ public class MenuInicio : MonoBehaviour
         return go;
     }
 
-    // Dibuja el menú (sin lógica) dentro de un padre que ocupa toda la pantalla
+    // Dibuja el menú, sin lógica, dentro de un objeto que ocupa toda la pantalla.
     public static void ArmarEn(Transform padre)
     {
         GameObject g = new GameObject("Menú de inicio", typeof(RectTransform));
@@ -182,6 +182,7 @@ public class MenuInicio : MonoBehaviour
         if (Application.isPlaying) Destroy(m); else DestroyImmediate(m);
     }
 
+    // Arma la lista de opciones según lo que hay guardado y desbloqueado.
     void ArmarOpciones()
     {
         ids.Clear(); nombres.Clear();
@@ -200,13 +201,14 @@ public class MenuInicio : MonoBehaviour
         seleccion = Mathf.Clamp(seleccion, 0, ids.Count - 1);
     }
 
+    // Arma la lluvia, la niebla, el título y la caja de opciones.
     void Construir()
     {
         Vector2 cero = Vector2.zero, uno = Vector2.one;
         raiz = Util.Panel(transform, "Menú", new Color(0.01f, 0.01f, 0.04f, 0.2f), cero, uno, cero, cero);
         ArmarFondo(cero, uno);
 
-        // Lluvia (se mueve en Update), niebla abajo y sombra a la izquierda para leer el menú
+        // Lluvia (se mueve en Update), niebla abajo y sombra a la izquierda para que el menú se lea
         lluvia = new GameObject("Lluvia", typeof(RectTransform)).AddComponent<RawImage>();
         lluvia.transform.SetParent(raiz, false);
         RectTransform rl = lluvia.rectTransform;
@@ -217,7 +219,7 @@ public class MenuInicio : MonoBehaviour
         Util.Imagen(raiz, "Niebla", Arte.Degradado("niebla", false, new Color(0.55f, 0.6f, 0.72f, 0.28f), 1.6f), cero, new Vector2(1f, 0.32f), cero, cero).raycastTarget = false;
         Util.Imagen(raiz, "Sombra del menú", Arte.Degradado("sombra_menu", true, new Color(0f, 0f, 0.01f, fondo != null ? 0.78f : 0.88f), 1.2f), cero, new Vector2(fondo != null ? 0.55f : 0.62f, 1f), cero, cero).raycastTarget = false;
 
-        // Título: FELIZ PRIMER en hueso y DÍA en rojo (letra de cartel)
+        // Título: "FELIZ PRIMER" en color hueso y "DÍA" en rojo
         txtTitulo = Util.Titulo(Util.TextoUI(raiz, "FELIZ PRIMER <color=" + Util.Tema.RojoHex + ">DÍA</color>", 200, Util.Tema.Hueso, TextAnchor.LowerLeft, new Vector2(0.05f, 0.62f), new Vector2(0.97f, 0.9f), cero, cero));
         txtTitulo.horizontalOverflow = HorizontalWrapMode.Wrap;
         txtTitulo.verticalOverflow = VerticalWrapMode.Truncate;
@@ -230,7 +232,7 @@ public class MenuInicio : MonoBehaviour
         Util.Panel(raiz, "Línea roja", Util.Tema.Rojo, new Vector2(0.055f, 0.605f), new Vector2(0.055f, 0.605f), new Vector2(0, -3), new Vector2(560, 3));
         Util.TextoUI(raiz, "UNIFRANZ  <color=" + Util.Tema.RojoHex + ">·</color>  SEDE LA PAZ     <color=#5f5866>SURVIVAL HORROR 2D</color>", 28, Util.Tema.Gris, TextAnchor.UpperLeft, new Vector2(0.055f, 0.53f), new Vector2(0.9f, 0.59f), cero, cero);
 
-        // Opciones: caja con tamaño automático para que nunca se encimen con el pie
+        // Opciones en una caja que se ajusta sola para no encimarse con el pie
         txtOpciones = Util.Titulo(Util.TextoUI(raiz, "", 60, Color.white, TextAnchor.UpperLeft, new Vector2(0.06f, 0.09f), new Vector2(0.5f, 0.51f), cero, cero));
         txtOpciones.verticalOverflow = VerticalWrapMode.Truncate;
         txtOpciones.resizeTextForBestFit = true;
@@ -251,6 +253,7 @@ public class MenuInicio : MonoBehaviour
         Dibujar();
     }
 
+    // Dibuja las opciones con la elegida resaltada.
     void Dibujar()
     {
         System.Text.StringBuilder sb = new System.Text.StringBuilder();
@@ -266,15 +269,17 @@ public class MenuInicio : MonoBehaviour
             : "<color=#777777>MATEO  ·  bloqueado  (termina la historia de Valeria)</color>";
     }
 
+    // Cierra el texto de información (logros, cómo jugar, cargar partida).
     void CerrarInfo()
     {
         infoAbierta = eligiendoNoche = eligiendoEspacio = false;
         panelInfo.gameObject.SetActive(false);
     }
 
+    // Cada cuadro: anima el fondo y lee las teclas para moverse por el menú.
     void Update()
     {
-        if (ocupado) return;                   // cuarto secreto, opciones o créditos en pantalla
+        if (ocupado) return;   // hay otra pantalla abierta (cuarto secreto, opciones o créditos)
         raiz.SetAsLastSibling();
         transform.SetAsLastSibling();
 
@@ -312,8 +317,8 @@ public class MenuInicio : MonoBehaviour
         int n = Entrada.NumeroBajado();
         if (eligiendoNoche || eligiendoEspacio)
         {
-            // Flechas para mover la flecha, E para aceptar, Esc para volver (los números siguen sirviendo)
-            int total = eligiendoNoche ? NocheMonitoreo.NochesDesbloqueadas + 1 : Guardado.Espacios + 1;   // el último es "Volver"
+            // Flechas para moverse, E para aceptar, Esc para volver; los números sirven de atajo
+            int total = eligiendoNoche ? NocheMonitoreo.NochesDesbloqueadas + 1 : Guardado.Espacios + 1;   // la última opción es "Volver"
             if (Entrada.Bajada(Tecla.Arriba)) { selInfo = (selInfo + total - 1) % total; Sonido.Efecto("click", 0.5f, 1f); DibujarInfo(); }
             if (Entrada.Bajada(Tecla.Abajo)) { selInfo = (selInfo + 1) % total; Sonido.Efecto("click", 0.5f, 1f); DibujarInfo(); }
             if (n < 1 && Entrada.Avanzar()) n = selInfo == total - 1 ? 99 : selInfo + 1;
@@ -331,13 +336,14 @@ public class MenuInicio : MonoBehaviour
             if (Entrada.Avanzar() || Entrada.Bajada(Tecla.Saltar) || n > 0) { CerrarInfo(); Sonido.Efecto("click"); }
             return;
         }
-        if (Entrada.Bajada(Tecla.Saltar)) { StartCoroutine(PreguntarSalir()); return; }     // Esc en el menú: ¿salir?
+        if (Entrada.Bajada(Tecla.Saltar)) { StartCoroutine(PreguntarSalir()); return; }   // Esc en el menú pregunta si se quiere salir
         if (Entrada.Bajada(Tecla.Arriba)) { seleccion = (seleccion + ids.Count - 1) % ids.Count; Sonido.Efecto("click", 0.6f, 1f); Dibujar(); }
         if (Entrada.Bajada(Tecla.Abajo)) { seleccion = (seleccion + 1) % ids.Count; Sonido.Efecto("click", 0.6f, 1f); Dibujar(); }
         if (n >= 1 && n <= ids.Count) { seleccion = n - 1; Dibujar(); Elegir(); }
         else if (Entrada.Avanzar()) Elegir();
     }
 
+    // Juega una noche del cuarto secreto desde el menú.
     IEnumerator JugarNoche(int n)
     {
         ocupado = true;
@@ -345,7 +351,7 @@ public class MenuInicio : MonoBehaviour
         {
             juego.ui.Telon(1f, 0.5f);
             yield return new WaitForSeconds(0.6f);
-            Partida.IrACuarto(n, true);           // la escena dibujada del cuarto secreto
+            Partida.IrACuarto(n, true);   // la escena dibujada del cuarto secreto
             yield break;
         }
         raiz.gameObject.SetActive(false);
@@ -357,6 +363,7 @@ public class MenuInicio : MonoBehaviour
         ocupado = false;
     }
 
+    // Carga la partida de un espacio.
     IEnumerator CargarEspacio(int espacio)
     {
         ocupado = true;
@@ -371,6 +378,7 @@ public class MenuInicio : MonoBehaviour
         }
     }
 
+    // Abre el panel de opciones.
     IEnumerator AbrirOpciones()
     {
         ocupado = true;
@@ -381,7 +389,7 @@ public class MenuInicio : MonoBehaviour
         ocupado = false;
     }
 
-    // Nueva partida con algo guardado: avisa que se va a borrar y pregunta
+    // Nueva partida cuando ya hay algo guardado: avisa que se va a borrar y pregunta.
     IEnumerator ConfirmarNueva()
     {
         ocupado = true;
@@ -398,6 +406,7 @@ public class MenuInicio : MonoBehaviour
         ocupado = false;
     }
 
+    // Pregunta si se quiere salir del juego.
     IEnumerator PreguntarSalir()
     {
         ocupado = true;
@@ -414,6 +423,7 @@ public class MenuInicio : MonoBehaviour
         ocupado = false;
     }
 
+    // Muestra los créditos.
     IEnumerator VerCreditos()
     {
         ocupado = true;
@@ -425,8 +435,9 @@ public class MenuInicio : MonoBehaviour
         ocupado = false;
     }
 
-    int selInfo;    // opción marcada en Cargar partida / Cuarto secreto
+    int selInfo;   // opción marcada en Cargar partida o Cuarto secreto
 
+    // Dibuja la pantalla de información de la opción elegida.
     void DibujarInfo()
     {
         string t;
@@ -455,6 +466,7 @@ public class MenuInicio : MonoBehaviour
         }
     }
 
+    // Ejecuta la opción elegida del menú.
     void Elegir()
     {
         Sonido.Efecto("blip", 0.6f, 0.8f);
@@ -502,7 +514,7 @@ public class MenuInicio : MonoBehaviour
     }
 }
 
-// Tamaño de un elemento del fondo del menú como fracción del fondo (sigue al fondo al cambiar la pantalla)
+// Tamaño de un elemento del fondo como fracción del fondo, para que acompañe al fondo si cambia la pantalla.
 public class TamFondo : MonoBehaviour
 {
     float fw, fh;

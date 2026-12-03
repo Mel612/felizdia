@@ -1,22 +1,20 @@
 using System.Collections;
 using UnityEngine;
 
-// =====================================================================
-//  CINEMÁTICAS DE LOS FINALES
-//  Se arman en un "estudio" lejos del campus (x = 30000) con vista de lado,
-//  como las persecuciones: pared al fondo, piso, muebles y personajes.
-//  Cada final tiene varios planos (escenas cortas) y termina en negro;
-//  después aparece la pantalla del final con su texto.
-// =====================================================================
+// Cinemáticas de los finales. Se arman en un "estudio" lejos del campus (x = 30000), con vista
+// de lado como las persecuciones: pared al fondo, piso, muebles y personajes.
+// Cada final tiene varios planos (escenas cortas) y termina en negro; después aparece la pantalla
+// del final con su texto.
 public static class CineFinales
 {
     static Vector2 B;              // origen del plano actual
     static Transform set;          // carpeta con los objetos del plano actual
     static int planos;
 
+    // Posición del estudio en el mundo.
     public static Vector2 Origen { get { return B; } }
 
-    // ---------- Modo galería: los planos quedan dibujados uno al lado del otro ----------
+    // Modo galería: los planos quedan dibujados uno al lado del otro
     public static bool ModoGaleria;
     public static float FilaGaleria;
     public static string EtiquetaGaleria = "";
@@ -25,6 +23,7 @@ public static class CineFinales
     public static void NuevaFila(float y) { FilaGaleria = y; planosFila = 0; }
     public static Transform Set { get { return set; } }
 
+    // Reproduce la cinemática de un final por su id.
     public static IEnumerator Reproducir(string final)
     {
         Juego j = Juego.I;
@@ -47,9 +46,7 @@ public static class CineFinales
         j.ui.Telon(1f, 0f);          // queda en negro hasta la pantalla del final
     }
 
-    // =================================================================
-    //  FINAL BUENO: las pruebas en la pantalla gigante
-    // =================================================================
+    // Final bueno: las pruebas en la pantalla gigante
     static IEnumerator Bueno(Cine c)
     {
         Sonido.Musica(null, 0.5f);
@@ -106,9 +103,7 @@ public static class CineFinales
         yield return c.Esperar(2.5f);
     }
 
-    // =================================================================
-    //  FINAL VERDADERO: perdón
-    // =================================================================
+    // Final verdadero: el perdón
     static IEnumerator Verdadero(Cine c)
     {
         Sonido.Musica(null, 0.5f);
@@ -161,9 +156,7 @@ public static class CineFinales
         yield return c.Esperar(1.5f);
     }
 
-    // =================================================================
-    //  FINAL DE LA ÑATITA: las dos despiertan
-    // =================================================================
+    // Final de la ñatita: las dos despiertan
     static IEnumerator Natita(Cine c)
     {
         Sonido.Musica("m_oscuro", 1f);
@@ -261,9 +254,7 @@ public static class CineFinales
         yield return c.Esperar(2.6f);
     }
 
-    // =================================================================
-    //  FINAL OSCURO: la nueva Pepino
-    // =================================================================
+    // Final oscuro: la nueva Pepino
     static IEnumerator Oscuro(Cine c)
     {
         Sonido.Musica(null, 0.3f);
@@ -305,9 +296,7 @@ public static class CineFinales
         m.enabled = true;
     }
 
-    // =================================================================
-    //  FINAL MALO: bucle eterno
-    // =================================================================
+    // Final malo: bucle eterno
     static IEnumerator Malo(Cine c)
     {
         Sonido.Musica("m_morenada", 0.5f);
@@ -341,9 +330,7 @@ public static class CineFinales
         }
     }
 
-    // =================================================================
-    //  FINAL PESADILLA: el último bucle
-    // =================================================================
+    // Final pesadilla: el último bucle
     static IEnumerator Pesadilla(Cine c)
     {
         Sonido.Musica("m_oscuro", 1f);
@@ -368,9 +355,8 @@ public static class CineFinales
         yield return c.Esperar(1.5f);
     }
 
-    // =================================================================
-    //  DECORADOS
-    // =================================================================
+    // Decorados y ayudas para armar los planos
+    // Empieza un plano nuevo (borra el decorado anterior).
     public static void Nuevo()
     {
         BorrarSet();
@@ -395,11 +381,12 @@ public static class CineFinales
 
     public static void BorrarSet()
     {
-        if (ModoGaleria) { set = null; return; }          // en la galería se quedan todos
+        if (ModoGaleria) { set = null; return; }   // en la galería se quedan todos
         if (set != null) Object.Destroy(set.gameObject);
         set = null;
     }
 
+    // Pared, piso y techo del plano.
     public static void Fondo(Cine c, Color pared, Sprite piso, bool techo)
     {
         Horno.Suspender();
@@ -409,6 +396,7 @@ public static class CineFinales
         Horno.Reanudar();
     }
 
+    // Decorados de lugares: auditorio, detrás del telón, dormitorio y calle.
     public static void Auditorio(Cine c, bool conPublico)
     {
         Nuevo();
@@ -455,6 +443,7 @@ public static class CineFinales
         if (!noche) Obj(Arte.Planta(), -1.5f, 0f, -2890);
     }
 
+    // Objeto en una posición del plano.
     public static SpriteRenderer Obj(Sprite s, float x, float y, int orden)
     {
         Horno.Suspender();
@@ -463,7 +452,7 @@ public static class CineFinales
         return sr;
     }
 
-    // Personaje de lado, parado en el piso
+    // Personaje de lado, parado en el piso.
     public static SpriteRenderer Pj(SpritesPersonaje s, float x, bool mirarIzquierda)
     {
         bool flip;
@@ -472,6 +461,7 @@ public static class CineFinales
         return sr;
     }
 
+    // Texto y pantalla dentro del plano.
     public static TextMesh Texto(string t, float x, float y, float tam, Color col)
     {
         Horno.Suspender();
@@ -489,7 +479,7 @@ public static class CineFinales
         Horno.Reanudar();
     }
 
-    // Personaje acostado en la cama (rotado)
+    // Personaje acostado en la cama (rotado).
     public static SpriteRenderer Acostada(SpritesPersonaje s)
     {
         SpriteRenderer sr = Obj(s.Frente, -0.9f, 0.85f, 3);
@@ -497,6 +487,7 @@ public static class CineFinales
         return sr;
     }
 
+    // Sienta a un personaje.
     public static void Sentarse(SpriteRenderer sr, SpritesPersonaje s)
     {
         sr.transform.localRotation = Quaternion.identity;
@@ -504,6 +495,7 @@ public static class CineFinales
         sr.sprite = s.Frente;
     }
 
+    // Reloj despertador con la hora.
     public static TextMesh Reloj(string texto)
     {
         Horno.Suspender();

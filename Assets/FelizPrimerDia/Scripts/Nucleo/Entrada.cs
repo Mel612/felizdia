@@ -4,8 +4,8 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 #endif
 
-// Teclas que usa el juego. Funciona con el Input System nuevo (por defecto en Unity 6)
-// y también con el Input Manager antiguo.
+// Lectura de teclas del juego. Funciona con el Input System nuevo de Unity 6
+// y también con el Input Manager antiguo, según cuál esté activo en el proyecto.
 public enum Tecla
 {
     Arriba, Abajo, Izquierda, Derecha,
@@ -16,22 +16,25 @@ public enum Tecla
     Correr,        // Shift
     N1, N2, N3, N4, N5, N6,
     Reiniciar,     // R
-    Silencio,      // M (sonido)
-    Saltar,        // Esc (saltar cinemática)
-    Pausa,         // P (pausa: opciones, volver al menú)
-    Mapa,          // Q (mapa grande)
-    Lanzar,        // F (lanzar un objeto para distraer al Pepino)
-    Celular,       // C (celular de Valeria)
-    Flash,         // X (flash de la cámara del celular)
+    Silencio,   // M (silenciar el sonido)
+    Saltar,   // Esc (saltar cinemáticas y volver)
+    Pausa,   // P (pausa)
+    Mapa,   // Q (mapa)
+    Lanzar,   // F (lanzar una botella para distraer al Pepino)
+    Celular,   // C (celular)
+    Flash,   // X (flash del celular)
     Inventario     // I (inventario)
 }
 
 public static class Entrada
 {
-    // Teclado + controles táctiles del celular (ver ControlesTactiles.cs)
+    // Presionada: la tecla está apretada. Bajada: se apretó justo en este cuadro.
+    // Ambas revisan el teclado y los botones táctiles del celular.
     public static bool Presionada(Tecla t) { return Revisar(t, false) || Tactil.Revisar(t, false); }
     public static bool Bajada(Tecla t) { return Revisar(t, true) || Tactil.Revisar(t, true); }
 
+    // Dirección de movimiento a partir de WASD, flechas o joystick.
+    // En diagonal se normaliza para no ir más rápido.
     public static Vector2 Movimiento()
     {
         float x = 0f, y = 0f;
@@ -40,11 +43,11 @@ public static class Entrada
         if (Presionada(Tecla.Arriba)) y += 1f;
         if (Presionada(Tecla.Abajo)) y -= 1f;
         Vector2 v = new Vector2(x, y);
-        if (Tactil.Joystick.sqrMagnitude > 0.04f) v = Tactil.Joystick;     // el joystick da movimiento suave
+        if (Tactil.Joystick.sqrMagnitude > 0.04f) v = Tactil.Joystick;   // el joystick da un movimiento gradual
         return v.sqrMagnitude > 1f ? v.normalized : v;
     }
 
-    // Devuelve 1..5 si se presionó una tecla numérica este frame, si no 0.
+    // Devuelve 1 a 6 si se presionó una tecla numérica en este cuadro, o 0 si no.
     public static int NumeroBajado()
     {
         if (Bajada(Tecla.N1)) return 1;
@@ -56,7 +59,7 @@ public static class Entrada
         return 0;
     }
 
-    // Flecha (o WASD) presionada este frame. Devuelve Arriba/Abajo/Izquierda/Derecha o -1.
+    // Devuelve la flecha (o WASD) presionada en este cuadro, o -1 si no hubo ninguna.
     public static int DireccionBajada()
     {
         if (Bajada(Tecla.Arriba)) return (int)Tecla.Arriba;
@@ -66,11 +69,13 @@ public static class Entrada
         return -1;
     }
 
+    // Teclas para avanzar en diálogos y pantallas: E, Espacio o Enter.
     public static bool Avanzar()
     {
         return Bajada(Tecla.Interactuar) || Bajada(Tecla.Accion) || Bajada(Tecla.Confirmar);
     }
 
+// Versión con el Input System nuevo.
 #if ENABLE_INPUT_SYSTEM
     static bool B(KeyControl c, bool bajada)
     {
@@ -112,6 +117,7 @@ public static class Entrada
         return false;
     }
 #else
+    // Versión con el Input Manager antiguo.
     static bool K(KeyCode c, bool bajada)
     {
         return bajada ? Input.GetKeyDown(c) : Input.GetKey(c);
@@ -150,6 +156,7 @@ public static class Entrada
     }
 #endif
 
+    // Símbolo de flecha para mostrar en pantalla.
     public static string Simbolo(int direccion)
     {
         switch ((Tecla)direccion)

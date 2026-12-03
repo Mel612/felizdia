@@ -1,16 +1,15 @@
 using System.Collections;
 using UnityEngine;
 
-// =====================================================================
-//  CINEMÁTICAS DE MATEO
-//    Prologo      la noche que vio morir a Valeria por las cámaras
-//    Desbloqueo   el aviso de nuevo personaje (al terminar con Valeria)
-//    Finales      En vivo · Testigo · Solo un espectador · Borrado
-// =====================================================================
+// Cinemáticas de Mateo:
+// - Prologo: la noche en que vio morir a Valeria por las cámaras.
+// - Desbloqueo: el aviso de nuevo personaje al terminar con Valeria.
+// - Finales: En vivo, Testigo, Solo un espectador y Borrado.
 public static class CineMateo
 {
     static Vector2 O { get { return CineFinales.Origen; } }
 
+    // Rectángulo de color en el plano.
     static SpriteRenderer R(float x, float y, float w, float h, string hex, int orden)
     {
         Horno.Suspender();
@@ -19,7 +18,7 @@ public static class CineMateo
         return r;
     }
 
-    // El cuarto de monitoreo visto de lado: escritorio con 3 monitores verdes
+    // Cuarto de monitoreo visto de lado: escritorio con 3 monitores verdes.
     static void CuartoMonitoreo(Cine c)
     {
         CineFinales.Nuevo();
@@ -34,7 +33,7 @@ public static class CineMateo
         CineFinales.Obj(Arte.Afiche(0), -3.5f, 3f, -2965);
     }
 
-    // ---------------------------------------------------------------
+    // Prólogo de Mateo.
     public static IEnumerator Prologo(Juego j)
     {
         Cine c = Cine.Empezar(true);
@@ -88,7 +87,7 @@ public static class CineMateo
         j.ui.Toast("Estás en el bucle. Recupera los 4 videos en las computadoras y consigue aliados. A las 18:00: la cabina del auditorio.", 7f);
     }
 
-    // Aviso de nuevo personaje (después de un final de Valeria)
+    // Aviso de nuevo personaje (después de un final de Valeria).
     public static IEnumerator Desbloqueo(Juego j)
     {
         Cine c = Cine.Empezar(true);
@@ -109,9 +108,8 @@ public static class CineMateo
         j.ui.Telon(1f, 0f);
     }
 
-    // =================================================================
-    //  FINALES DE MATEO
-    // =================================================================
+    // Finales de Mateo
+    // Reproduce el final de Mateo por su id.
     public static IEnumerator Final(string final)
     {
         Juego j = Juego.I;
@@ -130,6 +128,7 @@ public static class CineMateo
         j.ui.Telon(1f, 0f);
     }
 
+    // En vivo y Testigo: proyecta la verdad en la Bienvenida.
     static IEnumerator EnVivo(Cine c, bool testigo)
     {
         Sonido.Musica(null, 0.5f);
@@ -182,6 +181,7 @@ public static class CineMateo
         }
     }
 
+    // Solo un espectador: se queda mirando.
     static IEnumerator Espectador(Cine c)
     {
         Sonido.Musica("m_oscuro", 1f);
@@ -206,6 +206,7 @@ public static class CineMateo
         yield return c.Esperar(2.6f);
     }
 
+    // Borrado: acepta la plata de Sebastián.
     static IEnumerator Borrado(Cine c)
     {
         Sonido.Musica(null, 0.5f);

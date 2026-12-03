@@ -1,25 +1,25 @@
 using UnityEngine;
 
+// Dificultades que se pueden elegir al empezar.
 public enum Nivel { Cachimbo, Universitario, Titulacion, Pesadilla }
 
-// Nivel de los retos de cada carrera (lo que te piden los guías en cada facultad).
+// Nivel de las pruebas académicas que piden los guías de cada facultad.
 public enum NivelReto { Basico, Intermedio, Avanzado }
 
-// =====================================================================
-//  DIFICULTAD Y MODO DE JUEGO (se eligen al empezar la partida)
-//    Cachimbo      fácil: Pepino lento, más tiempo, pistas extra y objetivo marcado
-//    Universitario normal
-//    Titulación    difícil: Pepino rápido y atento, menos tiempo
-//    Pesadilla     solo 5 bucles y 6 Pepinos en la fiesta
-//  Contrarreloj: cuenta el tiempo real de toda la partida y guarda tu récord.
-// =====================================================================
+// Dificultad y modo de juego, que se eligen al empezar la partida:
+// - Cachimbo: Pepino lento que no aprende, más tiempo, pistas extra y objetivo marcado.
+// - Universitario: dificultad normal.
+// - Titulación: Pepino más rápido, ve más lejos y hay menos tiempo.
+// - Pesadilla: solo 5 bucles y 6 Pepinos en la fiesta.
+// El modo Contrarreloj mide el tiempo real de toda la partida y guarda el récord.
 public static class Dificultad
 {
     public static Nivel Actual = Nivel.Universitario;
     public static bool Contrarreloj;
-    public static bool Elegida;          // ya se eligió en esta partida
-    public static float TiempoTotal;     // segundos reales jugados (contrarreloj)
+    public static bool Elegida;   // true cuando ya se eligió la dificultad en esta partida
+    public static float TiempoTotal;   // segundos reales jugados (modo contrarreloj)
 
+    // Nombre, color y descripción de cada dificultad, en el mismo orden del enum Nivel.
     public static readonly string[] Nombres = { "CACHIMBO", "UNIVERSITARIO", "TITULACIÓN", "PESADILLA" };
     public static readonly string[] Colores = { "#7bd389", "#ffd166", "#f4a261", "#ff4d4d" };
     public static readonly string[] Descripciones =
@@ -33,14 +33,11 @@ public static class Dificultad
     public static string Nombre { get { return Nombres[(int)Actual]; } }
     public static string ColorHex { get { return Colores[(int)Actual]; } }
 
-    // ---------- Retos de las carreras ----------
-    // Cada carrera tiene 3 niveles de reto según la dificultad elegida:
-    //   Cachimbo = BÁSICO (lógica, diagramas de flujo y para qué sirve cada cosa)
-    //   Universitario = INTERMEDIO
-    //   Titulación y Pesadilla = AVANZADO
+    // Nivel de reto de las pruebas de cada carrera:
+    // Cachimbo = básico, Universitario = intermedio, Titulación y Pesadilla = avanzado.
     public static NivelReto Reto { get { return RetoDe(Actual); } }
 
-    // Nivel de reto que corresponde a cada dificultad.
+    // Convierte una dificultad en su nivel de reto.
     public static NivelReto RetoDe(Nivel n)
     {
         if (n == Nivel.Cachimbo) return NivelReto.Basico;
@@ -48,12 +45,14 @@ public static class Dificultad
         return NivelReto.Avanzado;
     }
 
+    // Nombre y color de cada nivel de reto, para mostrarlos en pantalla.
     public static readonly string[] NombresReto = { "BÁSICO", "INTERMEDIO", "AVANZADO" };
     public static readonly string[] ColoresReto = { "#7bd389", "#ffd166", "#ff4d4d" };
     public static string NombreReto { get { return NombresReto[(int)Reto]; } }
     public static string ColorReto { get { return ColoresReto[(int)Reto]; } }
 
     // Devuelve el valor que corresponde al nivel de reto actual.
+    // Así cada facultad escribe sus tres versiones en una sola línea.
     public static T SegunReto<T>(T basico, T intermedio, T avanzado)
     {
         switch (Reto)
@@ -64,19 +63,23 @@ public static class Dificultad
         }
     }
 
-    // ---------- Ajustes ----------
+    // Multiplicadores según la dificultad (Cachimbo, Universitario, Titulación, Pesadilla)
+    // Velocidad, alcance de visión del Pepino y velocidad en la persecución de lado.
     public static float VelPepino { get { return new[] { 0.8f, 1f, 1.15f, 1.25f }[(int)Actual]; } }
     public static float VisionPepino { get { return new[] { 0.8f, 1f, 1.2f, 1.25f }[(int)Actual]; } }
     public static float VelPersecucion { get { return new[] { 0.88f, 1f, 1.07f, 1.1f }[(int)Actual]; } }
-    // > 1 = más tiempo para reaccionar en minijuegos y eventos
+    // Tiempo para reaccionar en minijuegos y eventos: más de 1 da más tiempo, menos de 1 da menos.
     public static float FactorTiempo { get { return new[] { 1.4f, 1f, 0.8f, 0.75f }[(int)Actual]; } }
+    // Cantidad de Pepinos en la fiesta final.
     public static int PepinosFiesta { get { return Actual == Nivel.Pesadilla ? 6 : 4; } }
-    public static int BuclesMax { get { return Actual == Nivel.Pesadilla ? 5 : 0; } }    // 0 = sin límite
+    public static int BuclesMax { get { return Actual == Nivel.Pesadilla ? 5 : 0; } }   // 0 significa bucles ilimitados
+    // En Cachimbo: una pista extra al morir y el objetivo marcado en el pasaporte.
     public static bool PistaExtra { get { return Actual == Nivel.Cachimbo; } }
     public static bool MarcarObjetivo { get { return Actual == Nivel.Cachimbo; } }
-    // Cuánto aprende el Pepino de cada muerte (0 = nada)
+    // Cuánto aprende el Pepino con cada muerte (0 = no aprende).
     public static float Escalada { get { return new[] { 0f, 1f, 1.5f, 2f }[(int)Actual]; } }
 
+    // Al iniciar el juego se borra la elección anterior.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void AlIniciar() { Reiniciar(); }
 
@@ -87,7 +90,8 @@ public static class Dificultad
         TiempoTotal = 0f;
     }
 
-    // Ajusta un minijuego según la dificultad (se llama al empezar cada uno).
+    // Ajusta el tiempo de un minijuego según la dificultad. Se llama al empezar cada uno.
+    // En el de ritmo también cambia la velocidad y el tamaño de la zona verde.
     public static void Ajustar(Minijuego mj)
     {
         float f = FactorTiempo;
@@ -104,13 +108,15 @@ public static class Dificultad
         if (b != null) b.aireMaximo *= f;
     }
 
-    // ---------- Contrarreloj ----------
+    // Contrarreloj
+    // Convierte segundos al formato mm:ss.
     public static string Formato(float segundos)
     {
         int s = Mathf.FloorToInt(segundos);
         return (s / 60).ToString("00") + ":" + (s % 60).ToString("00");
     }
 
+    // Cada dificultad guarda su propio récord en PlayerPrefs.
     static string ClaveRecord { get { return "fpd_record_" + (int)Actual; } }
 
     public static float Record
@@ -118,7 +124,7 @@ public static class Dificultad
         get { try { return PlayerPrefs.GetFloat(ClaveRecord, 0f); } catch { return 0f; } }
     }
 
-    // Guarda el tiempo si es récord. Devuelve true si lo es.
+    // Guarda el tiempo si es un récord nuevo y devuelve true en ese caso.
     public static bool GuardarRecord()
     {
         float r = Record;

@@ -1,12 +1,15 @@
 using UnityEngine;
 
-// Un "lienzo" de píxeles para dibujar pixel art por código.
-// (0,0) es la esquina inferior izquierda, igual que las texturas de Unity.
+// Lienzo de píxeles para dibujar pixel art por código. Se pintan píxeles, rectángulos,
+// elipses, bordes y texturas, y luego Arte lo convierte en sprite.
+// (0, 0) es la esquina inferior izquierda, igual que en las texturas de Unity.
 public class Lienzo
 {
+    // Ancho, alto y colores de todos los píxeles.
     public readonly int w, h;
     public readonly Color[] px;
 
+    // Crea un lienzo vacío (transparente).
     public Lienzo(int ancho, int alto)
     {
         w = ancho;
@@ -14,6 +17,7 @@ public class Lienzo
         px = new Color[w * h];
     }
 
+    // Dentro: si el punto está en el lienzo. G: lee un píxel. P: pinta un píxel.
     public bool Dentro(int x, int y) { return x >= 0 && y >= 0 && x < w && y < h; }
 
     public Color G(int x, int y) { return Dentro(x, y) ? px[y * w + x] : new Color(0, 0, 0, 0); }
@@ -32,9 +36,10 @@ public class Lienzo
             (c.b * c.a + b.b * b.a * (1f - c.a)) / a, a);
     }
 
+    // Deja un píxel transparente.
     public void Borrar(int x, int y) { if (Dentro(x, y)) px[y * w + x] = new Color(0, 0, 0, 0); }
 
-    // Rectángulo (inclusive) de (x0,y0) a (x1,y1).
+    // Rectángulo relleno de (x0, y0) a (x1, y1), incluyendo los bordes.
     public void R(int x0, int y0, int x1, int y1, Color c)
     {
         if (x1 < x0) { int t = x0; x0 = x1; x1 = t; }
@@ -43,6 +48,7 @@ public class Lienzo
             for (int x = x0; x <= x1; x++) P(x, y, c);
     }
 
+    // Elipse rellena.
     public void Elipse(float cx, float cy, float rx, float ry, Color c)
     {
         for (int y = 0; y < h; y++)
@@ -70,7 +76,7 @@ public class Lienzo
             }
     }
 
-    // Variación de brillo aleatoria (textura).
+    // Variación de brillo al azar (textura).
     public void Ruido(float cantidad, int semilla)
     {
         System.Random r = new System.Random(semilla);
@@ -95,6 +101,7 @@ public class Lienzo
         return Mathf.Lerp(Mathf.Lerp(a, b, tx), Mathf.Lerp(c, d, tx), ty);
     }
 
+    // Valor al azar fijo para cada celda.
     static float Azar(int x, int y, int celdas, int semilla)
     {
         x = ((x % celdas) + celdas) % celdas; y = ((y % celdas) + celdas) % celdas;
@@ -107,13 +114,13 @@ public class Lienzo
         }
     }
 
-    // Varias capas de ruido (más natural)
+    // Varias capas de ruido suave, para manchas más naturales.
     public static float Manchas(float x, float y, int periodo, int semilla)
     {
         return RuidoSuave(x, y, 2, periodo, semilla) * 0.5f + RuidoSuave(x, y, 4, periodo, semilla + 7) * 0.3f + RuidoSuave(x, y, 8, periodo, semilla + 13) * 0.2f;
     }
 
-    // Oscurece (f < 1) o aclara (f > 1) un píxel sin tocar su transparencia
+    // Oscurece (f < 1) o aclara (f > 1) un píxel sin cambiar su transparencia.
     public void Multiplicar(int x, int y, float f)
     {
         if (!Dentro(x, y)) return;
@@ -122,7 +129,7 @@ public class Lienzo
         px[y * w + x] = new Color(Mathf.Clamp01(c.r * f), Mathf.Clamp01(c.g * f), Mathf.Clamp01(c.b * f), c.a);
     }
 
-    // Tiñe un píxel hacia un color (t = cuánto) sin tocar su transparencia
+    // Tiñe un píxel hacia un color (t indica cuánto) sin cambiar su transparencia.
     public void Tenir(int x, int y, Color hacia, float t)
     {
         if (!Dentro(x, y)) return;
@@ -133,6 +140,7 @@ public class Lienzo
         px[y * w + x] = m;
     }
 
+    // Compara dos colores.
     public static bool Igual(Color a, Color b)
     {
         return Mathf.Abs(a.r - b.r) < 0.004f && Mathf.Abs(a.g - b.g) < 0.004f && Mathf.Abs(a.b - b.b) < 0.004f && a.a > 0.5f;
@@ -142,6 +150,7 @@ public class Lienzo
 // Ayudas de color.
 public static class Col
 {
+    // Convierte un color hexadecimal (#rrggbb o #rrggbbaa) a Color.
     public static Color H(string hex)
     {
         if (string.IsNullOrEmpty(hex)) return Color.magenta;
@@ -155,6 +164,7 @@ public static class Col
         return new Color(r, g, b, a);
     }
 
+    // Oscurecer, aclarar, mezclar y cambiar la transparencia de un color.
     public static Color Oscuro(Color c, float f) { return new Color(c.r * f, c.g * f, c.b * f, c.a); }
 
     public static Color Claro(Color c, float t) { return Mezcla(c, Color.white, t); }
@@ -166,7 +176,7 @@ public static class Col
 
     public static Color Alfa(Color c, float a) { return new Color(c.r, c.g, c.b, a); }
 
-    // Color "gastado": menos saturado y un poco más oscuro (look de terror)
+    // Color "gastado": menos saturado y un poco más oscuro, para el estilo de terror.
     public static Color Gastado(Color c, float t)
     {
         float g = c.r * 0.3f + c.g * 0.59f + c.b * 0.11f;

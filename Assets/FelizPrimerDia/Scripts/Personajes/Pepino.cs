@@ -2,18 +2,23 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// El asesino. Patrulla los pasillos; si te ve, te persigue.
-// Si te pierde de vista, sigue tu rastro. Escóndete en los casilleros.
+// El asesino. Funciona como una máquina de estados: patrulla su ruta, persigue a la
+// protagonista cuando la ve, sigue su rastro cuando la pierde, investiga ruidos y revisa
+// los casilleros que recuerda de otros días. Sus valores cambian con la dificultad y con
+// lo que aprendió en los bucles anteriores.
 public class Pepino : MonoBehaviour
 {
+    // Valores base. En Start se multiplican según la dificultad y las muertes anteriores.
     public float velocidadPatrulla = 1.8f;
     public float velocidadCaza = 3.9f;
     public float distanciaVision = 6.5f;
     public float distanciaAtrapar = 0.7f;
     public float segundosParaRendirse = 4f;
 
+    // Puntos de la ruta de patrulla.
     public List<Vector2> ruta = new List<Vector2>();
 
+    // Estado principal. Investigar ruidos y revisar casilleros se manejan con las variables de abajo.
     enum Estado { Patrulla, Caza }
     Estado estado = Estado.Patrulla;
     int indiceRuta;
@@ -22,15 +27,17 @@ public class Pepino : MonoBehaviour
     float tVisto = -10f;
     bool enPersecucion;
     float aturdidoHasta;
-    bool revisando;            // va a revisar un casillero que recuerda
+    bool revisando;   // va a revisar un casillero que recuerda
     Vector2 casilleroRevisar;
-    bool investigando;         // escuchó un ruido (una botella, o a Valeria corriendo) y va a ver
+    bool investigando;   // oyó un ruido (una botella o a la protagonista corriendo) y va a ver qué fue
     Vector2 puntoRuido;
     float esperaRuido;
+    // Último aviso de "te escuchó", para no repetirlo seguido.
     static float tAvisoOido = -100f;
 
-    // Un ruido en el mundo: los Pepinos cercanos del mismo piso van a ver qué fue.
-    // fuerte = una botella que se rompe: distrae incluso al que te está persiguiendo si te perdió de vista.
+    // Avisa de un ruido. Los Pepinos del mismo piso que estén dentro del radio van a ver qué fue.
+    // Si es fuerte (una botella rota), también distrae al que la estaba persiguiendo.
+    // Devuelve cuántos Pepinos fueron.
     public static int Ruido(Vector2 pos, float radio, bool fuerte)
     {
         int n = 0;
@@ -53,16 +60,16 @@ public class Pepino : MonoBehaviour
         return n;
     }
 
-    public static int Cazando;      // cuántos Pepinos te están persiguiendo (para la música)
+    public static int Cazando;   // cuántos Pepinos la están persiguiendo (cambia la música)
     public static readonly List<Pepino> Todos = new List<Pepino>();
-    public bool EsQuinto { get; private set; }       // historia de Mateo: Sebastián con el quinto disfraz
+    public bool EsQuinto { get; private set; }   // historia de Mateo: Sebastián con el quinto disfraz
     public bool Visible { get { return sr != null && sr.enabled; } }
 
-    // Convierte a este Pepino en "el quinto disfraz" (dorado)
+    // Convierte a este Pepino en el quinto disfraz (dorado) y lo hace un poco más rápido.
     public void HacerQuinto()
     {
         EsQuinto = true;
-        // El quinto disfraz (dorado): con hoja dibujada se usa esa; si no, se tiñe
+        // Usa la hoja dorada si existe; si no, tiñe el sprite
         SpritesPersonaje dorado = HojasPersonajes.Cargar("PepinoDorado");
         AnimadorPersonaje an = GetComponent<AnimadorPersonaje>();
         if (dorado != null && an != null) an.CambiarSprites(dorado);
@@ -70,6 +77,7 @@ public class Pepino : MonoBehaviour
         velocidadCaza *= 1.05f;
     }
 
+    // Lista de todos los Pepinos activos (se agregan y se quitan solos).
     void OnEnable() { if (!Todos.Contains(this)) Todos.Add(this); }
     bool cazandoContado;
     float tPaso;
@@ -79,6 +87,8 @@ public class Pepino : MonoBehaviour
     TextMesh alerta;
     Jugador jugador;
 
+    // Crea al Pepino con sprite, animación, Rigidbody2D sin gravedad ni rotación,
+    // un círculo de colisión y el signo que aparece sobre su cabeza ("!" o "?").
     public static Pepino Crear(Transform padre, Vector2 pos, List<Vector2> ruta)
     {
         Horno.Suspender();
@@ -108,22 +118,24 @@ public class Pepino : MonoBehaviour
         return p;
     }
 
+    // Al aparecer: ajusta sus valores según la dificultad y lo aprendido.
     void Start()
     {
         jugador = Juego.I.jugador;
-        // El Pepino no empuja a Valeria: la atrapa.
+        // No choca con la protagonista: no la empuja, la atrapa
         Collider2D mio = GetComponent<Collider2D>();
         if (jugador != null && jugador.Colisionador != null && mio != null)
             Physics2D.IgnoreCollision(mio, jugador.Colisionador);
 
-        // Al llegar al piso, el Pepino no te espera en la puerta: empieza lejos.
+        // Si la protagonista llega al piso muy cerca de él, empieza en otro punto de la ruta
         if (jugador != null && ruta != null && ruta.Count > 1 && Vector2.Distance(rb.position, jugador.Posicion) < 14f)
         {
             rb.position = ruta[1];
             transform.position = ruta[1];
             indiceRuta = 1;
         }
-        // ---------- Dificultad + lo que el Pepino aprendió de tus muertes ----------
+        // Dificultad y aprendizaje: más rápido y más paciente según las muertes, ve menos durante un apagón,
+        // vigila las escaleras si ella escapó dos veces y tarda en volver después de un escape
         float aprende = Dificultad.Escalada;
         float mult = Dificultad.VelPepino * (1f + Mathf.Min(0.2f, 0.03f * Memoria.Muertes * aprende));
         velocidadPatrulla *= mult;
@@ -140,6 +152,7 @@ public class Pepino : MonoBehaviour
         Partida.PepinoAturdido = false;
     }
 
+    // Solo actúa si el juego no está bloqueado y ya es la hora del Pepino.
     bool Activo
     {
         get
@@ -151,6 +164,7 @@ public class Pepino : MonoBehaviour
 
     void OnDisable() { MarcarCaza(false); Todos.Remove(this); }
 
+    // Lleva la cuenta de cuántos Pepinos están persiguiendo a la vez.
     void MarcarCaza(bool caza)
     {
         if (caza == cazandoContado) return;
@@ -158,7 +172,7 @@ public class Pepino : MonoBehaviour
         Cazando = Mathf.Max(0, Cazando + (caza ? 1 : -1));
     }
 
-    // Latido y pasos según qué tan cerca está
+    // Latido, distorsión y pasos que suben de volumen según qué tan cerca está.
     void SonidoCercania()
     {
         if (jugador == null || !sr.enabled || enPersecucion) { Sonido.Latido(0f); return; }
@@ -179,11 +193,13 @@ public class Pepino : MonoBehaviour
         }
     }
 
+    // Cada cuadro: sonido de cercanía, cinemática la primera vez que se le ve
+    // y mostrarlo u ocultarlo según la hora.
     void Update()
     {
         MarcarCaza(estado == Estado.Caza && sr.enabled);
         SonidoCercania();
-        // Solo se muestra cuando ya es hora de que aparezca.
+        // Solo es visible desde la hora del Pepino
         Juego j = Juego.I;
         bool visible = j != null && j.Hora >= j.HoraPepino;
         if (visible && jugador != null && !Memoria.Sabe("cine_pepino") && !Cine.Activa && !j.Bloqueado &&
@@ -203,14 +219,18 @@ public class Pepino : MonoBehaviour
         }
     }
 
+    // Puede verla si está dentro de su distancia de visión y una línea recta hasta ella
+    // no choca con nada (Linecast).
     bool PuedeVerA(Vector2 objetivo)
     {
         Vector2 yo = rb.position;
         if (Vector2.Distance(yo, objetivo) > distanciaVision) return false;
-        // Solo las paredes (capa Default) bloquean la vista.
+        // Los personajes están en la capa Ignore Raycast, así que solo paredes y muebles bloquean la vista
         return Physics2D.Linecast(yo, objetivo).collider == null;
     }
 
+    // Decide qué hacer en cada paso de física: ver, perseguir, investigar, revisar o patrullar,
+    // y luego se mueve hacia el destino elegido.
     void FixedUpdate()
     {
         if (!Activo || jugador == null || enPersecucion || Time.time < aturdidoHasta)
@@ -240,7 +260,7 @@ public class Pepino : MonoBehaviour
             tVisto = Time.time;
         }
 
-        // Si te escondes en sus narices, te encuentra.
+        // Si se esconde justo frente a él, abre el casillero
         if (jugador.Escondido && estado == Estado.Caza && Time.time - tVisto < 0.6f && Vector2.Distance(yo, pj) < 2.2f)
         {
             Juego.EscenaMuerte = "Casillero";
@@ -248,7 +268,7 @@ public class Pepino : MonoBehaviour
             return;
         }
 
-        // Si corres cerca, te escucha (aunque no te vea) y viene a ver
+        // Si ella corre cerca, la escucha aunque no la vea y va a ver
         if (!teVe && estado != Estado.Caza && mismoPiso && jugador.Corriendo &&
             Vector2.Distance(yo, pj) < 4.5f * Dificultad.VisionPepino)
         {
@@ -289,7 +309,7 @@ public class Pepino : MonoBehaviour
         }
         else if (investigando)
         {
-            // Va a ver el ruido, mira un rato y vuelve a su ruta
+            // Va al lugar del ruido, mira a los lados un momento y vuelve a su ruta
             vel = velocidadPatrulla * 1.45f;
             destino = puntoRuido;
             if (Vector2.Distance(yo, puntoRuido) < 0.6f)
@@ -331,8 +351,9 @@ public class Pepino : MonoBehaviour
         alerta.gameObject.SetActive(estado == Estado.Caza || investigando);
     }
 
-    // ---------- Captura dibujada (Resources/Muertes/Captura_01..04.png, los dos personajes juntos) ----------
+    // Dibujo de la captura (Resources/Muertes/Captura_01 a 04: los dos personajes juntos)
     static Sprite[] cuadrosCaptura;
+    // Carga los 4 cuadros del dibujo una sola vez.
     static Sprite[] CuadrosCaptura()
     {
         if (cuadrosCaptura != null) return cuadrosCaptura;
@@ -342,7 +363,7 @@ public class Pepino : MonoBehaviour
             Texture2D t = ArtePng.Textura("Muertes/Captura_0" + (i + 1));
             if (t == null) return null;
             t.wrapMode = TextureWrapMode.Clamp;
-            // 358 px de alto con el gorro ~ 1,9 m; los pies a 42 px del borde de abajo
+            // 358 px de alto equivalen a unos 1,9 m; los pies están a 42 px del borde de abajo
             l[i] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 42f / t.height), 190f, 0, SpriteMeshType.FullRect);
             l[i].name = "captura_" + (i + 1);
         }
@@ -350,6 +371,7 @@ public class Pepino : MonoBehaviour
         return l;
     }
 
+    // Muestra el dibujo de la captura mientras dura el forcejeo y oculta a los dos personajes.
     IEnumerator AnimCaptura(System.Func<bool> sigue)
     {
         Sprite[] f = CuadrosCaptura();
@@ -363,9 +385,9 @@ public class Pepino : MonoBehaviour
         go.transform.position = pies;
         SpriteRenderer c = go.AddComponent<SpriteRenderer>();
         Util.AplicarMaterial(c);
-        c.flipX = p.x < v.x;                     // en el dibujo Valeria está a la izquierda
+        c.flipX = p.x < v.x;   // en el dibujo Valeria está a la izquierda
         c.sortingOrder = OrdenPorY.Orden(pies.y) + 2;
-        // Ocultar a los dos mientras se ve el dibujo
+        // Oculta a los dos personajes mientras se ve el dibujo
         SpriteRenderer[] delJugador = jugador.GetComponentsInChildren<SpriteRenderer>();
         bool[] antes = new bool[delJugador.Length];
         for (int i = 0; i < delJugador.Length; i++) { antes[i] = delJugador[i].enabled; delJugador[i].enabled = false; }
@@ -378,7 +400,7 @@ public class Pepino : MonoBehaviour
             if (t >= (k < 3 ? 0.12f : 0.2f))
             {
                 t = 0f; k++;
-                c.sprite = k < 4 ? f[k] : f[2 + k % 2];          // después del agarre: forcejean (cuadros 3 y 4)
+                c.sprite = k < 4 ? f[k] : f[2 + k % 2];   // después del agarre se alternan los cuadros 3 y 4
             }
             yield return null;
         }
@@ -387,15 +409,16 @@ public class Pepino : MonoBehaviour
         if (sr != null) sr.enabled = srAntes;
     }
 
-    // Te alcanzó: empieza la persecución de lado. Si llegas a las escaleras, te salvas.
+    // La alcanzó. Primero hay un forcejeo; si no se suelta, empieza la persecución de lado.
+    // Si llega a las escaleras se salva; si no, muere.
     IEnumerator Atrapada()
     {
         enPersecucion = true;
         int piso = Mapa.PisoDe(rb.position);
         Juego.I.ui.Golpe(0.5f);
 
-        // Forcejeo: si presionas E rápido, te sueltas y sigues explorando
-        // Mientras tanto se ve el dibujo de la captura (el Pepino agarrando a Valeria)
+        // Forcejeo: presionando E rápido se suelta y el Pepino queda aturdido.
+        // Mientras tanto se ve el dibujo de la captura.
         bool forcejeando = true;
         StartCoroutine(AnimCaptura(() => forcejeando));
         Resultado<bool> libre = new Resultado<bool>();
@@ -414,13 +437,13 @@ public class Pepino : MonoBehaviour
             yield break;
         }
         yield return Juego.I.dialogo.DecirCo("Pepino", "(No pudiste soltarte... pero le pisas el pie y te zafas un segundo.)", "¡CORRE!");
-        // La persecución de lado es otra escena (5_Persecuciones)
+        // La persecución de lado está en otra escena (5_Persecuciones)
         if (Partida.PuedeCargar(Partida.EscenaPersecuciones))
         {
             Partida.IrAPersecucion(piso);
             yield break;
         }
-        // Sin esa escena: se juega aquí mismo
+        // Si esa escena no existe, se juega aquí mismo
         Resultado<bool> r = new Resultado<bool>();
         yield return Persecucion.Jugar(EscenarioPersecucion.Pasillo, piso, r);
         enPersecucion = false;
@@ -440,15 +463,16 @@ public class Pepino : MonoBehaviour
         Juego.I.ui.Toast("¡Escapaste! Llegaste a las escaleras. El Pepino perdió tu rastro... por ahora.", 4f);
     }
 
-    // El flash del celular: lo ciega unos segundos y pierde tu rastro
+    // Flash del celular: si el Pepino está cerca, delante y sin paredes en medio,
+    // queda ciego 3,5 segundos y pierde el rastro.
     public bool Cegar(Vector2 desde, Vector2 mirando)
     {
         if (enPersecucion || rb == null || !sr.enabled) return false;
         Vector2 a = rb.position - desde;
         float d = a.magnitude;
         if (d > 6f) return false;
-        if (d > 2.2f && Vector2.Dot(a.normalized, mirando) < 0.35f) return false;   // tiene que estar adelante
-        if (Physics2D.Linecast(desde, rb.position).collider != null) return false;   // una pared en medio
+        if (d > 2.2f && Vector2.Dot(a.normalized, mirando) < 0.35f) return false;   // tiene que estar delante de ella
+        if (Physics2D.Linecast(desde, rb.position).collider != null) return false;   // hay una pared en medio
         aturdidoHasta = Time.time + 3.5f;
         estado = Estado.Patrulla;
         investigando = false;
@@ -460,6 +484,7 @@ public class Pepino : MonoBehaviour
         return true;
     }
 
+    // Pone el sprite en blanco un instante y luego muestra el signo de aturdido.
     IEnumerator BlancoUnInstante()
     {
         Color antes = sr.color;
@@ -470,7 +495,7 @@ public class Pepino : MonoBehaviour
         if (alerta != null && estado != Estado.Caza) alerta.gameObject.SetActive(false);
     }
 
-    // El jugador se metió en un casillero que el Pepino recuerda de otro día.
+    // La protagonista entró a un casillero que el Pepino recuerda de otro día: va directo a revisarlo.
     public bool RevisarCasillero(Vector2 pos)
     {
         Juego j = Juego.I;
@@ -482,6 +507,8 @@ public class Pepino : MonoBehaviour
         return true;
     }
 
+    // Punto del rastro al que ir: el más reciente que se pueda ver en línea recta.
+    // Si ninguno se ve, va al último lugar donde la vio.
     Vector2 PuntoDeRastro(Vector2 yo)
     {
         List<Vector2> r = jugador.Rastro;
@@ -490,6 +517,7 @@ public class Pepino : MonoBehaviour
         return ultimaVista;
     }
 
+    // Índice del punto de la ruta más cercano, para retomar la patrulla.
     int RutaMasCercana(Vector2 yo)
     {
         int mejor = 0;

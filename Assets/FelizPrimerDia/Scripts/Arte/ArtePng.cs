@@ -1,23 +1,18 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// =====================================================================
-//  ARTE DIBUJADO (PNG)
-//
-//  Si existe un PNG en Assets/FelizPrimerDia/Resources/... para un sprite, el juego
-//  usa ese dibujo en vez del pixel art generado por código. El tamaño en el mundo
-//  se ajusta solo al del sprite original (por ancho o por alto) y se conserva el
-//  pivote, así las colisiones y la posición de los muebles no cambian.
-//
-//  Carpetas: Resources/Arte (muebles y utilería), Resources/Objetos (objetos e íconos),
-//            Resources/Suelos (pisos y paredes), Resources/Fondos (ilustraciones),
-//            Resources/Retratos (caras de los diálogos), Resources/Personajes (hojas).
-// =====================================================================
+// Arte dibujado (PNG). Si existe un PNG en Resources para un sprite, el juego usa ese dibujo
+// en vez del pixel art generado por código. El tamaño en el mundo se ajusta al del sprite
+// original (por ancho o por alto) y se conserva el pivote, así las colisiones y la posición
+// de los muebles no cambian.
+// Carpetas: Arte (muebles), Objetos (objetos e íconos), Suelos (pisos y paredes),
+// Fondos (ilustraciones), Retratos (caras de los diálogos) y Personajes (hojas de animación).
 public static class ArtePng
 {
-    // clave del sprite original -> archivo, cómo se ajusta ('w' por ancho, 'h' por alto) y un factor
+    // Regla de reemplazo: archivo, cómo se ajusta ('w' por ancho, 'h' por alto) y un factor de tamaño.
     struct Regla { public string ruta; public char modo; public float factor; public Regla(string r, char m, float f) { ruta = r; modo = m; factor = f; } }
 
+    // Reemplazos por nombre exacto del sprite original.
     static readonly Dictionary<string, Regla> exactas = new Dictionary<string, Regla>
     {
         { "planta", new Regla("Arte/Planta", 'w', 1.4f) },
@@ -67,6 +62,7 @@ public static class ArtePng
         { "laptop", new Regla("Objetos/Laptop", 'w', 1f) },
     };
 
+    // Reemplazos por comienzo del nombre (para familias de sprites).
     static readonly Dictionary<string, Regla> prefijos = new Dictionary<string, Regla>
     {
         { "escritorio_True", new Regla("Arte/EscritorioPC", 'w', 1f) },
@@ -80,9 +76,11 @@ public static class ArtePng
         { "silueta_", new Regla("Arte/Silueta", 'h', 1f) },
     };
 
+    // Texturas ya cargadas y archivos que no existen (para no buscarlos otra vez).
     static readonly Dictionary<string, Texture2D> texturas = new Dictionary<string, Texture2D>();
     static readonly HashSet<string> faltan = new HashSet<string>();
 
+    // Carga una textura de Resources, o null si no existe.
     public static Texture2D Textura(string ruta)
     {
         Texture2D t;
@@ -95,12 +93,12 @@ public static class ArtePng
         return t;
     }
 
-    // Busca un PNG que reemplace al sprite "clave" (de ancho x alto unidades). null si no hay.
+    // Busca un PNG que reemplace al sprite "clave" (de ancho x alto unidades). Devuelve null si no hay.
     public static Sprite Reemplazo(string clave, float ancho, float alto, Vector2 pivote)
     {
         if (string.IsNullOrEmpty(clave)) return null;
         Regla r;
-        // Computadoras de Sistemas: un dibujo por color de pantalla (cian normal, rojo cuando aparece el Pepino, verde)
+        // Computadoras de Sistemas: un dibujo por color de pantalla (cian normal, rojo con el Pepino, verde)
         if (clave.StartsWith("escritorio_True"))
         {
             string col = clave.Substring(15).ToUpper();
@@ -126,7 +124,7 @@ public static class ArtePng
         return s;
     }
 
-    // Un PNG completo con un ancho dado en el mundo (fondos, objetos sueltos)
+    // Un PNG completo con un ancho dado en el mundo (fondos y objetos sueltos).
     public static Sprite PorAncho(string ruta, float ancho, Vector2 pivote)
     {
         Texture2D t = Textura(ruta);
@@ -136,7 +134,7 @@ public static class ArtePng
         return s;
     }
 
-    // Textura de piso o pared para repetir (tam = lo que mide un cuadro en el mundo)
+    // Textura de piso o pared para repetir (tam es lo que mide un cuadro en el mundo).
     public static Sprite Mosaico(string nombre, float tam) { return Mosaico(nombre, tam, new Vector2(0.5f, 0.5f)); }
 
     public static Sprite Mosaico(string nombre, float tam, Vector2 pivote)
@@ -149,7 +147,7 @@ public static class ArtePng
         return s;
     }
 
-    // Retrato para los diálogos (Resources/Retratos/<Nombre>.png)
+    // Retrato para los diálogos (Resources/Retratos/<Nombre>.png).
     static readonly Dictionary<string, Sprite> retratos = new Dictionary<string, Sprite>();
     public static Sprite Retrato(string nombre)
     {
@@ -165,7 +163,7 @@ public static class ArtePng
     }
 
     // Nombre de archivo a partir de un nombre con tildes o con la carrera entre paréntesis:
-    // "Joaquín (Radio)" -> "Joaquin", "Don Teodoro" -> "Teodoro", "Ing. Vargas" -> "IngVargas"
+    // "Joaquín (Radio)" da "Joaquin", "Don Teodoro" da "Teodoro" e "Ing. Vargas" da "IngVargas".
     public static string Clave(string nombre)
     {
         if (string.IsNullOrEmpty(nombre)) return "";

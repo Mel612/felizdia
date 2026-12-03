@@ -4,24 +4,21 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
-// =====================================================================
-//  GUARDAR PARTIDA (estilo Resident Evil)
-//  En cada piso hay una MÁQUINA DE ESCRIBIR junto a las escaleras.
-//  Ahí eliges uno de los 3 espacios y se guarda todo: el día, la hora,
-//  dónde estás parada, lo que aprendiste, los sellos y objetos del día,
-//  la dificultad y el personaje (Valeria o Mateo).
-//  Desde el menú de inicio: CONTINUAR (lo último que guardaste) o CARGAR PARTIDA.
-//  Los archivos quedan en la carpeta de datos del juego (Application.persistentDataPath).
-// =====================================================================
+// Guardado de la partida. En cada piso hay una máquina expendedora (o una máquina de
+// escribir) donde se elige uno de los 3 espacios. Se guarda el día, la hora, la posición,
+// los recuerdos, los objetos del día, la dificultad y el personaje.
+// Desde el menú de inicio se puede continuar o cargar una partida.
+// Cada espacio es un archivo JSON en Application.persistentDataPath.
 public static class Guardado
 {
     public const int Espacios = 3;
 
+    // Todo lo que se escribe en el archivo de guardado.
     [Serializable]
     public class Datos
     {
         public int version = 1;
-        public long ticks;               // cuándo se guardó (para saber cuál es el último)
+        public long ticks;   // fecha y hora en ticks, para saber cuál es el más reciente
         public string fecha;
         public int prota;
         public int nivel;
@@ -43,9 +40,9 @@ public static class Guardado
         public float bateria = 100f;
     }
 
-    // Las partidas van separadas por versión del juego (Project Settings ▸ Player ▸ Version):
-    // al instalar una versión nueva, las partidas de la anterior no aparecen y se empieza con NUEVA PARTIDA.
-    // Para que una versión nueva SÍ conserve las partidas, no cambies el número de Version.
+    // Ruta del archivo de cada espacio. El nombre incluye la versión del juego
+    // (Project Settings > Player > Version), así que al cambiar la versión las partidas
+    // anteriores dejan de aparecer.
     static string Ruta(int espacio)
     {
         string v = Application.version;
@@ -54,12 +51,13 @@ public static class Guardado
         return Path.Combine(Application.persistentDataPath, "feliz_primer_dia_v" + v + "_" + espacio + ".json");
     }
 
+    // Indica si el espacio tiene una partida guardada.
     public static bool Existe(int espacio)
     {
         try { return File.Exists(Ruta(espacio)); } catch { return false; }
     }
 
-    // Nueva partida: se borran las partidas guardadas de antes (todos los espacios)
+    // Borra las partidas de todos los espacios (al empezar una partida nueva).
     public static int BorrarTodo()
     {
         int n = 0;
@@ -71,11 +69,13 @@ public static class Guardado
         return n;
     }
 
+    // Indica si hay al menos una partida guardada.
     public static bool HayAlguno
     {
         get { for (int i = 1; i <= Espacios; i++) if (Existe(i)) return true; return false; }
     }
 
+    // Lee el archivo de un espacio. Devuelve null si no existe o está dañado.
     public static Datos Leer(int espacio)
     {
         try
@@ -90,7 +90,7 @@ public static class Guardado
         }
     }
 
-    // El espacio guardado más reciente (0 si no hay ninguno)
+    // Espacio con la partida más reciente (0 si no hay ninguna).
     public static int Ultimo()
     {
         int mejor = 0; long t = -1;
@@ -102,6 +102,7 @@ public static class Guardado
         return mejor;
     }
 
+    // Texto corto de una partida para mostrar en la lista de espacios.
     public static string Resumen(Datos d)
     {
         if (d == null) return "<color=#777777>— vacío —</color>";
@@ -113,6 +114,7 @@ public static class Guardado
                Dificultad.Nombres[nivel] + "</color>\n<size=20><color=#888888>      guardado el " + d.fecha + "</color></size>";
     }
 
+    // Copia el estado actual del juego a un archivo JSON.
     public static bool Guardar(int espacio)
     {
         Juego j = Juego.I;
@@ -151,7 +153,8 @@ public static class Guardado
         }
     }
 
-    // Carga la partida: deja todo como estaba y abre el piso donde guardaste.
+    // Carga una partida: restaura la memoria, la dificultad y los datos del día,
+    // y abre el piso donde se guardó.
     public static bool Cargar(int espacio)
     {
         Datos d = Leer(espacio);
@@ -183,7 +186,8 @@ public static class Guardado
         return true;
     }
 
-    // ---------- La máquina expendedora para guardar (una por piso, contra la pared de arriba del pasillo) ----------
+    // Máquina para guardar: una por piso, contra la pared de arriba del pasillo
+    // Posición de respaldo si el mapa no tiene un lugar definido para la máquina.
     public static Vector2 PosVieja(int piso) { return Mapa.Origen(piso) + new Vector2(-10.7f, -2.75f); }
     public static Vector2 PosMaquina(int piso)
     {
@@ -192,6 +196,8 @@ public static class Guardado
     }
     const float AnchoMaquina = 1.5f;
 
+    // Coloca la máquina en el piso (expendedora si existe su dibujo, si no la máquina de escribir)
+    // y le agrega la interacción para guardar.
     public static void Montar(Transform t, int piso)
     {
         Horno.Empezar("Guardado");
@@ -203,7 +209,7 @@ public static class Guardado
             if (expendedora)
             {
                 Util.Objeto("Máquina expendedora (guardar partida)", t, exp, pos, new Vector2(AnchoMaquina * 0.9f, 0.45f));
-                // luz de la máquina sobre el piso
+                // luz de la máquina reflejada en el piso
                 SpriteRenderer luz = Util.Plano("Luz de la expendedora", t, Arte.Luz(), pos + new Vector2(0f, -0.55f), -1944);
                 luz.color = new Color(1f, 0.55f, 0.5f, 0.22f);
                 luz.transform.localScale = new Vector3(1.6f, 0.9f, 1f);
@@ -221,8 +227,11 @@ public static class Guardado
         finally { Horno.Terminar(); }
     }
 
+    // Evita abrir dos veces el menú de guardar al mismo tiempo.
     static bool escribiendo;
 
+    // Muestra los espacios, guarda en el elegido y avisa el resultado.
+    // El juego queda bloqueado (y el reloj detenido) mientras tanto.
     static IEnumerator Escribir(Juego j)
     {
         escribiendo = true;
@@ -241,7 +250,7 @@ public static class Guardado
                 "La máquina zumba. En la pantallita parpadea: ¿GUARDAR PROGRESO? Le metes una moneda...", ops, r);
             if (r.valor >= Espacios) yield break;
             int espacio = r.valor + 1;
-            // moneda, botones y una lata que cae
+            // sonidos de la moneda, los botones y la lata que cae
             Sonido.Efecto("blip", 0.6f, 1.6f);
             for (int k = 0; k < 3; k++)
             {

@@ -3,22 +3,22 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Cómo mata el Pepino en cada caso (cada uno tiene su propia animación).
+// Formas en que mata el Pepino; cada una tiene su propia animación.
 public enum TipoMuerte { Cuchillo, Empujon, Bisturi, Mazo, Reflector, Electrocucion }
 
-// =====================================================================
-//  ANIMACIÓN DE MUERTE (estilo Among Us)
-//  Se abre una franja en el centro de la pantalla, el Pepino y Valeria
-//  aparecen en grande y se ve el ataque. Dura unos 3 segundos.
-// =====================================================================
+// Animación de muerte. Se abre una franja horizontal en el centro de la pantalla, el Pepino
+// y la protagonista aparecen en grande y se ve el ataque. En el instante del golpe sale la
+// sangre: gotas con gravedad, manchas, chorros desde arriba, tinte rojo y un charco.
+// Todo se dibuja en la interfaz con imágenes y se anima con corrutinas.
 public class CinematicaMuerte : MonoBehaviour
 {
-    const float Escala = 9f;            // 1 píxel del sprite = 9 píxeles de pantalla (1080p)
+    const float Escala = 9f;   // 1 píxel del sprite equivale a 9 píxeles de pantalla (en 1080p)
+    // Alto de la franja en píxeles de pantalla.
     const float AltoFranja = 600f;
 
     UIJuego ui;
     TipoMuerte tipo;
-    string escenaDib;                 // desenlace dibujado (Resources/Muertes/<escena>_01/02.png), o "Caida" (captura + caída)
+    string escenaDib;   // dibujo del desenlace (Resources/Muertes/<escena>_01 y _02), o "Caida" (captura y caída)
     float alto = AltoFranja;
     Image imgDib;
 
@@ -30,12 +30,13 @@ public class CinematicaMuerte : MonoBehaviour
     Vector2 temblor;
     float tTemblor;
 
+    // Gota de sangre: su imagen, velocidad, tiempo de vida y giro.
     class Particula { public RectTransform rt; public Vector2 v; public float vida; public float giro; }
     readonly List<Particula> particulas = new List<Particula>();
 
     public static IEnumerator Reproducir(UIJuego ui, TipoMuerte tipo) { return Reproducir(ui, tipo, null); }
 
-    // Qué desenlace dibujado corresponde a cada muerte (por recuerdo y, si no, por tipo de muerte)
+    // Dibujo del desenlace para cada muerte: primero según lo que se aprendió, y si no, según el tipo.
     public static string EscenaPara(string recuerdo, TipoMuerte tipo, bool enBienvenida)
     {
         switch (recuerdo)
@@ -59,12 +60,14 @@ public class CinematicaMuerte : MonoBehaviour
         return enBienvenida ? "Bienvenida" : "Pasillo";
     }
 
+    // Indica si existen los dibujos de un desenlace.
     public static bool HayDibujo(string escena)
     {
         if (string.IsNullOrEmpty(escena)) return false;
         return ArtePng.Textura("Muertes/" + (escena == "Caida" ? "Captura_01" : escena + "_01")) != null;
     }
 
+    // Carga un cuadro de Resources/Muertes.
     public static Sprite Cuadro(string nombre)
     {
         Texture2D t = ArtePng.Textura("Muertes/" + nombre);
@@ -75,6 +78,7 @@ public class CinematicaMuerte : MonoBehaviour
         return s;
     }
 
+    // Crea la cinemática encima de la interfaz y espera a que termine.
     public static IEnumerator Reproducir(UIJuego ui, TipoMuerte tipo, string escena)
     {
         Sonido.Musica(null, 0.2f);
@@ -102,7 +106,7 @@ public class CinematicaMuerte : MonoBehaviour
         fin();
     }
 
-    // ---------------------------------------------------------------
+    // Crea una imagen en la interfaz con tamaño y posición.
     static Image Img(Transform padre, string nombre, Sprite sprite, Vector2 tam, Vector2 pos)
     {
         GameObject go = new GameObject(nombre);
@@ -117,14 +121,15 @@ public class CinematicaMuerte : MonoBehaviour
         return img;
     }
 
-    // Tamaño en pantalla según lo que mide el sprite en el mundo (sirve para el pixel art viejo de 32 PPU y para los dibujos nuevos)
+    // Tamaño en pantalla según lo que mide el sprite en el mundo (sirve para el pixel art y para los dibujos).
     static Vector2 TamSprite(Sprite s) { return TamSprite(s, Escala); }
     static Vector2 TamSprite(Sprite s, float esc)
     {
-        float k = Mathf.Approximately(s.pixelsPerUnit, HojasPersonajes.PPU) ? 0.85f : 1f;   // personajes dibujados: que entren en la franja
+        float k = Mathf.Approximately(s.pixelsPerUnit, HojasPersonajes.PPU) ? 0.85f : 1f;   // los personajes dibujados se achican un poco para que entren en la franja
         return new Vector2(s.rect.width / s.pixelsPerUnit * 32f * esc * k, s.rect.height / s.pixelsPerUnit * 32f * esc * k);
     }
 
+    // Arma la franja, el fondo según el tipo de muerte, los personajes, el arma, el charco y el destello.
     void Construir()
     {
         sPepino = Arte.Pepino();
@@ -167,7 +172,7 @@ public class CinematicaMuerte : MonoBehaviour
         rtPepino = imgPepino.rectTransform;
         imgValeria = Img(escena, "Valeria", sValeria.lado[0], TamSprite(sValeria.lado[0]), new Vector2(1300, -40));
         rtValeria = imgValeria.rectTransform;
-        rtValeria.localScale = new Vector3(-1f, 1f, 1f);          // mira hacia el Pepino
+        rtValeria.localScale = new Vector3(-1f, 1f, 1f);   // mira hacia el Pepino
 
         Sprite arma = null;
         if (tipo == TipoMuerte.Cuchillo) arma = Arte.Cuchillo();
@@ -177,7 +182,7 @@ public class CinematicaMuerte : MonoBehaviour
         if (arma != null)
         {
             float esc = tipo == TipoMuerte.Reflector ? Escala * 2f : Escala;
-            // el arma conserva el tamaño que tenía en el mundo (escala relativa a 32 PPU)
+            // El arma conserva el tamaño que tenía en el mundo
             imgArma = Img(escena, "Arma", arma, TamSprite(arma, esc), new Vector2(-2000, 0));
             imgArma.preserveAspect = true;
             rtArma = imgArma.rectTransform;
@@ -190,7 +195,7 @@ public class CinematicaMuerte : MonoBehaviour
 
         if (escenaDib != null)
         {
-            // Desenlace dibujado: un solo cuadro grande en el centro (los muñecos animados no se usan)
+            // Desenlace dibujado: un solo cuadro grande en el centro
             rtPepino.gameObject.SetActive(false);
             rtValeria.gameObject.SetActive(false);
             if (rtArma != null) rtArma.gameObject.SetActive(false);
@@ -204,10 +209,10 @@ public class CinematicaMuerte : MonoBehaviour
         raiz.SetAsLastSibling();
     }
 
-    // ---------------------------------------------------------------
+    // Cada cuadro: temblor de pantalla, movimiento de las gotas y desvanecer el destello.
     void Update()
     {
-        // Temblor de pantalla
+        // Temblor: mueve toda la cinemática unos píxeles al azar, cada vez menos
         if (tTemblor > 0f)
         {
             tTemblor -= Time.deltaTime;
@@ -217,7 +222,7 @@ public class CinematicaMuerte : MonoBehaviour
         else temblor = Vector2.zero;
         if (raiz != null) raiz.anchoredPosition = temblor;
 
-        // Partículas de sangre
+        // Gotas de sangre: caen con gravedad, giran y se detienen al tocar el piso
         for (int i = particulas.Count - 1; i >= 0; i--)
         {
             Particula p = particulas[i];
@@ -233,13 +238,15 @@ public class CinematicaMuerte : MonoBehaviour
             flash.color = new Color(flash.color.r, flash.color.g, flash.color.b, Mathf.MoveTowards(flash.color.a, 0f, Time.deltaTime * 3f));
     }
 
+    // Temblar inicia un temblor; Destello pone la pantalla de un color que se desvanece.
     void Temblar(float s) { tTemblor = Mathf.Max(tTemblor, s); }
 
     void Destello(Color c) { flash.color = new Color(c.r, c.g, c.b, 0.85f); }
 
+    // Lanza gotas de sangre desde un punto, con velocidad y tamaño al azar.
     void Salpicar(Vector2 origen, int cantidad, float fuerza)
     {
-        cantidad = Mathf.RoundToInt(cantidad * 3f);     // muchísima más sangre en cada golpe
+        cantidad = Mathf.RoundToInt(cantidad * 3f);   // el triple de gotas en cada golpe
         for (int i = 0; i < cantidad; i++)
         {
             float tam = Random.Range(14f, 44f);
@@ -248,14 +255,14 @@ public class CinematicaMuerte : MonoBehaviour
             Particula p = new Particula();
             p.rt = img.rectTransform;
             p.v = new Vector2(Random.Range(-0.3f, 1f) * fuerza, Random.Range(0.3f, 1.2f) * fuerza);
-            p.vida = Random.Range(2.8f, 4.5f);          // la sangre queda más tiempo en el suelo
+            p.vida = Random.Range(2.8f, 4.5f);   // las gotas quedan un rato en el suelo
             p.giro = Random.Range(-500f, 500f);
             particulas.Add(p);
         }
     }
 
-    // Manchas grandes de sangre que "salpican" la escena justo después de morir.
-    // Aparecen una tras otra, de golpe, y se quedan hasta que se cierra la franja.
+    // Manchas grandes de sangre por toda la pantalla. Aparecen casi de golpe, crecen un poco
+    // y se quedan hasta que se cierra la franja.
     IEnumerator Manchas(int cantidad)
     {
         float mitadAlto = alto / 2f;
@@ -265,16 +272,17 @@ public class CinematicaMuerte : MonoBehaviour
             float mitadAncho = AnchoVisible / 2f - 80f;
             Vector2 pos = new Vector2(Random.Range(-mitadAncho, mitadAncho), Random.Range(-mitadAlto + 60f, mitadAlto - 60f));
             Image img = Img(escena, "Mancha", Arte.Sangre(Random.Range(0, 6)), new Vector2(tam, tam * 0.75f), pos);
-            // El dibujo ya es rojo: solo se varía un poco el tono y la transparencia
+            // El dibujo ya es rojo: solo varía un poco el tono y la transparencia
             float tono = Random.Range(0.75f, 1f);
             img.color = new Color(tono, tono, tono, Random.Range(0.85f, 1f));
             img.rectTransform.localRotation = Quaternion.Euler(0, 0, Random.Range(0f, 360f));
             StartCoroutine(Crecer(img.rectTransform, 0.12f));
             if (i % 2 == 0) Sonido.Efecto("golpe", 0.25f, Random.Range(1.4f, 1.8f));
-            yield return new WaitForSeconds(0.03f);       // salen casi todas de golpe
+            yield return new WaitForSeconds(0.03f);   // salen casi todas de golpe
         }
     }
 
+    // Agranda una imagen desde el 30 % hasta su tamaño final.
     IEnumerator Crecer(RectTransform rt, float dur)
     {
         Vector3 final = rt.localScale;
@@ -288,8 +296,10 @@ public class CinematicaMuerte : MonoBehaviour
         if (rt != null) rt.localScale = final;
     }
 
+    // Curva suave de 0 a 1 (empieza y termina despacio).
     static float Suave(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
 
+    // Mueve una imagen de un punto a otro con movimiento suave.
     IEnumerator Mover(RectTransform rt, Vector2 desde, Vector2 hasta, float dur)
     {
         float t = 0f;
@@ -302,6 +312,7 @@ public class CinematicaMuerte : MonoBehaviour
         rt.anchoredPosition = hasta;
     }
 
+    // Abre la franja y hace entrar a los personajes desde los costados.
     IEnumerator Abrir()
     {
         float t = 0f;
@@ -320,9 +331,10 @@ public class CinematicaMuerte : MonoBehaviour
         Temblar(0.15f);
     }
 
+    // Espera unos segundos con la escena ensangrentada y cierra la franja.
     IEnumerator Cerrar()
     {
-        yield return new WaitForSeconds(2.2f);          // deja ver la escena ensangrentada
+        yield return new WaitForSeconds(2.2f);   // deja ver la escena ensangrentada
         float t = 0f;
         while (t < 0.3f)
         {
@@ -335,7 +347,7 @@ public class CinematicaMuerte : MonoBehaviour
         fondo.color = new Color(0.16f, 0f, 0.02f, 1f);
     }
 
-    // Valeria cae hacia atrás y aparece el charco.
+    // La protagonista cae hacia atrás y aparece el charco.
     IEnumerator Caer(float dur)
     {
         float t = 0f;
@@ -353,6 +365,7 @@ public class CinematicaMuerte : MonoBehaviour
         yield return StartCoroutine(Charco(new Vector2(p1.x + 40f, -AltoFranja / 2f + 50f)));
     }
 
+    // El charco crece debajo de la protagonista.
     IEnumerator Charco(Vector2 pos)
     {
         rtCharco.anchoredPosition = pos;
@@ -361,14 +374,15 @@ public class CinematicaMuerte : MonoBehaviour
         {
             t += Time.deltaTime;
             float k = Suave(t / 1.0f);
-            rtCharco.sizeDelta = new Vector2(820f * k, 250f * k);   // charco mucho más grande
+            rtCharco.sizeDelta = new Vector2(820f * k, 250f * k);   // charco grande
             yield return null;
         }
     }
 
+    // El Pepino mira a la cámara y aparece "FELIZ PRIMER DÍA".
     IEnumerator Mirar()
     {
-        // El Pepino gira lentamente hacia la cámara.
+        // El Pepino gira despacio hacia la cámara.
         yield return new WaitForSeconds(0.35f);
         imgPepino.sprite = sPepino.abajo[0];
         if (imgArma != null && tipo != TipoMuerte.Reflector) imgArma.gameObject.SetActive(false);
@@ -383,7 +397,7 @@ public class CinematicaMuerte : MonoBehaviour
         }
     }
 
-    // Coloca el arma en la mano del Pepino (en píxeles del sprite: mano en (hx, hy)).
+    // Coloca el arma en la mano del Pepino (la mano está en el píxel hx, hy del sprite).
     void ArmaEnMano(float hx, float hy, float angulo)
     {
         if (rtArma == null) return;
@@ -391,7 +405,7 @@ public class CinematicaMuerte : MonoBehaviour
         rtArma.localRotation = Quaternion.Euler(0, 0, angulo);
     }
 
-    // ---------------------------------------------------------------
+    // Secuencia completa: abrir, animación del tipo de muerte, baño de sangre y cerrar.
     IEnumerator Animar()
     {
         yield return StartCoroutine(Abrir());
@@ -411,13 +425,13 @@ public class CinematicaMuerte : MonoBehaviour
             case TipoMuerte.Bisturi: yield return StartCoroutine(AnimCorte(true)); break;
             default: yield return StartCoroutine(AnimCorte(false)); break;
         }
-        // Todas las muertes tienen su baño de sangre (si el golpe no lo lanzó antes, sale aquí)
+        // Todas las muertes tienen su baño de sangre; si el golpe no lo lanzó antes, sale aquí
         if (!banado) { banado = true; yield return StartCoroutine(BanoDeSangre()); }
         yield return StartCoroutine(Cerrar());
     }
 
-    // Destello rojo, tinte que se oscurece, chorros desde arriba, salpicones y muchas manchas.
-    // Se llama en el instante del golpe: la sangre sale apenas muere, no al final de la animación.
+    // Se llama en el instante del golpe, para que la sangre salga apenas muere.
+    // La variable banado evita que se lance dos veces.
     bool banado;
     void Herida()
     {
@@ -426,16 +440,17 @@ public class CinematicaMuerte : MonoBehaviour
         StartCoroutine(BanoDeSangre());
     }
 
-    // Ancho que realmente se ve (la franja ocupa todo el ancho de la pantalla, que puede ser más que 1920)
+    // Ancho que realmente se ve: la franja ocupa todo el ancho de la pantalla, que puede ser más de 1920.
     float AnchoVisible { get { return Mathf.Max(1920f, franja.rect.width); } }
 
+    // Destello rojo, temblor, tinte rojo por toda la franja, salpicones, chorros desde arriba y manchas.
     IEnumerator BanoDeSangre()
     {
         ui.Sangre();
         Temblar(0.45f);
         float mitadAlto = alto / 2f, mitadAncho = AnchoVisible / 2f;
-        // Tinte rojo estirado a TODA la franja (antes era un rectángulo fijo y se veía cortado a los lados)
-        // Va dentro de la escena (encima de los personajes y DEBAJO de la sangre que sale después)
+        // Tinte rojo del ancho de toda la franja. Va dentro de la escena: encima de los personajes
+        // y debajo de la sangre que sale después
         float extra = (AnchoVisible - 1920f) / 2f + 20f;
         RectTransform rtTinte = Util.Panel(escena, "Tinte", new Color(0.45f, 0f, 0.02f, 0f), Vector2.zero, Vector2.one, new Vector2(-extra, 0f), new Vector2(extra, 0f));
         StartCoroutine(Tenir(rtTinte.GetComponent<Image>(), 0.42f, 0.9f));
@@ -447,6 +462,7 @@ public class CinematicaMuerte : MonoBehaviour
         Salpicar(new Vector2(Random.Range(-300f, 300f), 0f), 40, 1200f);
     }
 
+    // Sube la transparencia de una imagen hasta alfa en dur segundos.
     static IEnumerator Tenir(Image img, float alfa, float dur)
     {
         float t = 0f;
@@ -458,7 +474,7 @@ public class CinematicaMuerte : MonoBehaviour
         }
     }
 
-    // Chorros de sangre que bajan desde el borde superior del cuadro, con una gota en la punta.
+    // Chorros de sangre que bajan desde el borde de arriba, con una gota en la punta.
     static IEnumerator Chorrear(Transform padre, int cuantos, float ancho, float altoCuadro, float dur)
     {
         RectTransform[] chorro = new RectTransform[cuantos];
@@ -497,8 +513,9 @@ public class CinematicaMuerte : MonoBehaviour
         }
     }
 
-    // ---------- Desenlaces dibujados ----------
-    // Pareja 01 (el susto) -> corte con destello -> 02 (la consecuencia). "Caida": captura (4) + caída (4).
+    // Desenlaces dibujados
+    // Muestra el cuadro 01 (el susto), un corte con destello y el cuadro 02 (la consecuencia).
+    // "Caida" usa la captura (4 cuadros) y la caída (4 cuadros).
     IEnumerator AnimDibujada()
     {
         RectTransform rt = imgDib.rectTransform;
@@ -542,12 +559,13 @@ public class CinematicaMuerte : MonoBehaviour
         Sonido.Efecto(SonidoGolpe(), 0.9f, 1f);
         Temblar(0.35f);
         imgDib.sprite = Cuadro(escenaDib + "_02") ?? imgDib.sprite;
-        // Todas las escenas dibujadas salpican sangre y dejan un charco
+        // Todos los desenlaces dibujados salpican sangre y dejan un charco
         Salpicar(new Vector2(-60f, -200f), 26, 700f); Herida();
         StartCoroutine(Charco(new Vector2(-20f, -300f)));
         yield return new WaitForSeconds(1.7f);
     }
 
+    // Sonido del golpe según el desenlace.
     string SonidoGolpe()
     {
         switch (escenaDib)
@@ -561,7 +579,7 @@ public class CinematicaMuerte : MonoBehaviour
         }
     }
 
-    // Cuarto secreto (y otros lugares sin franja): la pareja a pantalla completa sobre el padre dado
+    // Desenlace a pantalla completa (cuarto secreto y otros lugares sin franja), con tinte, manchas y chorros.
     public static IEnumerator DesenlaceSimple(Transform padre, string escena)
     {
         if (!HayDibujo(escena)) yield break;
@@ -578,7 +596,7 @@ public class CinematicaMuerte : MonoBehaviour
         if (Juego.I != null && Juego.I.ui != null) Juego.I.ui.Golpe(0.5f);
         im.sprite = Cuadro(escena + "_02") ?? im.sprite;
         if (Juego.I != null && Juego.I.ui != null) Juego.I.ui.Sangre();
-        // Manchas de sangre sobre el cuadro (cuarto secreto y otros desenlaces a pantalla completa)
+        // Manchas de sangre sobre el cuadro
         Util.Panel(go.transform, "Tinte", new Color(0.45f, 0f, 0.02f, 0.35f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         for (int i = 0; i < 26; i++)
         {
@@ -595,7 +613,7 @@ public class CinematicaMuerte : MonoBehaviour
         Destroy(go);
     }
 
-    // Cuchillo y bisturí: amenaza, embestida, corte, caída.
+    // Cuchillo y bisturí: amenaza, embestida, corte y caída.
     IEnumerator AnimCorte(bool bisturi)
     {
         imgPepino.sprite = sPepino.ataque;
@@ -707,7 +725,7 @@ public class CinematicaMuerte : MonoBehaviour
         yield return StartCoroutine(Mirar());
     }
 
-    // Periodismo: el reflector cae desde arriba. El Pepino mira desde las vigas.
+    // Periodismo: el reflector cae desde arriba mientras el Pepino mira desde las vigas.
     IEnumerator AnimReflector()
     {
         imgPepino.sprite = sPepino.abajo[0];
@@ -773,7 +791,7 @@ public class CinematicaMuerte : MonoBehaviour
         }
         foreach (Image r in rayos) Destroy(r.gameObject);
         imgValeria.color = Util.Hex("#3a3a42");
-        // También sangra: quemaduras y heridas por la descarga
+        // También sangra por las heridas de la descarga
         Destello(Util.Hex("#a4161a"));
         Salpicar(rtValeria.anchoredPosition + new Vector2(0, 60f), 30, 800f); Herida();
         for (int i = 0; i < 6; i++)

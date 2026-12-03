@@ -1,9 +1,11 @@
 using System.Collections.Generic;
 
-// Textos del cuaderno de pistas. La clave es el id que se guarda en Memoria.Aprender(id).
-// Si un recuerdo no está aquí, no aparece en el cuaderno (sirve para "recuerdos internos").
+// Textos del cuaderno de pistas. Cada clave es el id que se guarda con Memoria.Aprender(id).
+// Los recuerdos que no están en esta lista no se muestran en el cuaderno: el juego los usa
+// solo de forma interna.
 public static class Pistas
 {
+    // Título y texto de una pista tal como se ve en el cuaderno.
     public struct Pista
     {
         public string titulo;
@@ -11,6 +13,7 @@ public static class Pistas
         public Pista(string t, string x) { titulo = t; texto = x; }
     }
 
+    // Todas las pistas del juego, agrupadas por tema.
     public static readonly Dictionary<string, Pista> Catalogo = new Dictionary<string, Pista>
     {
         { "nota_estrado", new Pista("La nota bajo el estrado",
@@ -111,7 +114,7 @@ public static class Pistas
         { "camila_4", new Pista("Camila (4)",
             "Le dije que vi los registros. No lo negó: 'Solo quería que alguien de su familia sintiera miedo un día. Uno solo.'") },
 
-        // ---------- Grabaciones de Camila (coleccionables) ----------
+        // Grabaciones de Camila
         { "audio_1", new Pista("Grabación 1/8: Primer día",
             "(Patio) \"Hola, yo del futuro. Hoy es mi primer día en Unifranz. Quiero estudiar Periodismo. Estoy nerviosa pero feliz. No te olvides de esta sensación, ¿ya?\"") },
         { "audio_2", new Pista("Grabación 2/8: Sebastián",
@@ -130,7 +133,7 @@ public static class Pistas
         { "audio_8", new Pista("Grabación 8/8: Ella se rió",
             "(Ing. Comercial) \"Sebastián mandó el video al grupo de su familia. Lo vi en su celular. Su hermanita respondió con un emoji de risa. Valeria. Ella también se rió.\"") },
 
-        // ---------- La ñatita y el secreto de Valeria ----------
+        // La ñatita y el secreto de Valeria
         { "secreto", new Pista("Mi secreto",
             "Hace un año Sebastián mandó un video al grupo de la familia: una 'broma' de la Bienvenida. Yo tenía 17. " +
             "Lo vi... y respondí con un emoji de risa. Nunca pregunté qué pasó después.") },
@@ -143,7 +146,7 @@ public static class Pistas
         { "camila_recuerda", new Pista("Camila también recuerda",
             "Camila lo admitió: recuerda cada bucle, cada vez que me mata. Está tan atrapada como yo.") },
 
-        // ---------- Historia de Mateo ----------
+        // Historia de Mateo
         { "m_vargas", new Pista("La clave de Vargas",
             "El Ing. Vargas me dio la clave del servidor de respaldos (Piso 4). Hay 4 videos de la Bienvenida pasada escondidos en 4 computadoras: " +
             "Biblioteca (PB), Radio (Piso 2), Bioquímica (Piso 3) y Servidores (Piso 4).") },
@@ -163,24 +166,25 @@ public static class Pistas
             "Para que la verdad salga necesito ayuda: JOAQUÍN (Radio) transmite si le muestro 2 videos; PAOLA (Psicología) acompaña a Camila si le muestro la historia clínica; " +
             "DON TEODORO me da la llave de la cabina del auditorio si le muestro el video 4.") },
 
-        // ---------- El cuarto secreto ----------
+        // Cuarto secreto
         { "cuarto_secreto", new Pista("El cuarto de monitoreo",
             "Detrás de una puerta sin letrero en Seguridad está el viejo cuarto de monitoreo. Don Teodoro me dio la llave. " +
             "Dentro: cierra las puertas (A / D) cuando un disfraz llegue, mira las cámaras (W y 1-6) y no gastes toda la energía. Sobrevive hasta las 6 AM.") },
         { "camara_vieja", new Pista("La cinta roja",
             "En el cuarto de monitoreo quedó congelada una imagen: el Pepino de verdad se quita un guante y lleva una CINTA ROJA en la muñeca.") },
 
-        // ---------- Misiones ----------
+        // Misiones de indumentaria
         { "misiones", new Pista("Indumentaria",
             "Cada laboratorio pide su ropa: TOGA para Derecho (Doña Rosa, Biblioteca), CREDENCIAL DE PRENSA para Periodismo (Joaquín, Radio), " +
             "BATA Y BARBIJO para Medicina (Ariel, Bioquímica) y TARJETA para Sistemas (Iván, Servidores). Cada uno pide un favor a cambio.") },
 
-        // ---------- El Pepino aprende / eventos ----------
+        // Lo que aprende el Pepino y los eventos del día
         { "pepino_aprende", new Pista("El Pepino aprende",
             "El Pepino recuerda dónde me escondí en otros días. No debo usar el mismo casillero dos veces.") },
         { "simulacro", new Pista("El simulacro",
             "Cuando suena la alarma del simulacro, todos salen del edificio. Si me quedo arriba, me quedo sola con el Pepino. Hay que bajar a la Planta Baja.") },
     };
 
+    // Indica si un id tiene texto en el cuaderno.
     public static bool Existe(string id) { return Catalogo.ContainsKey(id); }
 }

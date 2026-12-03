@@ -1,17 +1,17 @@
 using System.Collections;
 using UnityEngine;
 
-// =====================================================================
-//  SONIDO: música, efectos y ambiente. Vive entre escenas (la música
-//  no se corta al subir de piso).
-//    Sonido.Efecto("susto");          un efecto
-//    Sonido.Musica("m_tension");      cambia la música (con fundido)
-//    Sonido.Ambiente("alarma", 0.5f); un sonido en bucle (null para quitarlo)
-//    Sonido.Latido(0..1);             latido del corazón según el peligro
-//  Tecla M: silenciar / activar el sonido.
-// =====================================================================
+// Reproduce la música, los efectos, el sonido de ambiente y el latido.
+// Es un solo objeto que no se destruye al cambiar de escena, así la música no se corta
+// al cambiar de piso. Uso:
+//   Sonido.Efecto("susto")             reproduce un efecto
+//   Sonido.Musica("m_tension")         cambia la música con un fundido
+//   Sonido.Ambiente("alarma", 0.5f)    sonido en bucle (null para quitarlo)
+//   Sonido.Latido(0 a 1)               latido según el peligro
+// La tecla M silencia o activa el sonido.
 public class Sonido : MonoBehaviour
 {
+    // Volúmenes elegidos en Opciones y si el sonido está silenciado.
     public static float VolumenMusica = 0.5f;
     public static float VolumenEfectos = 0.9f;
     public static bool Silencio;
@@ -27,6 +27,7 @@ public class Sonido : MonoBehaviour
     float volAmbiente;
     float volMusicaExtra = 1f, volMusicaExtraObjetivo = 1f;
 
+    // Devuelve el objeto de sonido y lo crea la primera vez.
     static Sonido I
     {
         get
@@ -42,9 +43,10 @@ public class Sonido : MonoBehaviour
         }
     }
 
+    // Crea las fuentes de audio de la música, el ambiente y el latido.
     void Preparar()
     {
-        // La música va en su propio objeto, con un filtro de distorsión (se usa cuando el Pepino está cerca)
+        // La música tiene su propio objeto con un filtro de distorsión, que se usa cuando el Pepino está cerca
         GameObject gm = new GameObject("Música");
         gm.transform.SetParent(transform, false);
         musA = Fuente(true, gm); musB = Fuente(true, gm);
@@ -59,7 +61,7 @@ public class Sonido : MonoBehaviour
         StartCoroutine(Precargar());
     }
 
-    // Genera los sonidos de a uno por cuadro para que el juego no se trabe la primera vez.
+    // Genera los sonidos de a uno por cuadro, para que el juego no se trabe la primera vez que suenan.
     System.Collections.IEnumerator Precargar()
     {
         foreach (string n in Sintetizador.Temas) { Sintetizador.Clip(n); yield return null; }
@@ -71,9 +73,10 @@ public class Sonido : MonoBehaviour
     static float pedidoDistorsion;
     float distorsion;
 
-    // La música se deforma (más lenta, temblorosa y sucia) mientras más cerca está el Pepino. 0..1
+    // Deforma la música (más lenta, temblorosa y sucia) según qué tan cerca está el Pepino (de 0 a 1).
     public static void Distorsion(float v) { pedidoDistorsion = Mathf.Max(pedidoDistorsion, Mathf.Clamp01(v)); }
 
+    // Crea una fuente de audio, en bucle o no.
     AudioSource Fuente(bool bucle) { return Fuente(bucle, gameObject); }
 
     AudioSource Fuente(bool bucle, GameObject donde)
@@ -85,7 +88,7 @@ public class Sonido : MonoBehaviour
         return a;
     }
 
-    // ---------------------------------------------------------------
+    // Reproduce un efecto con un volumen y un tono (1 = tono normal).
     public static void Efecto(string nombre) { Efecto(nombre, 1f, 1f); }
 
     public static void Efecto(string nombre, float vol, float tono)
@@ -101,8 +104,8 @@ public class Sonido : MonoBehaviour
         a.PlayOneShot(c, Silencio ? 0f : vol * VolumenEfectos);
     }
 
-    // ---------- Voces grabadas (Resources/Voces/<nombre>.wav) ----------
-    // Se reproducen al empezar su subtítulo y se cortan al saltarlo. Si falta el archivo, no pasa nada.
+    // Voces grabadas (Resources/Voces/<nombre>.wav). Suenan al empezar su subtítulo y se cortan
+    // al saltarlo. Si falta el archivo, no suena nada.
     AudioSource voz;
     public static bool Voz(string nombre)
     {
@@ -119,6 +122,7 @@ public class Sonido : MonoBehaviour
         return true;
     }
 
+    // Corta la voz que esté sonando.
     public static void PararVoz()
     {
         if (!Application.isPlaying) return;
@@ -127,7 +131,7 @@ public class Sonido : MonoBehaviour
         BajarMusica(1f);
     }
 
-    // Un subtítulo con su voz: suena mientras está en pantalla
+    // Muestra un subtítulo mientras suena su voz.
     public static IEnumerator ConVoz(string nombre, IEnumerator subtitulo)
     {
         Voz(nombre);
@@ -135,6 +139,7 @@ public class Sonido : MonoBehaviour
         PararVoz();
     }
 
+    // Cambia la música con un fundido de los segundos indicados.
     public static void Musica(string nombre) { Musica(nombre, 1.5f); }
 
     public static void Musica(string nombre, float segundosFundido)
@@ -152,11 +157,13 @@ public class Sonido : MonoBehaviour
         s.velFundido = 1f / Mathf.Max(0.05f, segundosFundido);
     }
 
+    // Nombre de la música que está sonando.
     public static string TemaActual { get { return inst != null ? inst.tema : null; } }
 
-    // Baja la música un rato (por ejemplo durante un susto o un diálogo importante).
+    // Baja la música por un momento (durante un susto o un diálogo importante).
     public static void BajarMusica(float factor) { if (!Application.isPlaying) return; I.volMusicaExtraObjetivo = Mathf.Clamp01(factor); }
 
+    // Sonido de fondo en bucle (por ejemplo, la alarma o el zumbido de los fluorescentes).
     public static void Ambiente(string nombre, float vol)
     {
         if (!Application.isPlaying) return;
@@ -167,6 +174,7 @@ public class Sonido : MonoBehaviour
         s.volAmbiente = vol;
     }
 
+    // Intensidad del latido de 0 (nada) a 1 (el peligro está encima).
     public static void Latido(float intensidad)
     {
         if (!Application.isPlaying) return;
@@ -179,7 +187,7 @@ public class Sonido : MonoBehaviour
         }
     }
 
-    // Detiene todo (por ejemplo al empezar una cinemática en silencio).
+    // Detiene todo el sonido (por ejemplo, al empezar una cinemática en silencio).
     public static void Callar()
     {
         Musica(null, 0.6f);
@@ -187,7 +195,7 @@ public class Sonido : MonoBehaviour
         Latido(0f);
     }
 
-    // ---------------------------------------------------------------
+    // Cada cuadro: tecla M, fundidos de la música, distorsión y latido.
     void Update()
     {
         if (Entrada.Bajada(Tecla.Silencio))
@@ -204,7 +212,7 @@ public class Sonido : MonoBehaviour
         vieja.volume = (1f - fundido) * vm;
         if (fundido >= 1f && vieja.isPlaying) vieja.Stop();
 
-        // Distorsión de la música por cercanía del Pepino
+        // Distorsión de la música según la cercanía del Pepino
         distorsion = Mathf.MoveTowards(distorsion, pedidoDistorsion, Time.unscaledDeltaTime * 1.2f);
         pedidoDistorsion = 0f;
         float tiembla = Mathf.Sin(Time.unscaledTime * 6.3f) * 0.035f + Mathf.Sin(Time.unscaledTime * 1.7f) * 0.02f;

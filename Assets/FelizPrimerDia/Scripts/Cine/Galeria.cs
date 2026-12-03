@@ -5,16 +5,14 @@ using System.Reflection;
 using UnityEngine;
 using UnityEngine.UI;
 
-// =====================================================================
-//  GALERÍA DE CINEMÁTICAS Y RECUERDOS
-//  Escenas 8_Cinematicas y 9_Recuerdos: todos los planos quedan DIBUJADOS
-//  uno al lado del otro (con su nombre encima) para verlos en el editor.
-//  Al darle Play aparece una lista: eliges una y se reproduce animada.
-//  (El juego arma estas cinemáticas solo; cambiar los dibujos de la galería
-//   no cambia lo que se ve al jugar la historia.)
-// =====================================================================
+// Galería de cinemáticas y recuerdos (escenas 8_Cinematicas y 9_Recuerdos).
+// Todos los planos quedan dibujados uno al lado del otro, con su nombre encima, para verlos
+// en el editor. Al jugar aparece una lista: se elige una y se reproduce animada.
+// El juego arma estas cinemáticas por su cuenta; cambiar los dibujos de la galería no cambia
+// lo que se ve en la historia.
 public class Galeria : MonoBehaviour
 {
+    // Una cinemática de la lista: su nombre y cómo se reproduce.
     public class Item
     {
         public string etiqueta;
@@ -23,6 +21,7 @@ public class Galeria : MonoBehaviour
         public float alto = 16f;                     // espacio vertical de la fila
     }
 
+    // Llama a un método privado de otra clase (las cinemáticas son privadas en sus archivos).
     static IEnumerator Privado(Type t, string metodo, params object[] args)
     {
         MethodInfo m = t.GetMethod(metodo, BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static);
@@ -44,6 +43,7 @@ public class Galeria : MonoBehaviour
         CineFinales.Pj(Arte.Mateo(), -1.6f, false);
     }
 
+    // Lista de cinemáticas (cual = 0) o de recuerdos (cual = 1).
     public static List<Item> Lista(int cual)
     {
         List<Item> l = new List<Item>();
@@ -87,9 +87,7 @@ public class Galeria : MonoBehaviour
         return l;
     }
 
-    // ---------------------------------------------------------------
-    //  DIBUJAR (lo usa el editor al construir las escenas)
-    // ---------------------------------------------------------------
+    // Dibujar: lo usa el editor al construir las escenas
     public static void Hornear(int cual, Transform raiz)
     {
         CineFinales.ModoGaleria = true;
@@ -108,7 +106,7 @@ public class Galeria : MonoBehaviour
         }
         finally { CineFinales.ModoGaleria = false; }
 
-        // Marcarlos como dibujados para que sigan en la escena al darle Play
+        // Se marcan como dibujados para que sigan en la escena al jugar
         if (Horno.Horneando)
         {
             int n = 0;
@@ -121,6 +119,7 @@ public class Galeria : MonoBehaviour
         }
     }
 
+    // Posición de cada plano en la galería.
     public static Vector2 Fila(int cual, int indice)
     {
         float y = 0f;
@@ -129,9 +128,7 @@ public class Galeria : MonoBehaviour
         return new Vector2(0f, y);
     }
 
-    // ---------------------------------------------------------------
-    //  JUGAR: lista para ver cada cinemática
-    // ---------------------------------------------------------------
+    // Jugar: lista para ver cada cinemática
     Juego juego;
     int cual, sel;
     List<Item> lista;
@@ -139,6 +136,7 @@ public class Galeria : MonoBehaviour
     Text txt;
     bool viendo;
 
+    // Crea la lista de la galería.
     public static Galeria Crear(Juego j, int cual)
     {
         GameObject go = new GameObject("Galería", typeof(RectTransform));
@@ -159,7 +157,7 @@ public class Galeria : MonoBehaviour
         return g;
     }
 
-    // La cámara muestra el primer plano dibujado de lo que eliges
+    // La cámara muestra el primer plano dibujado de la opción elegida.
     void Mirar()
     {
         bool fachada = cual == 0 && sel < 2;
@@ -171,6 +169,7 @@ public class Galeria : MonoBehaviour
         }
     }
 
+    // Dibuja la lista.
     void Dibujar()
     {
         System.Text.StringBuilder sb = new System.Text.StringBuilder();
@@ -182,6 +181,7 @@ public class Galeria : MonoBehaviour
         txt.text = sb.ToString();
     }
 
+    // Flechas para elegir y E para ver.
     void Update()
     {
         if (viendo) return;
@@ -191,6 +191,7 @@ public class Galeria : MonoBehaviour
         if (Entrada.Avanzar() && lista[sel].ver != null) StartCoroutine(Ver());
     }
 
+    // Reproduce la cinemática elegida y vuelve a la lista.
     IEnumerator Ver()
     {
         viendo = true;

@@ -2,29 +2,31 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
-// =====================================================================
-//  OPCIONES: volumen de la música, volumen de los efectos y brillo.
-//  Se guardan en la computadora (PlayerPrefs) y se aplican al instante.
-//  Se abren desde el menú de inicio (OPCIONES) o en el juego con P (pausa).
-// =====================================================================
+// Opciones del juego: volumen de la música y de los efectos, brillo, zoom de la cámara,
+// calidad de gráficos y botones táctiles. Se guardan en PlayerPrefs y se aplican al instante.
+// Se abren desde el menú de inicio o desde la pausa.
+// Este archivo también tiene los paneles de opciones, pausa, espacios de guardado y confirmación.
 public static class Ajustes
 {
+    // Volumen de la música y de los efectos (de 0 a 1).
     public static float Musica = 0.5f;
     public static float Efectos = 0.9f;
-    public static float Brillo = 1f;          // 0.5 (oscuro) .. 1.5 (claro)
-    public static int Camara = 0;             // 0 cerca · 1 normal · 2 lejos
+    public static float Brillo = 1f;   // de 0,5 (oscuro) a 1,5 (claro)
+    public static int Camara = 0;   // 0 cerca, 1 normal, 2 lejos
     public static readonly string[] NombresCamara = { "CERCA", "NORMAL", "LEJOS" };
-    public static int Graficos = 0;           // 0 alto (luces y filtro de terror) · 1 bajo (para celulares lentos)
+    public static int Graficos = 0;   // 0 alto (luces y filtro de terror), 1 bajo (para celulares lentos)
     public static readonly string[] NombresGraficos = { "ALTO", "BAJO" };
-    public static bool Efectos3D { get { return Graficos == 0; } }   // luces 2D + filtro de cámara
-    public static int Tactiles = 0;           // 0 auto (solo en celular) · 1 siempre · 2 nunca
+    public static bool Efectos3D { get { return Graficos == 0; } }   // luces y filtro de cámara activados
+    public static int Tactiles = 0;   // 0 automático (solo en celular), 1 siempre, 2 nunca
     public static readonly string[] NombresTactiles = { "AUTO", "SÍ", "NO" };
-    public static int TamBotones = 1;         // 0 chicos · 1 normales · 2 grandes
+    public static int TamBotones = 1;   // 0 chicos, 1 normales, 2 grandes
     public static readonly string[] NombresTam = { "CHICOS", "NORMALES", "GRANDES" };
+    // Tamaño de los botones táctiles y zoom de la cámara según la opción elegida.
     public static float FactorBotones { get { return new[] { 0.85f, 1f, 1.2f }[Mathf.Clamp(TamBotones, 0, 2)]; } }
     public static float ZoomJuego { get { return new[] { 4.3f, 5.2f, 6.2f }[Mathf.Clamp(Camara, 0, 2)]; } }
     static bool cargado;
 
+    // Lee las opciones guardadas (solo la primera vez).
     public static void Cargar()
     {
         if (cargado) return;
@@ -43,6 +45,7 @@ public static class Ajustes
         Aplicar();
     }
 
+    // Guarda las opciones en PlayerPrefs.
     public static void Guardar()
     {
         try
@@ -59,6 +62,7 @@ public static class Ajustes
         catch { }
     }
 
+    // Aplica el volumen, el brillo y el zoom a la escena actual.
     public static void Aplicar()
     {
         Sonido.VolumenMusica = Musica;
@@ -71,6 +75,7 @@ public static class Ajustes
         Atmosfera.AplicarCalidad();
     }
 
+    // Barra de texto para mostrar un valor (por ejemplo, el volumen).
     public static string Barra(float v, float min, float max)
     {
         int n = Mathf.RoundToInt(Mathf.InverseLerp(min, max, v) * 10f);
@@ -78,14 +83,15 @@ public static class Ajustes
     }
 }
 
-// Panel para cambiar las opciones (flechas arriba/abajo eligen, izquierda/derecha cambian, E o Esc cierra)
+// Panel de opciones: arriba y abajo eligen, izquierda y derecha cambian el valor, E o Esc cierran.
 public class PanelOpciones : MonoBehaviour
 {
-    const int N = 7;          // cantidad de opciones (después viene "Volver")
+    const int N = 7;   // cantidad de opciones (después viene "Volver")
     Text txt;
     int sel;
     bool listo;
 
+    // Abre el panel y espera a que se cierre.
     public static IEnumerator Abrir(Transform padre)
     {
         Ajustes.Cargar();
@@ -97,7 +103,7 @@ public class PanelOpciones : MonoBehaviour
         Destroy(go);
     }
 
-    // Arma el panel (también lo usa la escena 10_Pantallas para dibujarlo)
+    // Arma el panel (también lo usa la escena 10_Pantallas para dibujarlo).
     public static PanelOpciones Crear(Transform padre)
     {
         GameObject go = new GameObject("Opciones", typeof(RectTransform));
@@ -111,6 +117,7 @@ public class PanelOpciones : MonoBehaviour
         return p;
     }
 
+    // Dibuja la lista de opciones con sus valores.
     void Dibujar()
     {
         string[] nombres = { "Música", "Efectos", "Brillo", "Cámara", "Gráficos", "Botones táctiles", "Tamaño de los botones" };
@@ -131,6 +138,7 @@ public class PanelOpciones : MonoBehaviour
         txt.text = sb.ToString();
     }
 
+    // Lee las teclas para elegir y cambiar opciones.
     void Update()
     {
         transform.SetAsLastSibling();
@@ -154,8 +162,8 @@ public class PanelOpciones : MonoBehaviour
     }
 }
 
-// Menú de pausa (tecla P):
-//   0 Continuar · 1 Guardar partida · 2 Opciones · 3 Guardar y volver al menú · 4 Volver al menú sin guardar
+// Menú de pausa (tecla P): continuar, guardar partida, opciones, guardar y volver al menú,
+// volver al menú sin guardar o salir del juego.
 public class PanelPausa : MonoBehaviour
 {
     static readonly string[] Ops = { "CONTINUAR", "GUARDAR PARTIDA", "OPCIONES", "GUARDAR Y VOLVER AL MENÚ", "VOLVER AL MENÚ SIN GUARDAR", "SALIR DEL JUEGO" };
@@ -164,6 +172,7 @@ public class PanelPausa : MonoBehaviour
     bool listo, puedeGuardar;
     string aviso = "";
 
+    // Abre la pausa y devuelve en r la opción elegida.
     public static IEnumerator Abrir(Transform padre, Resultado<int> r, bool puedeGuardar, string aviso)
     {
         PanelPausa p = Crear(padre, puedeGuardar, aviso);
@@ -175,6 +184,7 @@ public class PanelPausa : MonoBehaviour
         Destroy(go);
     }
 
+    // Arma el panel de pausa.
     public static PanelPausa Crear(Transform padre, bool puedeGuardar, string aviso)
     {
         GameObject go = new GameObject("Pausa", typeof(RectTransform));
@@ -191,8 +201,10 @@ public class PanelPausa : MonoBehaviour
         return p;
     }
 
+    // Las opciones de guardar solo están disponibles en los pisos.
     bool Habilitada(int i) { return puedeGuardar || (i != 1 && i != 3); }
 
+    // Dibuja las opciones; las que no están disponibles se ven en gris.
     void Dibujar()
     {
         System.Text.StringBuilder sb = new System.Text.StringBuilder("<b><color=#e63946>PAUSA</color></b>\n");
@@ -211,6 +223,7 @@ public class PanelPausa : MonoBehaviour
         txt.text = sb.ToString();
     }
 
+    // Mueve la selección saltando las opciones no disponibles.
     void Mover(int d)
     {
         do sel = (sel + Ops.Length + d) % Ops.Length; while (!Habilitada(sel));
@@ -218,6 +231,7 @@ public class PanelPausa : MonoBehaviour
         Dibujar();
     }
 
+    // Lee las teclas: flechas para elegir, E para aceptar, Esc o P para continuar.
     void Update()
     {
         transform.SetAsLastSibling();
@@ -228,7 +242,7 @@ public class PanelPausa : MonoBehaviour
     }
 }
 
-// Elegir uno de los 3 espacios para guardar (devuelve 0 si se cancela)
+// Elegir uno de los 3 espacios para guardar (devuelve 0 si se cancela).
 public class PanelEspacios : MonoBehaviour
 {
     Text txt;
@@ -260,6 +274,7 @@ public class PanelEspacios : MonoBehaviour
         return p;
     }
 
+    // Dibuja los espacios con un resumen de la partida guardada en cada uno.
     void Dibujar()
     {
         System.Text.StringBuilder sb = new System.Text.StringBuilder("<b>").Append(titulo).Append("</b>\n\n");
@@ -283,7 +298,7 @@ public class PanelEspacios : MonoBehaviour
     }
 }
 
-// ¿Seguro? Sí / No  (flechas para elegir, E para aceptar, Esc = No)
+// Pregunta de confirmación Sí / No (flechas para elegir, E para aceptar, Esc responde No).
 public class PanelConfirmar : MonoBehaviour
 {
     Text txt;
@@ -330,7 +345,7 @@ public class PanelConfirmar : MonoBehaviour
         else if (Entrada.Avanzar()) listo = true;
     }
 
-    // Cierra el juego (en el editor de Unity, detiene el Play)
+    // Cierra el juego (en el editor de Unity, detiene el modo Play).
     public static void SalirDelJuego()
     {
 #if UNITY_EDITOR

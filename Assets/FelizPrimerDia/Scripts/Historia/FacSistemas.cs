@@ -2,9 +2,12 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// 💻 INGENIERÍA DE SISTEMAS — Laboratorio de Computación (Piso 4)
-// Minijuego: Compila o muere · Terror: tu foto en todas las pantallas + apagón
-// Salvarse: desconectar el UPS en el orden correcto · Prueba 4: los registros (hackeo).
+// Ingeniería de Sistemas: Laboratorio de Computación (Piso 4).
+// Prueba según el nivel: hardware o software, armar un diagrama de flujo, encontrar el error
+// en un diagrama o, en Pesadilla, ordenar un programa en C++.
+// Evento de terror: la foto de la protagonista aparece en todas las pantallas y se va la luz;
+// para salvarse hay que desconectar el UPS en el orden correcto.
+// Si sobrevive, en la terminal se hackea el sistema para obtener los registros (prueba 4).
 public class FacSistemas : Facultad
 {
     protected override string SelloId { get { return Ids.SelloSistemas; } }
@@ -12,9 +15,11 @@ public class FacSistemas : Facultad
 
     Personaje guia, vargas;
     SpriteRenderer ups;
+    // Pantallas de las computadoras (cambian durante el evento).
     readonly List<SpriteRenderer> pantallas = new List<SpriteRenderer>();
     bool ventanaAbierta, tocoUps;
 
+    // Arma el laboratorio: filas de computadoras, el UPS, el guía, el Ing. Vargas y la terminal.
     protected override void Montar()
     {
         // Filas de computadoras
@@ -51,6 +56,7 @@ public class FacSistemas : Facultad
         terminal.disponible = delegate { return !Memoria.Tiene(Ids.PruebaRegistros) && !enEvento; };
     }
 
+    // Mini clase y prueba del guía según el nivel de reto (C++ solo en Pesadilla).
     IEnumerator HablarGuia()
     {
         bool pesadilla = Dificultad.Actual == Nivel.Pesadilla;
@@ -87,7 +93,7 @@ public class FacSistemas : Facultad
         }, "dom_sistemas");
     }
 
-    // BÁSICO: ¿hardware o software? Cosas que cualquiera conoce del colegio y del día a día.
+    // Básico: hardware o software, con cosas que se conocen del colegio y del día a día.
     Minijuego RetoBasico()
     {
         MJClasificar mj = Minijuego.Crear<MJClasificar>(TituloReto("¿HARDWARE O SOFTWARE?"),
@@ -111,7 +117,7 @@ public class FacSistemas : Facultad
         return mj;
     }
 
-    // INTERMEDIO: armar un diagrama de flujo de algo cotidiano.
+    // Intermedio: armar el diagrama de flujo de algo cotidiano.
     Minijuego RetoIntermedio()
     {
         MJDiagrama mj = Minijuego.Crear<MJDiagrama>(TituloReto("ARMA EL DIAGRAMA"),
@@ -129,7 +135,7 @@ public class FacSistemas : Facultad
         return mj;
     }
 
-    // AVANZADO (Titulación): diagramas con una decisión; hay que encontrar el paso con el símbolo equivocado.
+    // Avanzado (Titulación): diagramas con una decisión; hay que encontrar el paso con el símbolo equivocado.
     Minijuego RetoAvanzado()
     {
         MJDiagrama mj = Minijuego.Crear<MJDiagrama>(TituloReto("ENCUENTRA EL ERROR"),
@@ -156,7 +162,7 @@ public class FacSistemas : Facultad
         return mj;
     }
 
-    // PESADILLA: el reto súper avanzado, ordenar un programa en C++ para que compile.
+    // Pesadilla: ordenar un programa en C++ para que compile.
     Minijuego RetoPesadilla()
     {
         MJOrdenar mj = Minijuego.Crear<MJOrdenar>("COMPILA O MUERE  ·  PESADILLA", "Ordena las líneas de código para que el programa compile.");
@@ -175,6 +181,7 @@ public class FacSistemas : Facultad
         return mj;
     }
 
+    // Conversación con el Ing. Vargas, que cambia si ya se tienen los registros.
     IEnumerator HablarVargas()
     {
         if (Memoria.Tiene(Ids.PruebaRegistros))
@@ -193,6 +200,7 @@ public class FacSistemas : Facultad
         Memoria.Aprender("vargas");
     }
 
+    // Evento de terror: la foto en las pantallas, el apagón y el UPS. Si se equivoca de orden, muere electrocutada.
     protected override IEnumerator EventoTerror()
     {
         juego.Bloquear(this);
@@ -265,6 +273,7 @@ public class FacSistemas : Facultad
             "La terminal del docente sigue encendida...");
     }
 
+    // Hace parpadear el UPS mientras se puede desconectar.
     IEnumerator ParpadeoUps()
     {
         while (ventanaAbierta)
@@ -277,6 +286,7 @@ public class FacSistemas : Facultad
         ups.color = Color.white;
     }
 
+    // Terminal: si sobrevivió, se hackea el sistema (preguntas) para obtener los registros.
     IEnumerator Terminal()
     {
         if (!sobrevivio)

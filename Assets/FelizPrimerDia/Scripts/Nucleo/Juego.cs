@@ -3,24 +3,23 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// =====================================================================
-//  FELIZ PRIMER DÍA — script principal.
-//  Lo más fácil: menú "Feliz Primer Día ▸ Construir escenas". Crea la escena
-//  Campus con todo el edificio dibujado y este componente ya puesto.
-//  Al darle Play, el juego usa lo que está dibujado en la escena (si moviste
-//  algo en el editor, se respeta) y agrega los personajes, diálogos y el loop.
-// =====================================================================
+// Script principal del juego. Hay uno en cada escena.
+// Al empezar arma la escena según su tipo (piso, persecución, Bienvenida, cuarto o menú),
+// reutilizando lo que ya está dibujado en ella (ver Horno), y agrega los personajes,
+// la historia, la interfaz y el bucle del día.
+// También controla el reloj, la cámara, la música, la pausa, la muerte y los finales.
 public class Juego : MonoBehaviour
 {
+    // Acceso global a este script desde cualquier otro (Juego.I).
     public static Juego I { get; private set; }
 
     [Header("Reloj del día (horas en formato 24h)")]
-    public float horaInicio = 6.75f;          // 6:45
-    public float horaFin = 19.5f;             // 19:30
+    public float horaInicio = 6.75f;   // 6:45
+    public float horaFin = 19.5f;   // 19:30: si se llega a esta hora, la protagonista muere
     [Tooltip("Minutos reales que dura un día (el reloj se pausa en diálogos y minijuegos)")]
     public float minutosRealesPorDia = 14f;
-    public float horaBienvenida = 18f;        // abre el auditorio
-    public float horaPepinoActivo = 9f;       // desde esta hora el Pepino patrulla los pasillos
+    public float horaBienvenida = 18f;   // hora en que abre el auditorio
+    public float horaPepinoActivo = 9f;   // desde esta hora el Pepino patrulla los pasillos
 
     [Header("Qué escena es esta (lo configura el menú Construir escenas)")]
     public TipoEscena tipoEscena = TipoEscena.Piso;
@@ -36,25 +35,27 @@ public class Juego : MonoBehaviour
     public bool usarMenuInicio = true;
     [Tooltip("Muestra los controles táctiles en la PC (se usan con el mouse) para probarlos sin celular.")]
     public bool forzarControlesTactiles = false;
-    // El volumen y el brillo se cambian en el juego: menú OPCIONES o tecla P (se guardan solos).
+    // El volumen y el brillo se cambian desde Opciones y se guardan en PlayerPrefs.
 
     [Header("Pruebas rápidas (solo para desarrollo)")]
     [Tooltip("Empieza el día con todos los recuerdos aprendidos")]
     public bool modoDesarrollo = false;
 
+    // Referencias a las partes principales de la escena, que se crean al empezar.
     [HideInInspector] public Jugador jugador;
     [HideInInspector] public UIJuego ui;
     [HideInInspector] public Dialogo dialogo;
     [HideInInspector] public Mapa mapa;
     [HideInInspector] public Camera camara;
-    [HideInInspector] public Transform camaraSeguir;     // si no es null, la cámara sigue esto (persecuciones)
+    [HideInInspector] public Transform camaraSeguir;   // si no es null, la cámara sigue este objeto en vez de a la protagonista
     [HideInInspector] public EscenaBienvenida bienvenida;
 
+    // Hora actual del juego, en horas (por ejemplo, 9,5 = 9:30).
     public float Hora { get; private set; }
     public void FijarHora(float h) { Hora = h; }
-    public bool RelojDetenido;                        // el tutorial detiene el reloj      // para las vistas previas del editor
+    public bool RelojDetenido;   // true cuando el tutorial detiene el reloj
 
-    // Hora en que aparece el Pepino: cada día que mueres aparece un poco más temprano.
+    // Hora en que aparece el Pepino. Cada día nuevo aparece un poco antes, según cuánto aprende.
     public float HoraPepino
     {
         get { return horaPepinoActivo - Mathf.Min(1.5f, 0.25f * (Memoria.Dia - 1) * Dificultad.Escalada); }
@@ -62,15 +63,20 @@ public class Juego : MonoBehaviour
 
     float tRevisarLogros;
     bool fantasmaRevisado;
+    // Objeto raíz de todo lo creado en el día, si el juego terminó y desde qué cuadro se puede volver a usar E.
     public Transform Raiz { get; private set; }
     public bool Terminado { get; private set; }
     public int FrameDesbloqueo { get; private set; }
 
+    // Lista de quién está bloqueando el juego (diálogos, minijuegos, menús, cinemáticas).
+    // Mientras haya alguno, el reloj se detiene y la protagonista no se mueve.
     readonly HashSet<object> bloqueos = new HashSet<object>();
 
     public bool Bloqueado { get { return bloqueos.Count > 0 || Terminado; } }
+    // Evita que la misma tecla E que cerró un diálogo active otra cosa en el siguiente cuadro.
     public bool PuedeInteractuar { get { return !Bloqueado && Time.frameCount - FrameDesbloqueo > 1; } }
 
+    // Hora en formato hh:mm.
     public string HoraTexto
     {
         get
@@ -81,6 +87,7 @@ public class Juego : MonoBehaviour
         }
     }
 
+    // Guarda la referencia global y fija el juego a 60 cuadros por segundo.
     void Awake()
     {
         I = this;
@@ -88,6 +95,7 @@ public class Juego : MonoBehaviour
         Application.targetFrameRate = 60;
     }
 
+    // Carga las opciones guardadas y arma la escena. En modo desarrollo se aprenden todas las pistas.
     void Start()
     {
         Ajustes.Cargar();
@@ -97,7 +105,7 @@ public class Juego : MonoBehaviour
         Construir();
     }
 
-    // ---------------------------------------------------------------
+    // Arma toda la escena al empezar o al reiniciar el día.
     void Construir()
     {
         bloqueos.Clear();
@@ -109,11 +117,11 @@ public class Juego : MonoBehaviour
         Hora = Partida.DiaNuevo ? horaInicio : Partida.Hora;
         Interactuable.Todos.Clear();
 
-        // ¿La escena tiene el campus dibujado? Entonces se usa ese.
+        // Si la escena ya tiene el campus dibujado, se usa ese.
         GameObject dibujado = GameObject.Find(Horno.NombreRaiz);
         if (dibujado == null) dibujado = GameObject.Find(Horno.NombreRaizAntiguo);
-        // Escena dibujada con arte viejo: se esconde y todo se arma por código (si no, los objetos se mezclan
-        // y aparecen muebles viejos, cuadros negros y paredes invisibles que tapan el paso)
+        // Si la escena se construyó con una versión vieja del arte, se oculta y se arma todo por código;
+        // si no, se mezclarían objetos viejos y nuevos.
         if (dibujado != null && tipoEscena != TipoEscena.Pantallas && tipoEscena != TipoEscena.Galeria &&
             dibujado.transform.Find(Horno.NombreVersion) == null)
         {
@@ -130,15 +138,15 @@ public class Juego : MonoBehaviour
 
         ui = UIJuego.Crear(Raiz);
         dialogo = Dialogo.Crear(ui);
-        Ajustes.Aplicar();                  // volumen y brillo guardados
+        Ajustes.Aplicar();   // volumen y brillo guardados
 
         Atmosfera.ConLuz = Atmosfera.EsTipoConLuz(tipoEscena);
         ConstruirContenido(Raiz, false);
-        Atmosfera.Montar(this);     // luces, penumbra y filtro de terror
+        Atmosfera.Montar(this);   // luces, oscuridad y efectos de terror
         if (tipoEscena == TipoEscena.Piso)
         {
-            MiniMapa.Crear(this);     // mapa (Q) con tus misiones
-            Celular.Crear(this);      // mensajes del grupo de la promo (C)
+            MiniMapa.Crear(this);   // mapa (Q)
+            Celular.Crear(this);   // mensajes del grupo de la promo (C)
             Inventario.Crear(this);   // inventario (I)
         }
 
@@ -162,8 +170,8 @@ public class Juego : MonoBehaviour
         CalcularLimites();
     }
 
-    // Lo que tiene cada escena. Es el MISMO código para dibujar la escena en el editor
-    // y para jugar: por eso los objetos dibujados coinciden con los del juego.
+    // Crea el contenido de cada tipo de escena. Se usa el mismo código para construir la escena
+    // en el editor y para jugar; por eso los objetos dibujados coinciden con los del juego.
     void ConstruirContenido(Transform raiz, bool horneando)
     {
         if (tipoEscena == TipoEscena.Piso)
@@ -176,10 +184,10 @@ public class Juego : MonoBehaviour
 
             jugador = Jugador.Crear(raiz, PuntoDeLlegada());
             Historia.Construir(this);
-            Guardado.Montar(raiz, piso);        // máquina de escribir para guardar la partida
+            Guardado.Montar(raiz, piso);   // máquina para guardar la partida
             if (!horneando) Distracciones.Montar(raiz, piso);   // botellas para distraer al Pepino
-            if (!horneando) Sustos.Montar(raiz, this, piso);    // sustos al azar, mensajes en las paredes, espejo
-            // La entrada de la Unifranz (de noche para el menú y de día para la llegada)
+            if (!horneando) Sustos.Montar(raiz, this, piso);   // sustos al azar, mensajes en las paredes y el espejo
+            // Fachada de la Unifranz: de noche para el menú y de día para la llegada
             if (piso == 0 && horneando)
             {
                 FachadaUnifranz.Construir(null, FachadaUnifranz.OrigenNoche, true);
@@ -192,15 +200,15 @@ public class Juego : MonoBehaviour
         }
         else if (tipoEscena == TipoEscena.Pantallas)
         {
-            // Las pantallas se dibujan desde el editor (Pantallas.Construir)
+            // Las pantallas se construyen desde el editor (Pantallas.Construir)
         }
         else if (tipoEscena == TipoEscena.Menu)
         {
-            // La entrada de la Unifranz de noche (el fondo del menú) queda dibujada en la escena
-            if (horneando && !MenuInicio.HayFondo)      // con el fondo ilustrado (Menu_Noche.png) no hace falta
+            // Fachada de la Unifranz de noche, como fondo del menú
+            if (horneando && !MenuInicio.HayFondo)   // no hace falta si existe el fondo ilustrado (Menu_Noche.png)
             {
                 FachadaUnifranz.Construir(null, FachadaUnifranz.OrigenNoche, true);
-                // Figuras de muestra (en el juego las pone la pantalla de inicio)
+                // Figuras de muestra para el editor (en el juego las coloca la pantalla de inicio)
                 Horno.Suspender();
                 Vector2 o = FachadaUnifranz.OrigenNoche;
                 Util.Objeto("Pepino bajo el farol", raiz, Arte.Pepino().Frente, o + new Vector2(5.6f, -0.9f));
@@ -216,7 +224,7 @@ public class Juego : MonoBehaviour
         }
         else if (tipoEscena == TipoEscena.Persecucion)
         {
-            // En el juego, el nivel se arma al empezar la persecución (FlujoPersecucion).
+            // Al jugar, el nivel se arma cuando empieza la persecución (FlujoPersecucion)
             if (horneando)
                 for (int p = 1; p < Mapa.Pisos; p++) Persecucion.Hornear(EscenarioPersecucion.Pasillo, p, raiz);
         }
@@ -229,6 +237,7 @@ public class Juego : MonoBehaviour
         }
     }
 
+    // Dónde aparece la protagonista al entrar al piso, según cómo llegó.
     Vector2 PuntoDeLlegada()
     {
         if (Partida.Llegada == "guardado") return Partida.PosGuardada;
@@ -238,6 +247,8 @@ public class Juego : MonoBehaviour
         return Mapa.LlegadaEscaleras(piso);
     }
 
+    // Escena de persecución: se juega la persecución de lado. Si gana, vuelve al piso por las escaleras;
+    // si pierde, muere.
     IEnumerator FlujoPersecucion()
     {
         int p = Mathf.Clamp(Partida.PisoPersecucion, 1, Mapa.Pisos - 1);
@@ -255,7 +266,7 @@ public class Juego : MonoBehaviour
         Partida.IrAPiso(p, "escape");
     }
 
-    // El cuarto secreto: una noche y de vuelta (a la Planta Baja o al menú)
+    // Cuarto secreto: se juega una noche y luego se vuelve a la Planta Baja o al menú.
     IEnumerator FlujoCuarto()
     {
         camara.transform.position = new Vector3(MundoCuarto.Centro.x, MundoCuarto.Centro.y, -10f);
@@ -268,14 +279,15 @@ public class Juego : MonoBehaviour
         if (Partida.CuartoDesdeMenu)
         {
             Partida.CuartoDesdeMenu = false;
-            Partida.IrAlMenu();                     // vuelve a la pantalla de inicio
+            Partida.IrAlMenu();   // vuelve a la pantalla de inicio
             yield break;
         }
         Partida.ResultadoCuarto = r.valor ? 1 : 2;
-        Hora = Mathf.Min(Hora + 1f, horaFin - 0.05f);  // dentro del cuarto pasó una hora
+        Hora = Mathf.Min(Hora + 1f, horaFin - 0.05f);   // dentro del cuarto pasa una hora
         Partida.IrAPiso(0, "cuarto");
     }
 
+    // Prepara la cámara ortográfica (vista 2D sin perspectiva).
     void PrepararCamara()
     {
         camara = Camera.main;
@@ -292,14 +304,14 @@ public class Juego : MonoBehaviour
         camara.backgroundColor = Util.Hex("#0b0b10");
     }
 
-    // El día vuelve a empezar: se carga la Planta Baja (todo vuelve a su lugar).
-    // Lo aprendido sigue en Memoria.
+    // Empieza el día otra vez cargando la Planta Baja; todo vuelve a su lugar.
+    // Lo aprendido se conserva en Memoria.
     public void Reiniciar()
     {
         StopAllCoroutines();
         if (Partida.EnMenu && usarMenuInicio && Partida.PuedeCargar(Partida.EscenaMenu))
         {
-            Partida.IrAlMenu();                     // partida terminada o abandonada: a la pantalla de inicio
+            Partida.IrAlMenu();   // partida terminada o abandonada: vuelve a la pantalla de inicio
             return;
         }
         if (Partida.PuedeCargar(Partida.EscenasPiso[0]))
@@ -307,7 +319,7 @@ public class Juego : MonoBehaviour
             Partida.ReiniciarDia();
             return;
         }
-        // Sin las escenas en Build Settings: se reconstruye esta misma escena.
+        // Si las escenas no están en Build Settings, se vuelve a armar esta misma escena.
         Partida.NuevoDia();
         if (Raiz != null) Destroy(Raiz.gameObject);
         Construir();
@@ -318,19 +330,17 @@ public class Juego : MonoBehaviour
         if (I == this) I = null;
     }
 
-    // =================================================================
-    //  DIBUJAR EL CAMPUS EN LA ESCENA (lo usa el editor)
-    //  Construye todo una vez con el Horno encendido: cada objeto queda marcado
-    //  con su id para que el juego lo reutilice al darle Play.
-    // =================================================================
+    // Construcción de la escena desde el editor.
+    // Arma todo una vez con el Horno activado: cada objeto queda marcado con su id
+    // para que el juego lo reutilice al jugar.
     public static GameObject Hornear(TipoEscena tipo, int piso)
     {
         Horno.Olvidar();
         Horno.Horneando = true;
         GameObject raizH = new GameObject(Horno.NombreRaiz);
-        GameObject marca = new GameObject(Horno.NombreVersion);                 // marca de versión del arte
+        GameObject marca = new GameObject(Horno.NombreVersion);   // marca con la versión del arte
         marca.transform.SetParent(raizH.transform, false);
-        marca.AddComponent<IdHorneado>().id = "__" + Horno.VersionArte;      // (con id para que el editor no la borre)
+        marca.AddComponent<IdHorneado>().id = "__" + Horno.VersionArte;   // con id para que el editor no la borre
         GameObject goTmp = new GameObject("tmp");
         Juego anterior = I;
         try
@@ -352,7 +362,7 @@ public class Juego : MonoBehaviour
         return raizH;
     }
 
-    // ---------------------------------------------------------------
+    // Cada cuadro: tiempo del contrarreloj, pausa, simulacro, música, logros y avance del reloj.
     void Update()
     {
         if (Raiz == null) return;
@@ -360,7 +370,7 @@ public class Juego : MonoBehaviour
         if (Dificultad.Contrarreloj && Dificultad.Elegida && !Terminado && ui != null && !ui.PantallaVisible)
             Dificultad.TiempoTotal += Time.unscaledDeltaTime;
 
-        // Galería de pantallas: flechas para mover la cámara, Z / X para acercar o alejar
+        // Galería de pantallas: las flechas mueven la cámara, E acerca y Espacio aleja
         if (tipoEscena == TipoEscena.Pantallas && camara != null)
         {
             Vector3 d = Vector3.zero;
@@ -373,7 +383,7 @@ public class Juego : MonoBehaviour
             if (Entrada.Presionada(Tecla.Accion)) camara.orthographicSize = Mathf.Min(30f, camara.orthographicSize + 12f * Time.deltaTime);
         }
 
-        // P: pausa (opciones, volver al menú)
+        // P abre la pausa (no en menús, galerías ni cinemáticas)
         if (!pausado && !Terminado && ui != null && !ui.PantallaVisible && !Cine.Activa && tipoEscena != TipoEscena.Galeria && tipoEscena != TipoEscena.Menu && tipoEscena != TipoEscena.Pantallas &&
             (!Bloqueado || tipoEscena == TipoEscena.Cuarto || tipoEscena == TipoEscena.Persecucion) && Entrada.Bajada(Tecla.Pausa))
             StartCoroutine(Pausa());
@@ -405,7 +415,7 @@ public class Juego : MonoBehaviour
         }
     }
 
-    // Límites del mapa: la cámara no muestra lo que hay fuera del edificio
+    // Límites de la cámara para que no muestre lo que está fuera del edificio.
     Rect limitesCamara;
     bool hayLimites;
 
@@ -426,7 +436,7 @@ public class Juego : MonoBehaviour
             if (primero) return;
             Vector2 e = Mapa.Escaleras(piso);
             r = Rect.MinMaxRect(Mathf.Min(r.xMin, e.x - 2f), r.yMin, r.xMax, r.yMax);
-            float abajo = piso == 0 ? Mathf.Min(r.yMin, Mapa.Origen(0).y - 21f) : r.yMin;   // la PB incluye la vereda y la calle
+            float abajo = piso == 0 ? Mathf.Min(r.yMin, Mapa.Origen(0).y - 21f) : r.yMin;   // la Planta Baja incluye la vereda y la calle
             limitesCamara = Rect.MinMaxRect(r.xMin - 0.8f, abajo - 0.6f, r.xMax + 0.8f, r.yMax + 0.8f);
             hayLimites = true;
         }
@@ -437,6 +447,7 @@ public class Juego : MonoBehaviour
         }
     }
 
+    // Ajusta la posición de la cámara para que no salga de los límites.
     Vector3 Limitar(Vector3 p)
     {
         if (!hayLimites || camara == null) return p;
@@ -446,21 +457,22 @@ public class Juego : MonoBehaviour
         return p;
     }
 
+    // La cámara sigue a la protagonista con un movimiento suave.
     void LateUpdate()
     {
         if (camara != null && (jugador != null || camaraSeguir != null))
         {
             Vector3 objetivo = camaraSeguir != null ? camaraSeguir.position : jugador.transform.position;
-            if (camaraSeguir == null) objetivo = Limitar(objetivo);    // en cinemáticas la cámara va libre
+            if (camaraSeguir == null) objetivo = Limitar(objetivo);   // en las cinemáticas la cámara se mueve libre
             objetivo.z = -10f;
             Vector3 actual = camara.transform.position;
-            // Si cambia de piso (salto grande), mover la cámara de inmediato.
+            // Si el salto es muy grande (cambio de piso), la cámara se mueve de inmediato.
             if ((actual - objetivo).sqrMagnitude > 400f) camara.transform.position = objetivo;
             else camara.transform.position = Vector3.Lerp(actual, objetivo, 1f - Mathf.Exp(-8f * Time.deltaTime));
         }
     }
 
-    // ---------- Música y ambiente según lo que pasa ----------
+    // Elige la música y el sonido de fondo según lo que pasa
     void ActualizarSonido()
     {
         if (Terminado || Cine.Activa || ui == null || ui.PantallaVisible || tipoEscena == TipoEscena.Cuarto || tipoEscena == TipoEscena.Galeria || tipoEscena == TipoEscena.Menu || tipoEscena == TipoEscena.Pantallas) return;
@@ -470,7 +482,7 @@ public class Juego : MonoBehaviour
         else if (tipoEscena == TipoEscena.Piso && !sinLuz) Sonido.Ambiente("zumbido", 0.035f);
         else Sonido.Ambiente(null, 0f);
 
-        if (tipoEscena == TipoEscena.Persecucion) return;           // la persecución pone su música
+        if (tipoEscena == TipoEscena.Persecucion) return;   // la persecución tiene su propia música
         if (Bloqueado && Sonido.TemaActual == "m_persecucion") return;
         string tema;
         if (tipoEscena == TipoEscena.Bienvenida) tema = "m_morenada";
@@ -480,7 +492,7 @@ public class Juego : MonoBehaviour
         Sonido.Musica(tema, tema == "m_tension" ? 0.6f : 2f);
     }
 
-    // ---------- Evento: simulacro de evacuación ----------
+    // Simulacro de evacuación: suena la alarma y hay media hora del juego para bajar a la Planta Baja
     void RevisarSimulacro()
     {
         if (Partida.Evento != "simulacro" || Bloqueado) return;
@@ -502,6 +514,7 @@ public class Juego : MonoBehaviour
         }
     }
 
+    // La protagonista llegó a tiempo a la Planta Baja.
     void Evacuado()
     {
         Partida.SimulacroEstado = 2;
@@ -509,12 +522,13 @@ public class Juego : MonoBehaviour
         Logros.Desbloquear("evacuacion");
     }
 
+    // Adelanta el reloj (sin pasar de la hora final).
     public void AvanzarReloj(float horas)
     {
         Hora = Mathf.Min(Hora + horas, horaFin - 0.01f);
     }
 
-    // ---------------------------------------------------------------
+    // Bloquear y Desbloquear registran quién detiene el juego.
     public void Bloquear(object quien) { bloqueos.Add(quien); }
 
     public void Desbloquear(object quien)
@@ -522,12 +536,14 @@ public class Juego : MonoBehaviour
         if (bloqueos.Remove(quien) && bloqueos.Count == 0) FrameDesbloqueo = Time.frameCount;
     }
 
-    // ---------------------------------------------------------------
+    // Inicio de la escena de un piso. Si es otro piso del mismo día, solo muestra un aviso.
+    // Si es un día nuevo en la Planta Baja, muestra el menú, la elección de dificultad,
+    // la cinemática de llegada o la pantalla "6:45", según el caso.
     IEnumerator Intro()
     {
         if (!(Partida.DiaNuevo && piso == 0))
         {
-            // Llegas a otro piso en el mismo día
+            // Llegada a otro piso en el mismo día
             yield return null;
             AplicarApagon();
             if (Partida.Llegada == "guardado")
@@ -544,7 +560,7 @@ public class Juego : MonoBehaviour
         Bloquear("intro");
         if (Partida.IntroPendiente)
         {
-            // Se recargó la escena con el personaje elegido (Mateo): su prólogo
+            // Se recargó la escena con el personaje elegido: se muestra su introducción
             Partida.IntroPendiente = false;
             ui.Telon(1f, 0f);
             if (Protagonista.EsMateo) yield return StartCoroutine(CineMateo.Prologo(this));
@@ -552,7 +568,7 @@ public class Juego : MonoBehaviour
         }
         else if (Memoria.Dia == 1 && !Dificultad.Elegida && usarMenuInicio && Partida.PuedeCargar(Partida.EscenaMenu))
         {
-            // Se dio Play desde la Planta Baja: el menú tiene su propia escena (00_Menu)
+            // Se dio Play desde la Planta Baja: se pasa a la escena del menú
             ui.Telon(1f, 0f);
             Partida.IrAlMenu();
             yield break;
@@ -598,7 +614,7 @@ public class Juego : MonoBehaviour
                 "Presiona E", Util.Hex("#000000"));
             yield return new WaitForSeconds(0.4f);
             while (!Entrada.Avanzar()) yield return null;
-            // A la misma hora que el primer día, Seba vuelve a escribir... pero otra cosa
+            // A la misma hora que el primer día, Seba vuelve a escribir, pero un mensaje distinto
             if (!Protagonista.EsMateo)
             {
                 ui.OcultarPantalla();
@@ -616,7 +632,7 @@ public class Juego : MonoBehaviour
         ui.Toast(evento != "" ? evento : inicio, 6f);
     }
 
-    // Lo que cambió hoy: evento al azar y lo que el Pepino aprendió.
+    // Texto con lo que cambió hoy: el evento al azar y lo que aprendió el Pepino.
     string TextoDelDia()
     {
         string t = "";
@@ -631,6 +647,7 @@ public class Juego : MonoBehaviour
         return t == "" ? "" : t + "\n";
     }
 
+    // Si hoy hay corte de luz en este piso, oscurece la pantalla.
     void AplicarApagon()
     {
         bool apagon = Partida.Evento == "apagon" && Partida.PisoApagon == piso && tipoEscena == TipoEscena.Piso;
@@ -638,8 +655,8 @@ public class Juego : MonoBehaviour
         if (apagon) Sonido.Efecto("apagon", 0.7f, 1f);
     }
 
-    // Menú de dificultad y modo (solo al empezar una partida nueva).
-    // Pantalla para elegir una opción: flechas (o joystick) mueven la flecha, E acepta. Los números sirven de atajo.
+    // Pantalla para elegir una opción: las flechas (o el joystick) mueven la selección y E acepta.
+    // Los números sirven de atajo.
     IEnumerator ElegirEnPantalla(string titulo, string[] opciones, string extra, Resultado<int> r)
     {
         int sel = 0, n = 0;
@@ -665,11 +682,12 @@ public class Juego : MonoBehaviour
         r.valor = n;
     }
 
+    // Elección de personaje, dificultad y modo de juego al empezar una partida nueva.
     IEnumerator ElegirDificultad()
     {
         Resultado<int> r = new Resultado<int>();
 
-        // Personaje (Mateo aparece cuando ya lo desbloqueaste)
+        // Personaje (Mateo solo aparece si ya está desbloqueado)
         Protagonista.Actual = Quien.Valeria;
         if (Protagonista.MateoDesbloqueado)
         {
@@ -700,6 +718,7 @@ public class Juego : MonoBehaviour
         Dificultad.TiempoTotal = 0f;
     }
 
+    // Carreras que hay en cada piso, para el aviso al llegar.
     public static string NombreFacultadPiso(int p)
     {
         switch (p)
@@ -712,7 +731,7 @@ public class Juego : MonoBehaviour
         return "Ingreso · Patio · Cafetería · Biblioteca · Auditorio";
     }
 
-    // ---------- Pantalla de inicio (escena 00_Menu) ----------
+    // Escena del menú: muestra la pantalla de inicio, la elección de dificultad y carga la Planta Baja
     IEnumerator FlujoMenu()
     {
         Bloquear("menu");
@@ -721,12 +740,12 @@ public class Juego : MonoBehaviour
         yield return StartCoroutine(ElegirDificultad());
         ui.Telon(1f, 0f);
         ui.OcultarPantalla();
-        // Al cargar la Planta Baja se muestra la llegada de Valeria (o el prólogo de Mateo)
+        // Al cargar la Planta Baja se muestra la cinemática de llegada (o el prólogo de Mateo)
         Partida.IntroPendiente = true;
         Partida.ReiniciarDia();
     }
 
-    // ---------- Pausa ----------
+    // Pausa: detiene el tiempo y muestra el menú de pausa
     bool pausado;
     public bool Pausado { get { return pausado; } }
 
@@ -759,7 +778,7 @@ public class Juego : MonoBehaviour
             }
             if (r.valor == 4 || r.valor == 5)
             {
-                // ¿Seguro? (lo que no guardaste se pierde)
+                // Confirmación antes de salir sin guardar
                 Resultado<bool> ok = new Resultado<bool>();
                 yield return StartCoroutine(PanelConfirmar.Preguntar(ui.transform,
                     r.valor == 4 ? "¿Volver al menú sin guardar?" : "¿Seguro que quieres salir del juego?",
@@ -776,7 +795,7 @@ public class Juego : MonoBehaviour
         if (salir) VolverAlMenu();
     }
 
-    // Deja la partida y vuelve a la pantalla de inicio (lo que no guardaste se pierde)
+    // Deja la partida y vuelve a la pantalla de inicio. Lo que no se guardó se pierde.
     public void VolverAlMenu()
     {
         StopAllCoroutines();
@@ -790,7 +809,7 @@ public class Juego : MonoBehaviour
         Reiniciar();
     }
 
-    // ---------------------------------------------------------------
+    // Muerte de la protagonista. Suma la muerte, guarda lo aprendido y muestra la cinemática.
     public void Morir(string motivo, string recuerdo) { Morir(motivo, recuerdo, TipoMuerte.Cuchillo); }
 
     public void Morir(string motivo, string recuerdo, TipoMuerte tipo)
@@ -799,28 +818,30 @@ public class Juego : MonoBehaviour
         Terminado = true;
         Memoria.Muertes++;
         Logros.RegistrarMuerte(tipo);
-        // Qué desenlace dibujado se ve (el que llama puede elegir uno con EscenaMuerte)
+        // Dibujo del desenlace: el que pidió quien llamó, o el que corresponde a la muerte
         string escenaDib = !string.IsNullOrEmpty(EscenaMuerte) ? EscenaMuerte
             : CinematicaMuerte.EscenaPara(recuerdo, tipo, tipoEscena == TipoEscena.Bienvenida);
         EscenaMuerte = null;
         bool nuevo = Memoria.Aprender(recuerdo);
         if (!nuevo && Dificultad.PistaExtra)
         {
-            // Cachimbo: cada muerte te regala una pista que todavía no sabías
+            // En Cachimbo, si la muerte no enseñó nada nuevo, se regala una pista que todavía no se sabía
             foreach (string id in PistasDeAyuda)
                 if (Memoria.Aprender(id)) { recuerdo = id; nuevo = true; break; }
         }
         StartCoroutine(SecuenciaMuerte(motivo, nuevo ? recuerdo : null, tipo, escenaDib));
     }
 
-    // Para elegir el desenlace dibujado de la próxima muerte ("Casillero", "Caida", "Pasillo"...)
+    // Permite elegir el dibujo del desenlace de la próxima muerte ("Casillero", "Caida", "Pasillo"...).
     public static string EscenaMuerte;
 
+    // Pistas que se regalan en Cachimbo, en este orden.
     static readonly string[] PistasDeAyuda = { "escaleras", "sis_ups", "med_maniqui", "der_estrado", "per_reflector", "quien_es", "natita", "pepino_aprende" };
 
-    // Pesadilla: ¿ya se usaron todos los bucles?
+    // En Pesadilla, indica si ya se usaron todos los bucles.
     bool SinBucles { get { return Dificultad.BuclesMax > 0 && Memoria.Dia >= Dificultad.BuclesMax; } }
 
+    // Final especial cuando se acaban los bucles en Pesadilla.
     IEnumerator FinalPesadilla()
     {
         ui.OcultarPantalla();
@@ -833,6 +854,7 @@ public class Juego : MonoBehaviour
             true, "final_pesadilla"));
     }
 
+    // Mancha de sangre, cinemática de muerte, pantalla "MORISTE" y vuelta a las 6:45.
     IEnumerator SecuenciaMuerte(string motivo, string recuerdoNuevo, TipoMuerte tipo, string escenaDib)
     {
         ui.Prompt(null);
@@ -852,9 +874,8 @@ public class Juego : MonoBehaviour
         Reiniciar();
     }
 
-    // ---------------------------------------------------------------
-    // rompeElLoop = true: final definitivo (R para jugar de nuevo).
-    // rompeElLoop = false: final malo, el día vuelve a empezar.
+    // Muestra un final. Si rompeElLoop es true, es un final definitivo (R para jugar de nuevo);
+    // si es false, es un final malo y el día vuelve a empezar.
     public void Final(string titulo, string texto, bool rompeElLoop) { Final(titulo, texto, rompeElLoop, null); }
 
     public void Final(string titulo, string texto, bool rompeElLoop, string logro)
@@ -864,6 +885,8 @@ public class Juego : MonoBehaviour
         StartCoroutine(SecuenciaFinal(titulo, texto, rompeElLoop, logro));
     }
 
+    // Pantalla del final con récords, logros y el desbloqueo de Mateo. Si se rompió el bucle,
+    // muestra los créditos y borra la partida para empezar de cero.
     IEnumerator SecuenciaFinal(string titulo, string texto, bool rompeElLoop, string logro)
     {
         if (logro != null) Logros.Desbloquear(logro);

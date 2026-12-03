@@ -1,8 +1,7 @@
 using UnityEngine;
 
-// Figuras de muestra para ver la escena en el editor (personajes, el Pepino...).
-// Al darle Play se borran solas y el código crea los personajes de verdad
-// (con sus diálogos, animaciones e inteligencia).
+// Marca las figuras de muestra que solo sirven para ver la escena en el editor.
+// Al empezar el juego se eliminan, y el código crea los personajes reales.
 public class SoloEnEditor : MonoBehaviour
 {
     void Awake()

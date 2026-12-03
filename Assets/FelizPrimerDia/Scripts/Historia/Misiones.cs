@@ -2,30 +2,28 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// =====================================================================
-//  MISIONES DE INDUMENTARIA
-//  Cada facultad pide una indumentaria para entrar a su laboratorio.
-//  Se consigue con una misión corta: un guía de otra carrera te la presta
-//  si le llevas algo. Las indumentarias son del DÍA (se pierden al morir),
-//  pero si ya hiciste la misión una vez, en los siguientes bucles basta con
-//  decirle al guía lo que ya sabes.
-// =====================================================================
+// Misiones de indumentaria. Cada facultad pide una prenda para entrar a su laboratorio.
+// Un guía de otra carrera la presta si se le lleva un objeto.
+// Las prendas son objetos del día (se pierden al morir); pero si la misión ya se hizo en un
+// bucle anterior, en los siguientes basta con decirle al guía lo que ya se sabe.
 public static class Misiones
 {
+    // Datos de una misión: la prenda, quién la presta, qué pide y dónde está.
     public class Mision
     {
-        public string id;              // toga, prensa, bata, tarjeta
+        public string id;   // toga, prensa, bata o tarjeta
         public string sello;           // sello que la pide
-        public string prenda;          // "Toga y corbata"
-        public string facultad;        // "Derecho (Piso 1)"
-        public string guiaSala;        // sala del guía que la presta (Exploracion)
+        public string prenda;   // nombre de la prenda
+        public string facultad;   // facultad que la pide
+        public string guiaSala;   // sala del guía que la presta
         public string guiaNombre;
         public string objeto;          // lo que pide el guía
         public string dondeObjeto;     // dónde se consigue
-        public string[] pedido;        // lo que dice el guía al pedirlo
-        public string[] entrega;       // lo que dice al entregarla
+        public string[] pedido;   // lo que dice el guía al pedir el objeto
+        public string[] entrega;   // lo que dice al entregar la prenda
     }
 
+    // Las cuatro misiones del juego.
     public static readonly List<Mision> Lista = new List<Mision>
     {
         new Mision {
@@ -65,20 +63,24 @@ public static class Misiones
             entrega = new[] { "¡Mi USB! Toma, tu tarjeta ya está activada. Pásala por el lector de la puerta." } },
     };
 
+    // Busca la misión que pide un sello o la que da un guía.
     public static Mision DeSello(string sello) { foreach (Mision m in Lista) if (m.sello == sello) return m; return null; }
     public static Mision DeGuia(string sala) { foreach (Mision m in Lista) if (m.guiaSala == sala) return m; return null; }
 
+    // Nombres con los que se guardan en Memoria la prenda, la misión activa, el objeto y la misión hecha.
     public static string Prenda(Mision m) { return "ind_" + m.id; }
     public static string Activa(Mision m) { return "mis_" + m.id; }
     public static string Objeto(Mision m) { return "obj_" + m.id; }
     public static string Hecha(Mision m) { return "mision_" + m.id + "_hecha"; }
 
+    // Indica si hoy se tiene la prenda que pide esa facultad.
     public static bool TienePrenda(string sello)
     {
         Mision m = DeSello(sello);
         return m == null || Memoria.Tiene(Prenda(m));
     }
 
+    // Cuántas prendas se consiguieron hoy.
     public static int PrendasHoy()
     {
         int n = 0;
@@ -86,7 +88,7 @@ public static class Misiones
         return n;
     }
 
-    // Texto para el pasaporte
+    // Texto de las misiones para el pasaporte.
     public static string Resumen()
     {
         System.Text.StringBuilder sb = new System.Text.StringBuilder("<b>ROPA</b>  ");
@@ -100,7 +102,7 @@ public static class Misiones
         return sb.ToString();
     }
 
-    // Lo que dice el guía de la facultad si llegas sin la indumentaria
+    // Lo que dice el guía de la facultad si se llega sin la indumentaria.
     public static IEnumerator Rechazo(Dialogo D, string guia, string sello)
     {
         Mision m = DeSello(sello);
@@ -111,6 +113,7 @@ public static class Misiones
             Juego.I.ui.Toast("Nueva pista: " + Pistas.Catalogo["misiones"].titulo, 3.5f);
     }
 
+    // Nombre de una sala para mostrar en los textos.
     public static string NombreSala(string sala)
     {
         switch (sala)
@@ -123,13 +126,13 @@ public static class Misiones
         return sala;
     }
 
-    // Opciones extra cuando hablas con un guía que presta indumentaria.
-    // Devuelve true si la conversación ya se resolvió aquí.
+    // Opciones extra al hablar con un guía que presta una prenda: pedir la misión,
+    // entregar el objeto o decir que ya se sabe. Devuelve true si la conversación se resolvió aquí.
     public static IEnumerator HablarGuia(Dialogo D, Exploracion.Sala ex, Resultado<bool> resuelto)
     {
         resuelto.valor = false;
         Mision m = DeGuia(ex.id);
-        // Doña Rosa además presta el Manual de Bioseguridad (misión de la bata)
+        // Doña Rosa además presta el Manual de Bioseguridad (para la misión de la bata)
         Mision bata = DeSello(Ids.SelloMedicina);
         bool pideManual = ex.id == "biblioteca" && Memoria.Tiene(Activa(bata)) && !Memoria.Tiene(Objeto(bata)) && !Memoria.Tiene(Prenda(bata));
 
@@ -150,7 +153,7 @@ public static class Misiones
         Resultado<int> r = new Resultado<int>();
         yield return D.ElegirCo(nombre, "¿Qué necesitas, cachimba?", ops.ToArray(), r);
         int op = ids[r.valor];
-        if (op == 0) yield break;                 // sigue la charla normal de la carrera
+        if (op == 0) yield break;   // sigue la charla normal sobre la carrera
         resuelto.valor = true;
         UIJuego ui = Juego.I.ui;
         switch (op)
@@ -176,6 +179,7 @@ public static class Misiones
         }
     }
 
+    // Entrega la prenda, marca la misión como hecha y revisa el logro de las 4 indumentarias.
     static void Entregar(Mision m)
     {
         Memoria.Obtener(Prenda(m));

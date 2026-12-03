@@ -1,22 +1,18 @@
 using System.Collections;
 using UnityEngine;
 
-// =====================================================================
-//  CINEMÁTICAS DE LA HISTORIA (dentro del mismo campus dibujado)
-//    Intro           Valeria llega por la Av. Héroes del Acre y entra al Ingreso por la puerta de vidrio
-//    PrimerPepino    la primera vez que ves al Pepino en un pasillo
-//    Natita          la ofrenda a la ñatita de Odontología
-//    Desenmascarar   en la Bienvenida, frente al Pepino verdadero
-// =====================================================================
+// Cinemáticas de la historia, que ocurren dentro del mismo campus:
+// - Intro: Valeria llega por la Av. Héroes del Acre y entra al Ingreso por la puerta de vidrio.
+// - PrimerPepino: la primera vez que se ve al Pepino en un pasillo.
+// - Natita: la ofrenda a la ñatita de Odontología.
+// - Desenmascarar: en la Bienvenida, frente al Pepino verdadero.
 public static class CineHistoria
 {
-    // ---------------------------------------------------------------
-    //  INTRO: llegada al campus (Planta Baja, primer día)
-    // ---------------------------------------------------------------
+    // Intro: llegada al campus (Planta Baja, primer día)
     public static IEnumerator Intro(Juego j)
     {
         Cine c = Cine.Empezar(true);
-        // 1) La llegada por la Av. Héroes del Acre (la entrada de la U de día, sin carteles encima)
+        // 1) La llegada por la avenida, con la entrada de la universidad de día
         Vector2 o = FachadaUnifranz.OrigenDia;
         Vector2 puerta = FachadaUnifranz.Construir(c, o, false);
         float vereda = -0.9f;
@@ -39,7 +35,7 @@ public static class CineHistoria
         // 2) Alguien la mira desde una ventana del tercer piso
         if (!c.Saltada) yield return c.StartCoroutine(VentanaDelPepino(j, c));
 
-        // Valeria camina hasta la puerta de la U
+        // Valeria camina hasta la puerta
         c.Camara(val.transform.position + new Vector3(0f, 1f, 0f), 3.4f);
         yield return c.StartCoroutine(c.Caminar(val.transform, new Vector2(puerta.x, o.y + vereda), 2.2f));
         yield return c.StartCoroutine(c.Caminar(val.transform, puerta + new Vector2(0f, 0.25f), 1.6f));
@@ -64,7 +60,7 @@ public static class CineHistoria
         yield return c.Terminar();
     }
 
-    // Plano de la ventana (Resources/Fondos/VentanaPepino.png y VentanaVacia.png) a pantalla completa
+    // Plano de la ventana a pantalla completa (Resources/Fondos/VentanaPepino.png y VentanaVacia.png).
     static IEnumerator VentanaDelPepino(Juego j, Cine c)
     {
         Texture2D con = ArtePng.Textura("Fondos/VentanaPepino"), sin = ArtePng.Textura("Fondos/VentanaVacia");
@@ -96,7 +92,7 @@ public static class CineHistoria
             yield return null;
         }
         if (sub != null) yield return sub;
-        // Un parpadeo... y ya no está
+        // Un parpadeo y ya no está
         im.color = Color.black;
         yield return c.Esperar(0.18f);
         if (sin != null) im.texture = sin;
@@ -107,9 +103,7 @@ public static class CineHistoria
         Sonido.Musica("m_campus", 1.5f);
     }
 
-    // ---------------------------------------------------------------
-    //  LA PRIMERA VEZ QUE APARECE EL PEPINO
-    // ---------------------------------------------------------------
+    // La primera vez que aparece el Pepino
     public static IEnumerator PrimerPepino(Juego j, Transform pepino)
     {
         Memoria.Aprender("cine_pepino");
@@ -136,9 +130,7 @@ public static class CineHistoria
         yield return c.Terminar();
     }
 
-    // ---------------------------------------------------------------
-    //  LA ÑATITA (ofrenda completa)
-    // ---------------------------------------------------------------
+    // La ñatita (con la ofrenda completa)
     public static IEnumerator Natita(Juego j, Vector2 posNatita, bool sabeSecreto)
     {
         Cine c = Cine.Empezar(false);
@@ -179,9 +171,7 @@ public static class CineHistoria
         yield return c.Terminar();
     }
 
-    // ---------------------------------------------------------------
-    //  LA BIENVENIDA: frente al Pepino verdadero
-    // ---------------------------------------------------------------
+    // La Bienvenida: frente al Pepino verdadero
     public static IEnumerator Desenmascarar(Juego j, SpriteRenderer pepino, bool conPruebas)
     {
         Cine c = Cine.Empezar(true);

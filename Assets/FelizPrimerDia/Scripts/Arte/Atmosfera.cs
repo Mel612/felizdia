@@ -2,32 +2,30 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// =====================================================================
-//  ATMÓSFERA: penumbra, luces y efectos de terror.
-//
-//  Funciona con cualquier render pipeline (no necesita URP):
-//  - Una capa de oscuridad sobre el mundo con "huecos" donde hay luz
-//    (fluorescentes del techo, la luz de Valeria, el flash del celular).
-//    Se calcula en una textura chiquita (mapa de luz) y se ve suave.
-//  - La penumbra cambia con la hora: mañana gris, tarde más oscura, noche casi negra.
-//  - Algunos fluorescentes parpadean y otros están quemados; en los sustos se va la luz.
-//  - Grano de película encima de todo y, cuando el Pepino te caza, la pantalla se tiñe de rojo.
-// =====================================================================
+// Atmósfera: penumbra, luces y efectos de terror. No necesita las luces de URP:
+// - Una capa de oscuridad cubre el mundo y tiene "huecos" donde hay luz (fluorescentes,
+//   la luz alrededor de la protagonista y el flash del celular). La luz se calcula en una
+//   textura pequeña de 128 x 72 (mapa de luz) que se estira, por eso se ve suave.
+// - La oscuridad cambia con la hora: mañana gris, tarde más oscura y noche casi negra.
+// - Algunos fluorescentes parpadean y otros están quemados; en los sustos se va la luz.
+// - Encima de todo hay grano de película y, cuando el Pepino persigue, la pantalla se tiñe de rojo.
 public class Atmosfera : MonoBehaviour
 {
     public static Atmosfera I { get; private set; }
 
-    // ¿Esta escena usa la penumbra? (los pisos, las persecuciones y la Bienvenida)
+    // Indica si esta escena usa la penumbra (los pisos, las persecuciones y la Bienvenida).
     public static bool ConLuz;
 
-    // Sin URP los sprites no necesitan otro material (se oscurecen con la capa de oscuridad)
+    // Sin URP los sprites no necesitan otro material: se oscurecen con la capa de oscuridad.
     public static Material MatLuz { get { return null; } }
 
+    // Tipos de escena que usan la penumbra.
     public static bool EsTipoConLuz(TipoEscena t)
     {
         return t == TipoEscena.Piso || t == TipoEscena.Persecucion || t == TipoEscena.Bienvenida;
     }
 
+    // Sprites que brillan solos (luces y pantallas) y no se oscurecen.
     public static bool BrillaSolo(Sprite s) { return Brilla(s); }
 
     static bool Brilla(Sprite s)
@@ -37,6 +35,7 @@ public class Atmosfera : MonoBehaviour
         return n == "luz" || n.StartsWith("luz_") || n.StartsWith("cono_luz") || n.StartsWith("foco_");
     }
 
+    // Una luz: posición, radio, intensidad y, si es un cono, su ángulo y dirección.
     class Luz
     {
         public Transform sigue;            // si no es null, la luz va pegada a este objeto
@@ -53,7 +52,7 @@ public class Atmosfera : MonoBehaviour
     TipoEscena tipo;
     Luz luzJugador, luzFlash, luzPepino;
 
-    // Capa de oscuridad
+    // Capa de oscuridad (resolución del mapa de luz)
     const int MW = 128, MH = 72;
     Texture2D mapa;
     Color32[] px;
@@ -67,7 +66,7 @@ public class Atmosfera : MonoBehaviour
     float tFlash, miedo, tSustoPantalla, apagon;
     bool cineAntes;
 
-    // ---------------------------------------------------------------
+    // Crea la atmósfera en la escena actual.
     public static Atmosfera Montar(Juego j)
     {
         GameObject go = new GameObject("Atmósfera (penumbra y efectos)");
@@ -84,7 +83,7 @@ public class Atmosfera : MonoBehaviour
 
     void OnDestroy() { if (I == this) I = null; }
 
-    // Gráficos ALTO / BAJO (Opciones): BAJO quita la penumbra y el grano
+    // Gráficos ALTO o BAJO (Opciones): BAJO quita la penumbra y el grano.
     public static void AplicarCalidad()
     {
         if (I == null) return;
@@ -93,7 +92,8 @@ public class Atmosfera : MonoBehaviour
         if (I.grano != null) I.grano.enabled = alto;
     }
 
-    // ---------------- Capa de oscuridad ----------------
+    // Capa de oscuridad
+    // Crea la imagen de oscuridad sobre el mundo.
     void CrearCapa()
     {
         mapa = new Texture2D(MW, MH, TextureFormat.RGBA32, false);
@@ -111,6 +111,7 @@ public class Atmosfera : MonoBehaviour
         ActualizarMapa();
     }
 
+    // Agrega una luz.
     Luz NuevaLuz(Vector2 pos, float radio, float intensidad)
     {
         Luz l = new Luz();
@@ -119,12 +120,13 @@ public class Atmosfera : MonoBehaviour
         return l;
     }
 
+    // Crea la luz que acompaña a la protagonista.
     void LuzJugador()
     {
         if (juego.jugador != null) Seguir(juego.jugador.transform);
     }
 
-    // Pone luz donde hay un charco de luz dibujado (fluorescentes, focos de la persecución)
+    // Pone una luz donde hay un charco de luz dibujado (fluorescentes y focos de la persecución).
     public static void BuscarLuces(Transform raiz)
     {
         if (I == null || !ConLuz) return;
@@ -155,7 +157,7 @@ public class Atmosfera : MonoBehaviour
         }
     }
 
-    // La luz de la protagonista sigue a este objeto (en las persecuciones es la Valeria de lado)
+    // La luz de la protagonista sigue a este objeto (en las persecuciones, a la protagonista de lado).
     public static void Seguir(Transform t)
     {
         if (I == null || !ConLuz || t == null) return;
@@ -170,7 +172,7 @@ public class Atmosfera : MonoBehaviour
         I.luzFlash.sigue = t;
     }
 
-    // La penumbra según la hora: mañana fría, tarde gris, noche casi a oscuras
+    // Oscuridad según la hora: mañana fría, tarde gris y noche casi a oscuras.
     void ColorGlobal(bool inmediato)
     {
         float i;
@@ -188,6 +190,7 @@ public class Atmosfera : MonoBehaviour
         global = inmediato ? i : Mathf.Lerp(global, i, 1f - Mathf.Exp(-2f * Time.deltaTime));
     }
 
+    // Calcula el mapa de luz: para cada píxel suma la luz de las luces cercanas.
     void ActualizarMapa()
     {
         if (capa == null || juego.camara == null) return;
@@ -197,7 +200,7 @@ public class Atmosfera : MonoBehaviour
         capa.transform.position = new Vector3(c.x, c.y, 0f);
         capa.transform.localScale = new Vector3(ancho / MW, alto / MH, 1f);
 
-        // luces que tocan la vista
+        // Solo cuentan las luces que tocan la vista
         List<Luz> vis = new List<Luz>();
         foreach (Luz l in luces)
         {
@@ -238,7 +241,7 @@ public class Atmosfera : MonoBehaviour
         mapa.Apply(false);
     }
 
-    // ---------------- Grano y miedo (encima de todo, debajo del HUD) ----------------
+    // Grano de película y tinte de miedo (encima de todo, debajo del HUD)
     void EfectosPantalla()
     {
         if (juego.ui == null) return;
@@ -271,8 +274,8 @@ public class Atmosfera : MonoBehaviour
         miedoImg.transform.SetSiblingIndex(1);
     }
 
-    // ---------------- Eventos (flash, sustos, apagones) ----------------
-    // El flash del celular (X): un cono de luz blanca muy fuerte
+    // Eventos: flash, sustos y apagones
+    // El flash del celular (X): un cono de luz blanca muy fuerte.
     public static void Flash(Vector2 hacia)
     {
         if (I == null) return;
@@ -280,21 +283,21 @@ public class Atmosfera : MonoBehaviour
         if (I.luzFlash != null && hacia.sqrMagnitude > 0.01f) I.luzFlash.direccion = Mathf.Atan2(hacia.y, hacia.x) * Mathf.Rad2Deg;
     }
 
-    // Golpe de miedo (sustos): la pantalla se pone roja un instante
+    // Golpe de miedo (sustos): la pantalla se pone roja un instante.
     public static void Susto(float fuerza)
     {
         if (I == null) return;
         I.tSustoPantalla = Mathf.Max(I.tSustoPantalla, 0.6f * fuerza);
     }
 
-    // Apagón: todos los fluorescentes se apagan unos instantes
+    // Apagón: todos los fluorescentes se apagan unos instantes.
     public static void Apagon(float segundos)
     {
         if (I == null) return;
         I.apagon = Time.time + segundos;
     }
 
-    // ---------------------------------------------------------------
+    // Cada cuadro: parpadeo de fluorescentes, luz de la protagonista, flash, brillo del Pepino y miedo.
     void Update()
     {
         if (juego == null) return;
@@ -303,7 +306,7 @@ public class Atmosfera : MonoBehaviour
         ColorGlobal(cine != cineAntes);
         cineAntes = cine;
 
-        // Fluorescentes
+        // Fluorescentes que parpadean o están quemados
         bool tarde = juego.Hora >= juego.HoraPepino;
         foreach (Luz l in luces)
         {
@@ -327,7 +330,7 @@ public class Atmosfera : MonoBehaviour
             if (l.halo != null) { Color c = l.halo.color; c.a = l.haloAlfa * k; l.halo.color = c; }
         }
 
-        // Luz de Valeria (más chica si está escondida) y flash
+        // Luz de la protagonista (más chica si está escondida) y flash
         if (luzJugador != null)
             luzJugador.intensidad = Mathf.Lerp(luzJugador.intensidad, juego.jugador != null && juego.jugador.Escondido ? 0.15f : 0.6f, 1f - Mathf.Exp(-4f * dt));
         if (luzFlash != null)
@@ -336,7 +339,7 @@ public class Atmosfera : MonoBehaviour
             luzFlash.intensidad = tFlash > 0f ? 2.2f * (tFlash / 0.35f) : 0f;
         }
 
-        // Brillo rojo del Pepino (una luz chiquita alrededor)
+        // Brillo rojo alrededor del Pepino
         if (ConLuz && luzPepino == null && Pepino.Todos.Count > 0 && Pepino.Todos[0] != null)
         {
             luzPepino = NuevaLuz(Pepino.Todos[0].transform.position, 1.8f, 0.25f);
@@ -344,7 +347,7 @@ public class Atmosfera : MonoBehaviour
             luzPepino.desfase = new Vector2(0f, 0.6f);
         }
 
-        // Miedo: el Pepino cerca o cazando tiñe la pantalla de rojo
+        // Miedo: si el Pepino está cerca o persiguiendo, la pantalla se tiñe de rojo
         float objetivo = 0f;
         if (Pepino.Cazando > 0) objetivo = 1f;
         else if (juego.jugador != null)
@@ -369,6 +372,7 @@ public class Atmosfera : MonoBehaviour
         }
     }
 
+    // Actualiza el mapa de luz después de que todo se movió.
     void LateUpdate()
     {
         if (capa == null || !capa.enabled) return;

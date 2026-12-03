@@ -1,23 +1,21 @@
 using UnityEngine;
 
-// =====================================================================
-//  PUERTA DE VIDRIO DE LA ENTRADA (pared de abajo del Ingreso, hacia la calle)
-//  Dos dibujos en el mismo SpriteRenderer: Resources/Arte/Recepcion/PuertaCerrada.png
-//  y PuertaAbierta.png (140x28, vidrio corredizo visto desde arriba, del grosor del muro;
-//  el umbral en el centro). Las versiones de frente quedaron como PuertaFrente*.png.
-// =====================================================================
+// Puerta de vidrio de la entrada, en la pared de abajo del Ingreso (hacia la calle).
+// Usa dos dibujos en el mismo SpriteRenderer: Resources/Arte/Recepcion/PuertaCerrada.png
+// y PuertaAbierta.png (vidrio corredizo visto desde arriba, del grosor del muro).
 public class PuertaEntrada : MonoBehaviour
 {
     public static PuertaEntrada I;
-    const float Ancho = 140f / 64f;            // PNG de 140x28 a 64 px por metro: del grosor del muro
-    public const float AnchoHueco = 1.8f;      // hueco en el muro de abajo del Ingreso (entre los postes del marco)
+    const float Ancho = 140f / 64f;   // PNG de 140 x 28 a 64 px por metro: mide lo mismo que el grosor del muro
+    public const float AnchoHueco = 1.8f;   // hueco en el muro de abajo del Ingreso
     BoxCollider2D bloqueo;
     Juego j;
     SpriteRenderer sr;
     Sprite cerrada, abierta;
     public bool Abierta { get; private set; }
-    public bool manual;                         // una escena la controla (no se abre ni se cierra sola)
+    public bool manual;   // una escena la controla y no se abre ni se cierra sola
 
+    // Crea la puerta en el hueco del muro con un collider que bloquea el paso cuando está cerrada.
     public static PuertaEntrada Crear(Transform padre, Vector2 umbral)
     {
         Sprite c = Dibujo("PuertaCerrada"), a = Dibujo("PuertaAbierta");
@@ -31,9 +29,9 @@ public class PuertaEntrada : MonoBehaviour
         Util.AplicarMaterial(p.sr);
         p.cerrada = c; p.abierta = a ?? c;
         p.sr.sprite = c;
-        // Va dentro del muro (vista desde arriba, como el muro): los personajes pasan por encima
+        // Va dentro del muro, vista desde arriba: los personajes pasan por encima
         p.sr.sortingOrder = -1390;
-        // Cerrada bloquea el hueco; abierta se quita y se puede cruzar
+        // Cerrada bloquea el hueco; abierta se desactiva el collider y se puede cruzar
         p.bloqueo = go.AddComponent<BoxCollider2D>();
         p.bloqueo.size = new Vector2(AnchoHueco + 0.1f, Mapa.Grosor);
         p.j = Juego.I;
@@ -42,6 +40,7 @@ public class PuertaEntrada : MonoBehaviour
         return p;
     }
 
+    // Carga uno de los dos dibujos de la puerta.
     static Sprite Dibujo(string n)
     {
         Texture2D t = ArtePng.Textura("Arte/Recepcion/" + n);
@@ -52,16 +51,17 @@ public class PuertaEntrada : MonoBehaviour
         return s;
     }
 
+    // Abrir y Cerrar cambian el dibujo, el collider y hacen sonar la puerta.
     public void Abrir() { if (Abierta) return; Abierta = true; sr.sprite = abierta; bloqueo.enabled = false; Sonido.Efecto("puerta", 0.5f, 1.2f); }
     public void Cerrar() { if (!Abierta) return; Abierta = false; sr.sprite = cerrada; bloqueo.enabled = true; Sonido.Efecto("puerta", 0.45f, 0.9f); }
 
-    // Puerta automática: se abre cuando Valeria se acerca (de los dos lados) y se cierra cuando se aleja.
-    // Durante las cinemáticas la maneja la cinemática.
+    // Puerta automática: se abre cuando la protagonista se acerca y se cierra cuando se aleja.
+    // Durante las cinemáticas la controla la cinemática.
     void Update()
     {
         if (manual || Cine.Activa || j == null || j.jugador == null) return;
         Vector2 d = j.jugador.Posicion - (Vector2)transform.position;
-        d.y -= 0.75f;                                             // desde los pies (0,75 m debajo del centro)
+        d.y -= 0.75f;   // se mide desde los pies (0,75 m debajo del centro)
         bool cerca = Mathf.Abs(d.x) < AnchoHueco / 2f + 0.6f && Mathf.Abs(d.y) < 1.5f;
         bool lejos = Mathf.Abs(d.x) > AnchoHueco / 2f + 1.2f || Mathf.Abs(d.y) > 1.9f;
         if (cerca && !Abierta) Abrir();

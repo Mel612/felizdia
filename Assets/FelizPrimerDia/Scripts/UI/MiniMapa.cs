@@ -2,20 +2,17 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// =====================================================================
-//  MAPA (estilo Resident Evil) — se abre con Q
-//  Pantalla completa con el plano del piso: tu posición (punto celeste),
-//  las salas de tus MISIONES en amarillo con su número y, a la derecha,
-//  la lista de todo lo que te falta y en qué piso está.
-//  Flechas arriba/abajo: ver otros pisos. Q, Esc o E: cerrar.
-//  Mientras está abierto, el juego se pausa.
-// =====================================================================
+// Mapa (tecla Q). Pantalla completa con el plano del piso: la posición de la protagonista
+// (punto celeste), las salas de las misiones en amarillo con su número y, a la derecha,
+// la lista de lo que falta y en qué piso está.
+// Con arriba y abajo se ven otros pisos; Q, Esc o E cierran. Mientras está abierto, el juego se pausa.
 public class MiniMapa : MonoBehaviour
 {
+    // Algo pendiente: el texto y la sala donde se hace.
     public class Destino
     {
         public string texto;
-        public string sala;     // id de la sala
+        public string sala;   // id de la sala
         public int piso;
     }
 
@@ -37,6 +34,7 @@ public class MiniMapa : MonoBehaviour
     public bool Abierto { get { return abierto; } }
     public static bool HayUnoAbierto;
 
+    // Crea el mapa (cerrado) en la interfaz.
     public static MiniMapa Crear(Juego j)
     {
         if (j == null || j.mapa == null || j.ui == null) return null;
@@ -50,11 +48,12 @@ public class MiniMapa : MonoBehaviour
         return m;
     }
 
+    // Arma el fondo y el marco del mapa.
     void Construir()
     {
         Vector2 cero = Vector2.zero, uno = Vector2.one;
         pantalla = Util.Panel(transform, "Pantalla del mapa", new Color(0.01f, 0.03f, 0.08f, 0.97f), cero, uno, cero, cero);
-        // Cuadrícula de fondo (como el plano de Resident Evil)
+        // Cuadrícula de fondo
         for (int i = 1; i < 24; i++)
             Util.Panel(pantalla, "línea", new Color(0.2f, 0.4f, 0.7f, 0.08f), new Vector2(i / 24f, 0f), new Vector2(i / 24f, 1f), new Vector2(-1, 0), new Vector2(1, 0));
         for (int i = 1; i < 14; i++)
@@ -81,7 +80,7 @@ public class MiniMapa : MonoBehaviour
         pantalla.gameObject.SetActive(false);
     }
 
-    // Dibuja el mapa abierto (sin lógica) para la escena 10_Pantallas
+    // Dibuja el mapa abierto, sin lógica, para la escena 10_Pantallas.
     public static void ArmarEn(Transform padre, Juego j, Vector2 posicionTu)
     {
         GameObject go = new GameObject("Mapa (Q)", typeof(RectTransform));
@@ -103,6 +102,7 @@ public class MiniMapa : MonoBehaviour
         if (Application.isPlaying) Destroy(m); else DestroyImmediate(m);
     }
 
+    // Abre el mapa en el piso actual y pausa el juego.
     void Abrir()
     {
         abierto = true;
@@ -116,6 +116,7 @@ public class MiniMapa : MonoBehaviour
         Dibujar();
     }
 
+    // Cierra el mapa y restaura el tiempo.
     void Cerrar()
     {
         abierto = false;
@@ -131,18 +132,20 @@ public class MiniMapa : MonoBehaviour
         if (abierto) Time.timeScale = escalaAntes;
     }
 
+    // Convierte una posición del mundo a una posición en el plano.
     Vector2 Norm(Vector2 w)
     {
         return new Vector2(Mathf.InverseLerp(limites.xMin, limites.xMax, w.x), Mathf.InverseLerp(limites.yMin, limites.yMax, w.y));
     }
 
+    // Nombre corto de la sala para el plano.
     static string NombreCorto(string n)
     {
         int i = n.IndexOf('—');
         return i >= 0 ? n.Substring(i + 1).Trim() : n;
     }
 
-    // Dibuja el piso que estás viendo
+    // Dibuja el piso que se está viendo.
     void Dibujar()
     {
         for (int i = plano.childCount - 1; i >= 0; i--) Destroy(plano.GetChild(i).gameObject);
@@ -179,13 +182,13 @@ public class MiniMapa : MonoBehaviour
         RectTransform ra = Util.Panel(plano, "Ascensor", Util.Hex("#8d99ae"), Norm(asc + new Vector2(-1f, -1f)), Norm(asc + new Vector2(1f, 0.9f)), Vector2.zero, Vector2.zero);
         Util.TextoUI(ra, "ASC.", 16, Util.Hex("#14213d"), TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
-        // Tú (solo en el piso donde estás)
+        // Posición de la protagonista (solo en el piso donde está)
         RectTransform ry = Util.PanelCentro(plano, "Tú", Util.Hex("#4cc9f0"), Vector2.zero, new Vector2(26, 26));
         ry.anchorMin = ry.anchorMax = Vector2.zero;
         yo = ry.GetComponent<Image>();
         yo.gameObject.SetActive(pisoVisto == juego.piso);
 
-        // Misiones: número en su sala y lista a la derecha
+        // Misiones: número en su sala y la lista a la derecha
         otroPiso = false;
         System.Text.StringBuilder sb = new System.Text.StringBuilder("<b><color=#8ecae6>MISIONES</color></b>\n");
         sb.Append("<size=20><color=#999999>").Append(Protagonista.Nombre).Append("  ·  Día ").Append(Memoria.Dia).Append("  ·  ").Append(juego.HoraTexto).Append("</color></size>\n\n");
@@ -218,6 +221,7 @@ public class MiniMapa : MonoBehaviour
         txtPisos.text = pisos;
     }
 
+    // Abre o cierra con Q y cambia de piso con arriba y abajo.
     void Update()
     {
         if (!abierto)
@@ -249,7 +253,8 @@ public class MiniMapa : MonoBehaviour
         if (escaleras != null) escaleras.color = otroPiso ? Color.Lerp(Util.Hex("#8d99ae"), Util.Hex("#ffd166"), p) : Util.Hex("#8d99ae");
     }
 
-    // ---------- Qué te falta (y dónde) ----------
+    // Lo que falta y dónde
+    // Agrega algo pendiente a la lista.
     static void Agregar(List<Destino> l, Juego j, string texto, string sala)
     {
         if (j.mapa == null) return;
@@ -259,6 +264,7 @@ public class MiniMapa : MonoBehaviour
         l.Add(new Destino { texto = texto, sala = sala, piso = piso });
     }
 
+    // Lista de lo que falta hoy, en orden: el simulacro (si está sonando), la credencial, la prenda o el sello de cada facultad y la Bienvenida.
     public static List<Destino> Pendientes(Juego j)
     {
         List<Destino> l = new List<Destino>();
@@ -267,7 +273,7 @@ public class MiniMapa : MonoBehaviour
             Agregar(l, j, "¡Simulacro! Baja al Ingreso", "ingreso");
             return l;
         }
-        // Sin credencial no se pasa de los molinetes del Ingreso
+        // Sin credencial no se puede pasar los molinetes del Ingreso
         if (!Memoria.Tiene(Molinetes.Credencial) && j.piso == 0)
         {
             Agregar(l, j, "Pide tu credencial en Recepción", "ingreso");
@@ -295,6 +301,7 @@ public class MiniMapa : MonoBehaviour
         return l;
     }
 
+    // Sala donde se consigue el objeto de una misión.
     static string SalaObjeto(Misiones.Mision m)
     {
         switch (m.id)
@@ -307,6 +314,7 @@ public class MiniMapa : MonoBehaviour
         return m.guiaSala;
     }
 
+    // Lo que falta en la historia de Mateo.
     static void PendientesMateo(List<Destino> l, Juego j)
     {
         if (!Memoria.Tiene("clave_vargas")) { Agregar(l, j, "Habla con el Ing. Vargas", "sistemas"); return; }

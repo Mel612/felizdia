@@ -1,29 +1,25 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// =====================================================================
-//  HOJAS DE PERSONAJES DIBUJADAS (PNG)
-//
-//  Si existe Assets/FelizPrimerDia/Resources/Personajes/<Nombre>_caminar.png,
-//  el personaje usa esa hoja en vez del pixel art generado por código.
-//
-//  Formato de la hoja: 4 columnas x 4 filas, cada cuadro de 96 x 144 px.
-//    Fila 1 (arriba): de frente   · Fila 2: hacia la izquierda
-//    Fila 3: hacia la derecha     · Fila 4 (abajo): de espaldas
-//    Columnas: 1 pie derecho adelante · 2 de pie · 3 pie izquierdo adelante · 4 de pie
-//  Los pies van a 4 px del borde inferior de cada cuadro, centrados.
-// =====================================================================
+// Hojas de personajes dibujadas (PNG).
+// Si existe Resources/Personajes/<Nombre>_caminar.png, el personaje usa esa hoja en vez del
+// pixel art generado por código.
+// Formato: 4 columnas x 4 filas, cada cuadro de 96 x 144 px.
+// Filas: de frente, hacia la izquierda, hacia la derecha y de espaldas.
+// Columnas: pie derecho adelante, de pie, pie izquierdo adelante y de pie.
+// Los pies van a 4 px del borde de abajo de cada cuadro, centrados.
 public static class HojasPersonajes
 {
     public const int AnchoCuadro = 96, AltoCuadro = 144;
-    public const float PPU = 76f;               // 132 px de alto = 1,74 m
+    public const float PPU = 76f;   // 132 px de alto equivalen a 1,74 m
     const float PiesDesdeAbajo = 4f;
-    const float PiesBajoElCentro = 0.75f;      // igual que los sprites anteriores (sombra y colisión no cambian)
+    const float PiesBajoElCentro = 0.75f;   // igual que los sprites anteriores, así la sombra y la colisión no cambian
 
+    // Hojas ya cargadas y nombres que no tienen hoja (para no buscarlos otra vez).
     static readonly Dictionary<string, SpritesPersonaje> cache = new Dictionary<string, SpritesPersonaje>();
     static readonly HashSet<string> faltan = new HashSet<string>();
 
-    // Poses de las persecuciones: Resources/Personajes/<Nombre>_salto.png (cuadro de 144x144, mirando a la derecha)
+    // Poses de las persecuciones: Resources/Personajes/<Nombre>_salto.png (cuadro de 144 x 144, mirando a la derecha).
     static Sprite Pose(string nombre, string pose)
     {
         Texture2D t = Resources.Load<Texture2D>("Personajes/" + nombre + "_" + pose);
@@ -35,7 +31,7 @@ public static class HojasPersonajes
         return s;
     }
 
-    // Carrera: Resources/Personajes/<Nombre>_correr.png (4x4 cuadros de 128x144; filas abajo, izquierda, derecha, arriba)
+    // Carrera: Resources/Personajes/<Nombre>_correr.png (4 x 4 cuadros de 128 x 144; filas abajo, izquierda, derecha y arriba).
     static void CargarCarrera(string nombre, SpritesPersonaje sp)
     {
         Texture2D t = Resources.Load<Texture2D>("Personajes/" + nombre + "_correr");
@@ -58,9 +54,10 @@ public static class HojasPersonajes
         sp.correrAbajo = filas[0]; sp.correrIzq = filas[1]; sp.correrLado = filas[2]; sp.correrArriba = filas[3];
     }
 
+    // Indica si un personaje tiene hoja dibujada.
     public static bool Existe(string nombre) { return Cargar(nombre) != null; }
 
-    // Devuelve los sprites del personaje o null si no hay hoja.
+    // Carga los sprites de un personaje desde su hoja, o devuelve null si no tiene.
     public static SpritesPersonaje Cargar(string nombre)
     {
         SpritesPersonaje sp;
@@ -71,7 +68,7 @@ public static class HojasPersonajes
         t.filterMode = FilterMode.Point;
         t.wrapMode = TextureWrapMode.Clamp;
 
-        // El pivote deja los pies 0,75 m debajo del centro del objeto (como antes)
+        // El pivote deja los pies 0,75 m debajo del centro del objeto
         float pivY = (PiesDesdeAbajo + PiesBajoElCentro * PPU) / AltoCuadro;
         Vector2 pivote = new Vector2(0.5f, pivY);
         Sprite[,] c = new Sprite[4, 4];
@@ -95,7 +92,7 @@ public static class HojasPersonajes
             else if (f == 2) sp.lado = set;
             else sp.arriba = set;
         }
-        // Poses de las persecuciones laterales (mientras no haya hoja propia): cuadros de perfil
+        // Poses de la persecución lateral cuando no hay hoja propia: se usan cuadros de perfil
         sp.salto = Pose(nombre, "salto") ?? c[2, 0];
         sp.agachada = Pose(nombre, "agachada") ?? c[2, 3];
         sp.ataque = Pose(nombre, "ataque") ?? c[2, 2];

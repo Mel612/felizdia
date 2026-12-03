@@ -3,17 +3,13 @@ using UnityEngine.SceneManagement;
 
 public enum TipoEscena { Piso, Persecucion, Bienvenida, Cuarto, Galeria, Menu, Pantallas }
 
-// =====================================================================
-//  PARTIDA: lo que se conserva al cambiar de escena durante el mismo día
-//  (la hora, por dónde llegas al piso, la persecución pendiente...).
-//  Lo aprendido entre días está en Memoria.
-//
-//  Escenas del juego (se crean con el menú Feliz Primer Día ▸ Construir escenas):
-//    0_PlantaBaja · 1_Piso1_Derecho · 2_Piso2_Periodismo · 3_Piso3_Medicina
-//    4_Piso4_Sistemas · 5_Persecuciones · 6_Bienvenida
-// =====================================================================
+// Datos que se conservan al cambiar de escena durante el mismo día: la hora,
+// por dónde se llega al piso, la persecución pendiente y el evento del día.
+// Lo que se recuerda entre días está en Memoria.
+// También tiene los nombres de las escenas y los métodos para cambiar de escena.
 public static class Partida
 {
+    // Una escena por piso, en orden: Planta Baja y Pisos 1 a 4.
     public static readonly string[] EscenasPiso =
     {
         "0_PlantaBaja", "1_Piso1_Derecho", "2_Piso2_Periodismo", "3_Piso3_Medicina", "4_Piso4_Sistemas"
@@ -21,11 +17,12 @@ public static class Partida
     public const string EscenaPersecuciones = "5_Persecuciones";
     public const string EscenaBienvenida = "6_Bienvenida";
     public const string EscenaCuarto = "7_CuartoSecreto";
-    public const string EscenaCinematicas = "8_Cinematicas";      // galería (para ver y probar)
-    public const string EscenaRecuerdos = "9_Recuerdos";          // galería (para ver y probar)
-    public const string EscenaMenu = "00_Menu";                   // pantalla de inicio (la primera del juego)
-    public const string EscenaPantallas = "10_Pantallas";         // galería: todas las pantallas (menú, pausa, mapa, opciones...)
+    public const string EscenaCinematicas = "8_Cinematicas";   // galería para ver las cinemáticas
+    public const string EscenaRecuerdos = "9_Recuerdos";   // galería para ver los recuerdos
+    public const string EscenaMenu = "00_Menu";   // pantalla de inicio
+    public const string EscenaPantallas = "10_Pantallas";   // galería con todas las pantallas del juego
 
+    // Lista de todas las escenas (la usa el editor para agregarlas a Build Settings).
     public static string[] TodasLasEscenas
     {
         get
@@ -43,36 +40,39 @@ public static class Partida
         }
     }
 
-    public static float Hora = -1f;              // -1 = el día recién empieza
-    public static string Llegada = "inicio";     // inicio | escaleras | ascensor | escape | cuarto | guardado
-    public static Vector2 PosGuardada;           // dónde estabas al guardar (Llegada = "guardado")
+    public static float Hora = -1f;   // -1 significa que el día recién empieza
+    public static string Llegada = "inicio";   // por dónde entra: inicio, escaleras, ascensor, escape, cuarto o guardado
+    public static Vector2 PosGuardada;   // posición guardada (cuando Llegada = "guardado")
     public static int PisoPersecucion = 1;       // piso de la persecución pendiente
-    public static bool PepinoAturdido;           // acabas de escapar: el Pepino tarda en volver
+    public static bool PepinoAturdido;   // true si la protagonista acaba de escapar: el Pepino tarda más en volver
 
-    // ---------- Eventos al azar (uno por día, desde el día 2) ----------
-    //  "apagon": un piso sin luz · "simulacro": alarma, hay que bajar a la Planta Baja
-    //  "ascensor": el ascensor no funciona · "" = día normal
+    // Evento al azar del día (uno por día, desde el día 2):
+    // "apagon" deja un piso sin luz, "simulacro" obliga a bajar a la Planta Baja,
+    // "ascensor" deja el ascensor sin funcionar y "" es un día normal.
     public static string Evento = "";
     public static int PisoApagon = 1;
     public static float HoraSimulacro = 11f;
-    public static int SimulacroEstado;           // 0 esperando · 1 sonando · 2 evacuaste
-    public static float SimulacroLimite;         // hora del juego en que se acaba el tiempo
-    public static bool VistaHoy;                 // el Pepino te vio hoy (logro "Fantasma")
+    public static int SimulacroEstado;   // 0 esperando, 1 sonando, 2 ya evacuó
+    public static float SimulacroLimite;   // hora del juego en que termina el simulacro
+    public static bool VistaHoy;   // el Pepino la vio hoy (para el logro "Fantasma")
 
-    // ---------- El cuarto secreto ----------
-    public static bool IntroPendiente;           // al recargar la Planta Baja, mostrar la cinemática de inicio
+    // Cuarto secreto
+    public static bool IntroPendiente;   // al cargar la Planta Baja, mostrar la cinemática de inicio
     public static int NocheCuarto = 1;
-    public static bool CuartoDesdeMenu;          // se entró desde el menú de inicio (al salir vuelve al menú)
-    public static int ResultadoCuarto;           // 0 nada · 1 ganaste · 2 perdiste (se muestra al volver a la Planta Baja)
+    public static bool CuartoDesdeMenu;   // se entró desde el menú; al salir se vuelve al menú
+    public static int ResultadoCuarto;   // 0 sin resultado, 1 ganó, 2 perdió (se muestra al volver a la Planta Baja)
 
+    // true cuando todavía no empezó el día.
     public static bool DiaNuevo { get { return Hora < 0f; } }
 
+    // Al iniciar el juego se prepara un día nuevo.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void AlIniciar() { NuevoDia(); }
 
-    public static int Lanzables;
-    public static float Bateria = 100f;          // batería del celular (el flash gasta)                 // botellas/latas que lleva Valeria (para distraer al Pepino)
+    public static int Lanzables;   // botellas que lleva la protagonista para distraer al Pepino
+    public static float Bateria = 100f;   // batería del celular (el flash la gasta)
 
+    // Reinicia los datos del día y sortea el evento.
     public static void NuevoDia()
     {
         Hora = -1f;
@@ -87,13 +87,14 @@ public static class Partida
         Evento = "";
         if (Memoria.Dia >= 2)
         {
-            int e = Random.Range(0, 5);              // 2 de cada 5 días son normales
+            int e = Random.Range(0, 5);   // 0 y 4 son días normales
             if (e == 1) { Evento = "apagon"; PisoApagon = Random.Range(1, EscenasPiso.Length); }
             else if (e == 2) { Evento = "simulacro"; HoraSimulacro = Random.Range(10f, 15.5f); }
             else if (e == 3) Evento = "ascensor";
         }
     }
 
+    // Texto que describe el evento del día.
     public static string TextoEvento()
     {
         if (Evento == "apagon") return "Hoy hay un CORTE DE LUZ en el " + Mapa.NombresPiso[PisoApagon] + ".";
@@ -102,8 +103,10 @@ public static class Partida
         return "";
     }
 
+    // Revisa si una escena está agregada en Build Settings.
     public static bool PuedeCargar(string escena) { return Application.CanStreamedLevelBeLoaded(escena); }
 
+    // Carga una escena. Si no está en Build Settings, muestra un aviso en vez de fallar.
     public static void Cargar(string escena)
     {
         if (!PuedeCargar(escena))
@@ -118,7 +121,7 @@ public static class Partida
         SceneManager.LoadScene(escena);
     }
 
-    // Guarda la hora actual y va a otro piso.
+    // Guarda la hora actual y carga otro piso.
     public static void IrAPiso(int piso, string llegada)
     {
         if (Juego.I != null) Hora = Juego.I.Hora;
@@ -126,6 +129,7 @@ public static class Partida
         Cargar(EscenasPiso[Mathf.Clamp(piso, 0, EscenasPiso.Length - 1)]);
     }
 
+    // Guarda la hora y carga la escena de la persecución de lado.
     public static void IrAPersecucion(int piso)
     {
         if (Juego.I != null) Hora = Juego.I.Hora;
@@ -133,6 +137,7 @@ public static class Partida
         Cargar(EscenaPersecuciones);
     }
 
+    // Carga el cuarto secreto, desde el juego o desde el menú.
     public static void IrACuarto(int noche, bool desdeMenu)
     {
         if (Juego.I != null && !desdeMenu) Hora = Juego.I.Hora;
@@ -142,20 +147,21 @@ public static class Partida
         Cargar(EscenaCuarto);
     }
 
+    // Guarda la hora y carga la fiesta de Bienvenida.
     public static void IrABienvenida()
     {
         if (Juego.I != null) Hora = Juego.I.Hora;
         Cargar(EscenaBienvenida);
     }
 
-    // Vuelve a la pantalla de inicio (si la escena del menú existe; si no, a la Planta Baja)
+    // Vuelve a la pantalla de inicio (o a la Planta Baja si no existe la escena del menú).
     public static void IrAlMenu()
     {
         NuevoDia();
         Cargar(PuedeCargar(EscenaMenu) ? EscenaMenu : EscenasPiso[0]);
     }
 
-    // ¿Toca mostrar el menú? (partida nueva sin empezar)
+    // true cuando hay que mostrar el menú: partida nueva que todavía no empezó.
     public static bool EnMenu { get { return Memoria.Dia == 1 && !Dificultad.Elegida; } }
 
     // Empieza el día otra vez desde la Planta Baja.

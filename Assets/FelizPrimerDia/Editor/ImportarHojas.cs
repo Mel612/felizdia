@@ -2,8 +2,9 @@
 using UnityEditor;
 using UnityEngine;
 
-// Los dibujos PNG del juego (Resources/Personajes, Arte, Objetos, Suelos, Fondos, Retratos) se importan como pixel art:
-// sin filtro, sin compresión y sin mipmaps, para que no se vean borrosas.
+// Configura la importación de los dibujos PNG del juego (carpetas de Resources: Personajes, Arte,
+// Objetos, Suelos, Fondos, Retratos y Muertes) como pixel art: sin filtro, sin compresión
+// y sin mipmaps, para que no se vean borrosos. Los suelos se repiten; el resto no.
 public class ImportarHojas : AssetPostprocessor
 {
     void OnPreprocessTexture()

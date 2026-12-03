@@ -1,9 +1,10 @@
 using System.Collections;
 using UnityEngine;
 
-// 🏥 MEDICINA — Sala de Simulación (Piso 3)
-// Minijuego: RCP al ritmo · Terror: el maniquí de más · Salvarse: esconderse bajo la sábana
-// Prueba 1: la historia clínica.
+// Medicina: Sala de Simulación (Piso 3).
+// Prueba según el nivel: sistemas del cuerpo, RCP al ritmo o triaje.
+// Evento de terror: aparece un maniquí de más; para salvarse hay que esconderse bajo la sábana
+// y contener la respiración. Si sobrevive, en el archivo está la historia clínica (prueba 1).
 public class FacMedicina : Facultad
 {
     protected override string SelloId { get { return Ids.SelloMedicina; } }
@@ -12,18 +13,20 @@ public class FacMedicina : Facultad
     Personaje guia;
     bool ventanaAbierta, seEscondio;
     Vector2 posCamilla;
+    // Sprites de los maniquíes acostados en las camillas.
     readonly System.Collections.Generic.List<SpriteRenderer> acostados = new System.Collections.Generic.List<SpriteRenderer>();
     Sprite[] poses;
 
-    // ---------- El maniquí de la derecha se mueve cada vez que Valeria sale de la sala ----------
-    // 0: los tres iguales · 1: el de la derecha con la mano en el abdomen · 2: su camilla vacía (+ audio de Camila)
+    // El maniquí de la derecha cambia cada vez que la protagonista sale de la sala:
+    // 0 = los tres iguales, 1 = el de la derecha con la mano en el abdomen,
+    // 2 = su camilla vacía (y se escucha una grabación de Camila).
     Vector2 camillaDerecha;
     bool estabaDentro, avisoCamila;
     int EstadoManiqui
     {
         get
         {
-            string v = Memoria.Valor("med_movido_");          // "día:estado" (se reinicia en cada bucle)
+            string v = Memoria.Valor("med_movido_");   // se guarda como "día:estado" y se reinicia en cada bucle
             if (v == null) return 0;
             string[] p = v.Split(':');
             int d, e;
@@ -32,8 +35,10 @@ public class FacMedicina : Facultad
         }
         set { Memoria.Fijar("med_movido_", Memoria.Dia + ":" + value); }
     }
+    // Si hoy encontró la pulsera 1812.
     static bool TienePulsera { get { return Memoria.Tiene("pulsera_1812"); } }
 
+    // Muestra el maniquí de la derecha según su estado.
     void AplicarManiqui()
     {
         if (poses == null || acostados.Count < 3 || acostados[2] == null) return;
@@ -42,13 +47,14 @@ public class FacMedicina : Facultad
         if (e < 2) acostados[2].sprite = poses[e == 1 ? 1 : 0];
     }
 
+    // Revisa si la protagonista salió de la sala (para mover el maniquí) o si entró con la camilla vacía.
     void Update()
     {
         if (juego == null || J == null || sala == null || poses == null) return;
         bool dentro = sala.Contiene(J.Posicion);
         if (estabaDentro && !dentro && EstadoManiqui < 2 && !ventanaAbierta)
         {
-            EstadoManiqui = EstadoManiqui + 1;       // salió: mientras no mira, el de la derecha se mueve
+            EstadoManiqui = EstadoManiqui + 1;   // salió: mientras no mira, el maniquí se mueve
             AplicarManiqui();
         }
         if (!estabaDentro && dentro && EstadoManiqui == 2 && !avisoCamila && !juego.Bloqueado)
@@ -59,6 +65,7 @@ public class FacMedicina : Facultad
         estabaDentro = dentro;
     }
 
+    // Al ver la camilla vacía suena una grabación de Camila.
     IEnumerator AudioCamila()
     {
         juego.Bloquear(this);
@@ -73,6 +80,7 @@ public class FacMedicina : Facultad
         juego.Desbloquear(this);
     }
 
+    // Encontrar la pulsera 1812 (pista que lleva al auditorio).
     IEnumerator Pulsera(bool bajoLaRueda)
     {
         juego.Bloquear(this);
@@ -90,8 +98,8 @@ public class FacMedicina : Facultad
         juego.Desbloquear(this);
     }
 
-    // Maniquíes de RCP acostados boca arriba (Resources/Arte/Salas/ManiquiAcostado1..3.png: brazos al costado,
-    // mano en el estómago, brazos abiertos). Miden lo que el colchón de la camilla.
+    // Maniquíes acostados (Resources/Arte/Salas/ManiquiAcostado1 a 3: brazos al costado,
+    // mano en el estómago y brazos abiertos), del tamaño del colchón de la camilla.
     Sprite[] PosesAcostado()
     {
         Sprite[] p = new Sprite[3];
@@ -106,6 +114,7 @@ public class FacMedicina : Facultad
         return p;
     }
 
+    // Arma la sala: camillas con maniquíes, equipo clínico, el guía y el archivo.
     protected override void Montar()
     {
         // Camillas con maniquíes acostados
@@ -166,6 +175,7 @@ public class FacMedicina : Facultad
         archivo.disponible = delegate { return !Memoria.Tiene(Ids.PruebaHistoria) && !enEvento; };
     }
 
+    // Mini clase y prueba del guía según el nivel de reto. El nivel intermedio es la RCP al ritmo.
     IEnumerator HablarGuia()
     {
         string[] explicacion = Dificultad.SegunReto(
@@ -201,7 +211,7 @@ public class FacMedicina : Facultad
         }, "dom_medicina");
     }
 
-    // BÁSICO: ¿a qué sistema pertenece cada órgano? (biología del colegio)
+    // Básico: a qué sistema del cuerpo pertenece cada órgano (biología del colegio).
     Minijuego RetoBasico()
     {
         MJClasificar mj = Minijuego.Crear<MJClasificar>(TituloReto("¿A QUÉ SISTEMA PERTENECE?"),
@@ -224,7 +234,7 @@ public class FacMedicina : Facultad
         return mj;
     }
 
-    // AVANZADO: triaje con síntomas cotidianos (sentido común, con tiempo).
+    // Avanzado: triaje con síntomas cotidianos, con tiempo por tarjeta.
     Minijuego RetoAvanzado()
     {
         MJClasificar mj = Minijuego.Crear<MJClasificar>(TituloReto("TRIAJE DE EMERGENCIAS"),
@@ -248,6 +258,8 @@ public class FacMedicina : Facultad
         return mj;
     }
 
+    // Evento de terror: un maniquí de más se levanta y hay que esconderse bajo la sábana
+    // y contener la respiración mientras pasa.
     protected override IEnumerator EventoTerror()
     {
         juego.Bloquear(this);
@@ -258,9 +270,9 @@ public class FacMedicina : Facultad
         UI.Oscuridad(0.92f);
         UI.Toast("Se cortó la luz...", 2f);
         yield return Esperar(1.6f);
-        // Aparece un "maniquí" de más
+        // Aparece un maniquí de más
         SpriteRenderer pepino = Figura("¿Maniquí?", sala.P(-6.8f, 1.6f), Util.SpritePepino());
-        // ...y los maniquíes de las camillas ya no están como antes
+        // y los maniquíes de las camillas ya no están como antes
         if (poses != null)
             for (int i = 0; i < acostados.Count; i++)
                 if (acostados[i] != null && acostados[i].enabled) acostados[i].sprite = poses[(i + 1) % poses.Length];
@@ -312,6 +324,7 @@ public class FacMedicina : Facultad
         Memoria.Aprender("med_maniqui");
     }
 
+    // El archivo: si sobrevivió al evento, ahí está la historia clínica.
     IEnumerator Archivo()
     {
         if (!sobrevivio)
@@ -328,17 +341,17 @@ public class FacMedicina : Facultad
     }
 }
 
-// Si encontró la pulsera y anda sin rumbo un rato, Valeria hace la conexión UNA vez.
-// Si va al auditorio por su cuenta antes, no dice nada.
+// Si encontró la pulsera y pasa un rato sin ir al auditorio, la protagonista hace la conexión
+// una sola vez. Si va al auditorio antes, no dice nada.
 public class RecordatorioPulsera : MonoBehaviour
 {
-    const float Espera = 0.6f;            // horas del juego después de encontrar la pulsera
+    const float Espera = 0.6f;   // horas del juego después de encontrar la pulsera
     void Update()
     {
         Juego j = Juego.I;
         if (j == null || j.jugador == null || Time.frameCount % 15 != 0) return;
         if (!Memoria.Tiene("pulsera_1812") || Memoria.Tiene("pulsera_aviso")) return;
-        // ¿Ya está en el auditorio? Hizo la conexión sola: no hace falta decir nada
+        // Si ya está en el auditorio, no hace falta decir nada
         if (j.tipoEscena == TipoEscena.Bienvenida || (j.mapa != null && j.mapa.Salas.ContainsKey("auditorio") && j.mapa.Salas["auditorio"].Contiene(j.jugador.Posicion)))
         { Memoria.Obtener("pulsera_aviso"); return; }
         string v = Memoria.Valor("pulsera_hora_");

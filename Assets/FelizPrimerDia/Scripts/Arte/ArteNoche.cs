@@ -1,14 +1,16 @@
 using UnityEngine;
 
-// Arte del cuarto secreto de monitoreo (minijuego estilo "cinco noches").
+// Arte del cuarto secreto de monitoreo, más algunos sprites sueltos: líneas de TV,
+// degradado de cine, máquina de escribir, botella, vidrios y círculo de los botones táctiles.
 public static partial class Arte
 {
+    // Valor al azar fijo para un número.
     static float AzarN(int n)
     {
         unchecked { uint x = (uint)n * 2654435761u; x ^= x >> 15; x *= 2246822519u; x ^= x >> 13; return (x & 0xFFFF) / 65535f; }
     }
 
-    // La oficina vista de frente: dos puertas, escritorio con monitores viejos, afiches.
+    // Oficina vista de frente: dos puertas, escritorio con monitores viejos y afiches.
     public static Sprite Oficina()
     {
         Sprite s;
@@ -21,7 +23,7 @@ public static partial class Arte
         for (int x = 0; x < 240; x += 10) for (int y = 0; y < 30; y += 6) L.R(x, y, x + 4, y + 2, ((x / 10 + y / 6) % 2 == 0) ? piso : pisoO);
         L.R(0, 28, 239, 30, Col.H("#3a3340"));
 
-        // Puertas (huecos oscuros con marco)
+        // Puertas: huecos oscuros con marco
         int[][] puertas = { new[] { 10, 50 }, new[] { 190, 230 } };
         foreach (int[] p in puertas)
         {
@@ -59,7 +61,7 @@ public static partial class Arte
         return Crear("oficina_noche", L, PivotCentro);
     }
 
-    // Persiana metálica (puerta cerrada)
+    // Persiana metálica (puerta cerrada).
     public static Sprite Persiana()
     {
         Sprite s;
@@ -72,7 +74,7 @@ public static partial class Arte
         return Crear("persiana", L, PivotCentro);
     }
 
-    // Vista de una cámara (pasillo en perspectiva u otro lugar)
+    // Vista de una cámara (pasillo en perspectiva u otro lugar).
     public static Sprite VistaCamara(int cam)
     {
         Sprite s;
@@ -118,7 +120,7 @@ public static partial class Arte
         return Crear(k, L, PivotCentro);
     }
 
-    // Estática de las cámaras
+    // Estática de las cámaras.
     public static Sprite Estatica(int variante)
     {
         Sprite s;
@@ -134,7 +136,7 @@ public static partial class Arte
         return Crear(k, L, PivotCentro);
     }
 
-    // La cara del susto final
+    // Cara del susto final.
     public static Sprite CaraSusto()
     {
         Sprite s;
@@ -155,7 +157,7 @@ public static partial class Arte
         return Crear("cara_susto", L, PivotCentro);
     }
 
-    // Líneas horizontales de televisor viejo (para los recuerdos)
+    // Líneas horizontales de televisor viejo (para los recuerdos).
     public static Sprite LineasTV()
     {
         Sprite s;
@@ -165,7 +167,7 @@ public static partial class Arte
         return Crear("lineas_tv", L, PivotCentro);
     }
 
-    // Degradado para las barras de cine: oscuro en el borde de la pantalla, transparente hacia el centro
+    // Degradado para las barras de cine: oscuro en el borde de la pantalla y transparente hacia el centro.
     public static Sprite DegradadoCine(bool arriba)
     {
         Sprite s;
@@ -180,7 +182,7 @@ public static partial class Arte
         return Crear(k, L, PivotCentro);
     }
 
-    // Máquina de escribir sobre una mesita (punto de guardado, como en Resident Evil)
+    // Máquina de escribir sobre una mesita (punto de guardado).
     public static Sprite MaquinaEscribir()
     {
         Sprite s;
@@ -205,7 +207,7 @@ public static partial class Arte
         return Crear("maquina_escribir", L, PivotPies);
     }
 
-    // Botella vacía (para lanzar y distraer al Pepino)
+    // Botella vacía (para lanzar y distraer al Pepino).
     public static Sprite Botella()
     {
         Sprite s;
@@ -218,7 +220,7 @@ public static partial class Arte
         return Crear("botella", L, PivotCentro);
     }
 
-    // Vidrios rotos en el piso
+    // Vidrios rotos en el piso.
     public static Sprite Vidrios()
     {
         Sprite s;
@@ -234,7 +236,7 @@ public static partial class Arte
         return Crear("vidrios", L, PivotCentro);
     }
 
-    // Círculo blanco suave para los botones táctiles
+    // Círculo blanco suave para los botones táctiles.
     public static Sprite CirculoUI()
     {
         Sprite s;

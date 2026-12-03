@@ -1,14 +1,13 @@
 using System.Collections;
 using UnityEngine;
 
-// =====================================================================
-//  RECUERDOS: cuando Valeria encuentra una pista o una grabación, en vez
-//  de leer un texto largo se reproduce un "video" corto de lo que pasó,
-//  con efecto de cinta VHS (sepia, líneas, grano y la fecha de la cámara).
-//  Esc salta el recuerdo. Lo escrito queda igual en el cuaderno (Tab).
-// =====================================================================
+// Recuerdos en video. Cuando la protagonista encuentra una pista o una grabación, en vez de
+// leer un texto largo se reproduce un video corto de lo que pasó, con efecto de cinta VHS
+// (sepia, líneas, grano y la fecha de la cámara). Con Esc se salta.
+// El texto sigue disponible en el cuaderno.
 public static class Recuerdos
 {
+    // Ids de las pistas que tienen video.
     static readonly string[] Ids =
     {
         "audio_1", "audio_2", "audio_3", "audio_4", "audio_5", "audio_6", "audio_7", "audio_8",
@@ -18,7 +17,7 @@ public static class Recuerdos
 
     public static bool Existe(string id) { return System.Array.IndexOf(Ids, id) >= 0; }
 
-    // Qué video corresponde a una pista del cuaderno (o null si no tiene)
+    // Video que corresponde a una pista del cuaderno, o null si no tiene.
     public static string VideoDe(string pista)
     {
         if (Existe(pista)) return pista;
@@ -27,7 +26,7 @@ public static class Recuerdos
         return null;
     }
 
-    // Personajes de los recuerdos
+    // Personajes que solo aparecen en los recuerdos
     static SpritesPersonaje Seba { get { return Arte.Personaje(Arte.Ap("#3a0ca3", "#c68a5a", "#1b1b1b", "#14213d", false, Accesorio.Ninguno, null)); } }
     static SpritesPersonaje Abuela { get { return Arte.Personaje(Arte.Ap("#6d597a", "#a47148", "#d9d9d9", "#3d405b", true, Accesorio.Bufanda, "#6a040f")); } }
     static SpritesPersonaje Funcionario { get { return Arte.Personaje(Arte.Ap("#2b2d42", "#c08f63", "#555555", "#2b2d42", false, Accesorio.Lentes, null)); } }
@@ -40,6 +39,7 @@ public static class Recuerdos
         return Arte.Personaje(Arte.Ap(ropa[i % ropa.Length], i % 2 == 0 ? "#c68a5a" : "#8d5524", "#111111", "#22223b", i % 3 == 0, Accesorio.Ninguno, null));
     }
 
+    // Reproduce un recuerdo con el efecto de cinta.
     public static IEnumerator Reproducir(string id)
     {
         Juego j = Juego.I;
@@ -82,6 +82,7 @@ public static class Recuerdos
         yield return c.Terminar();
     }
 
+    // Fecha que muestra el contador de la cámara en cada recuerdo.
     static string Fecha(string id)
     {
         switch (id)
@@ -107,9 +108,7 @@ public static class Recuerdos
         return "ENERO 2026";
     }
 
-    // ---------------------------------------------------------------
-    //  Atajos
-    // ---------------------------------------------------------------
+    // Atajos para armar los decorados
     static Vector2 O { get { return CineFinales.Origen; } }
     static void Cam(Cine c, float x, float y, float zoom) { c.Camara(O + new Vector2(x, y), zoom); }
     static IEnumerator Ver(Cine c) { return c.Fundido(0f, 0.6f); }
@@ -135,9 +134,7 @@ public static class Recuerdos
         Rect(x + ancho / 2f - 0.1f, 0.2f, 0.1f, 0.45f, "#4a3220", 299);
     }
 
-    // =================================================================
-    //  LAS GRABACIONES DE CAMILA
-    // =================================================================
+    // Las grabaciones de Camila
     static IEnumerator PrimerDia(Cine c)
     {
         CineFinales.Nuevo();
@@ -290,9 +287,7 @@ public static class Recuerdos
         val.color = Util.Hex("#ffb3b3");
     }
 
-    // =================================================================
-    //  PISTAS DE LAS SALAS PARA EXPLORAR
-    // =================================================================
+    // Pistas de las salas para explorar
     static IEnumerator Anuario(Cine c)
     {
         Sala(c, "#3a3428", Arte.Suelo(TipoSuelo.Alfombra, Util.Hex("#2f5d50")), true);
@@ -340,9 +335,7 @@ public static class Recuerdos
         yield return c.Decir("Camila", "C. Rojas.", 2f);
     }
 
-    // =================================================================
-    //  LAS 4 PRUEBAS Y LA CINTA ROJA
-    // =================================================================
+    // Las 4 pruebas y la cinta roja
     static IEnumerator Quemaduras(Cine c)
     {
         Sala(c, "#9fb8c4", Arte.Suelo(TipoSuelo.Clinico, Util.Hex("#cfdcdc")), true);
@@ -424,9 +417,7 @@ public static class Recuerdos
         yield return c.Decir(null, "(Pone a Valeria Quispe en la ruta del Pepino.)", 2.6f);
     }
 
-    // =================================================================
-    //  LOS 4 VIDEOS QUE RECUPERA MATEO
-    // =================================================================
+    // Los 4 videos que recupera Mateo
     static IEnumerator VideoFiesta(Cine c)
     {
         CineFinales.Auditorio(c, true);

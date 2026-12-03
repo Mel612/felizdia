@@ -2,15 +2,12 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// =====================================================================
-//  SUSTOS AL AZAR, MENSAJES EN LAS PAREDES Y EL ESPEJO DE LOS BAÑOS
-//  - Cada cierto tiempo pasa algo: las luces parpadean, pasos detrás de ti,
-//    la sombra del Pepino cruza el fondo del pasillo, un casillero se cierra
-//    de golpe o llega un mensaje del número desconocido. Más seguido en cada bucle.
-//  - Cuando el Pepino ya anda suelto, aparecen mensajes escritos en rojo en
-//    las paredes del pasillo. Cambian según lo que pasó en los bucles.
-//  - En los baños, a veces, el Pepino aparece en el espejo.
-// =====================================================================
+// Sustos al azar, mensajes en las paredes y el espejo de los baños.
+// Cada cierto tiempo pasa algo: parpadean las luces, se oyen pasos, la sombra del Pepino
+// cruza el pasillo, un casillero se cierra de golpe o llega un mensaje del número desconocido.
+// Pasa más seguido en cada bucle. Cuando el Pepino ya está activo aparecen mensajes en rojo
+// en las paredes, que cambian según lo ocurrido en los bucles. En los baños, a veces,
+// el Pepino aparece en el espejo.
 public class Sustos : MonoBehaviour
 {
     Juego j;
@@ -22,6 +19,7 @@ public class Sustos : MonoBehaviour
     Vector2 posEspejo;
     float enBano;
 
+    // Agrega los sustos al piso, junto con los espejos de los baños.
     public static void Montar(Transform t, Juego juego, int piso)
     {
         GameObject go = new GameObject("Sustos");
@@ -30,7 +28,7 @@ public class Sustos : MonoBehaviour
         s.j = juego;
         s.piso = piso;
         s.proximo = s.Espera() * 0.6f;
-        // Espejos en los baños (si este piso tiene)
+        // Espejos de los baños, si el piso tiene
         Sala b;
         if (juego.mapa != null && juego.mapa.Salas.TryGetValue("banos" + piso, out b))
         {
@@ -44,9 +42,10 @@ public class Sustos : MonoBehaviour
         s.espejoHecho = Memoria.Tiene("espejo_" + piso);
     }
 
-    // Segundos hasta el próximo susto: menos en cada bucle
+    // Segundos hasta el próximo susto: entre 35 y 70, cada vez menos según el día
     float Espera() { return Random.Range(35f, 70f) * Mathf.Max(0.45f, 1f - 0.1f * (Memoria.Dia - 1)); }
 
+    // Solo hay sustos si el juego no está bloqueado, no hay cinemática, son más de las 7:15 y ningún Pepino la está persiguiendo.
     bool Libre
     {
         get
@@ -56,6 +55,7 @@ public class Sustos : MonoBehaviour
         }
     }
 
+    // Cuenta el tiempo y lanza un susto al azar cuando toca.
     void Update()
     {
         if (j == null || j.jugador == null) return;
@@ -77,7 +77,8 @@ public class Sustos : MonoBehaviour
         }
     }
 
-    // ---------- Los sustos ----------
+    // Los sustos
+    // Las luces parpadean y se apagan un momento.
     IEnumerator Luces()
     {
         Sonido.Efecto("electricidad", 0.5f, 1f);
@@ -91,6 +92,7 @@ public class Sustos : MonoBehaviour
         }
     }
 
+    // Pasos que se acercan por detrás.
     IEnumerator Pasos()
     {
         for (int i = 0; i < 6; i++)
@@ -133,6 +135,7 @@ public class Sustos : MonoBehaviour
         Destroy(go);
     }
 
+    // Un casillero se cierra de golpe.
     void Casillero()
     {
         Interactuable mejor = null; float d = 9f;
@@ -147,6 +150,7 @@ public class Sustos : MonoBehaviour
         j.ui.Toast(mejor != null ? "¡CLAC! Un casillero se cerró de golpe... y no hay nadie." : "¡CLAC! Una puerta se cerró de golpe.", 2.5f);
     }
 
+    // Mensaje al azar del número desconocido (distinto para Mateo).
     string MensajeDesconocido()
     {
         string[] m = Protagonista.EsMateo
@@ -155,7 +159,8 @@ public class Sustos : MonoBehaviour
         return m[Random.Range(0, m.Length)];
     }
 
-    // ---------- Mensajes en las paredes ----------
+    // Mensajes en las paredes
+    // Escribe en rojo en las paredes mensajes que dependen de lo que pasó en los bucles.
     void Pintar()
     {
         List<string> mensajes = new List<string>();
@@ -187,7 +192,7 @@ public class Sustos : MonoBehaviour
             PintarUno("TE VI EN ESTE CASILLERO", new Vector2(xCasillero, o.y + yPared));
         Horno.Reanudar();
 
-        // Si aparecen mientras estás en el piso, se nota
+        // Si aparecen mientras la protagonista está en el piso, suena un golpe
         if (Libre && !j.RelojDetenido)
         {
             Sonido.Efecto("susto", 0.35f, 0.7f);
@@ -195,6 +200,7 @@ public class Sustos : MonoBehaviour
         }
     }
 
+    // Escribe un mensaje con chorreados de pintura debajo.
     void PintarUno(string txt, Vector2 pos)
     {
         TextMesh tm = Util.Texto(txt, transform, pos, 0.55f, new Color(0.62f, 0.04f, 0.06f, 0.92f), -1440);
@@ -209,7 +215,8 @@ public class Sustos : MonoBehaviour
         }
     }
 
-    // ---------- El espejo del baño ----------
+    // Espejo del baño
+    // Si la protagonista pasa 1,5 segundos en el baño, el Pepino aparece en el espejo (una vez por día en cada piso).
     void RevisarEspejo()
     {
         if (banos == null || espejoHecho || !Libre) { enBano = 0f; return; }
@@ -221,6 +228,7 @@ public class Sustos : MonoBehaviour
         StartCoroutine(Espejo());
     }
 
+    // El Pepino aparece en el espejo un instante, con golpe y sonido.
     IEnumerator Espejo()
     {
         Horno.Suspender();

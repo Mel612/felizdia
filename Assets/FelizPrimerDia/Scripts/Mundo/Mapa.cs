@@ -1,16 +1,16 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// =====================================================================
-//  MAPA DE LA SEDE LA PAZ (Av. Héroes del Acre esq. Landaeta, San Pedro)
-//
-//  La sede es un edificio urbano de varios pisos. Cada piso se dibuja como un
-//  pasillo central con salas arriba y abajo. La distribución es APROXIMADA:
-//  ajusta nombres, anchos y orden en Definir() con fotos o el plano real.
-//  Cada fila (arriba / abajo) debe sumar 48 de ancho.
-// =====================================================================
+// Mapa de la sede La Paz de la Unifranz (Av. Héroes del Acre esquina Landaeta).
+// Cada piso se dibuja como un pasillo central con salas arriba y abajo. La distribución
+// es aproximada y se define en Definir(); cada fila de salas suma 48 m de ancho.
+// Los pisos están separados 200 m en el eje X, así la posición X indica en qué piso se está.
+// Las paredes y los muebles tienen BoxCollider2D en la capa Default, para bloquear el paso
+// y la vista del Pepino.
 public class Mapa : MonoBehaviour
 {
+    // Medidas generales en metros: separación entre pisos, largo y ancho del pasillo,
+    // fondo de cada sala y grosor de las paredes.
     public const int Pisos = 5;
     public const float SeparacionPisos = 200f;
     public const float LargoPasillo = 48f;
@@ -20,15 +20,16 @@ public class Mapa : MonoBehaviour
 
     public static readonly string[] NombresPiso = { "Planta Baja", "Piso 1", "Piso 2", "Piso 3", "Piso 4" };
 
+    // Definición de una sala: nombre, ancho, si tiene puerta, color y el texto del cartel.
     public class DefSala
     {
         public string id;
         public string nombre;
         public float ancho;
-        public bool abierta;          // tiene puerta al pasillo
-        public bool especial;         // puerta controlada por la historia (ej. auditorio)
+        public bool abierta;   // tiene puerta al pasillo
+        public bool especial;   // la puerta la controla la historia (por ejemplo, el auditorio)
         public Color color;
-        public string info;           // texto del cartel si está cerrada (para conocer la carrera)
+        public string info;   // texto del cartel cuando está cerrada (presenta la carrera)
 
         public DefSala(string id, string nombre, float ancho, bool abierta, string colorHex, string info)
         {
@@ -37,19 +38,21 @@ public class Mapa : MonoBehaviour
         }
     }
 
+    // Salas construidas, por id.
     public readonly Dictionary<string, Sala> Salas = new Dictionary<string, Sala>();
-    public int piso;                                   // cada escena dibuja un solo piso
+    public int piso;   // cada escena construye un solo piso
     public Vector2 PuntoInicio { get; private set; }
 
+    // Salas de arriba y de abajo del pasillo, por piso.
     readonly List<DefSala>[] arriba = new List<DefSala>[Pisos];
     readonly List<DefSala>[] abajo = new List<DefSala>[Pisos];
 
-    // ------------------------------------------------------------------
+    // Lista de las salas de cada piso, de izquierda a derecha.
     void Definir()
     {
         for (int i = 0; i < Pisos; i++) { arriba[i] = new List<DefSala>(); abajo[i] = new List<DefSala>(); }
 
-        // ---------- PLANTA BAJA ----------
+        // Planta Baja
         arriba[0].Add(new DefSala("patio", "Patio", 12, true, "#3f5f36", null));
         arriba[0].Add(new DefSala("cafeteria", "Cafetería", 12, true, "#6b4f3a", null));
         arriba[0].Add(new DefSala("auditorio", "AUDITORIO", 24, false, "#3d2236", null) { especial = true });
@@ -61,7 +64,7 @@ public class Mapa : MonoBehaviour
         abajo[0].Add(new DefSala("biblioteca", "Biblioteca", 12, false, "#3a3428",
             "BIBLIOTECA\nLibros, salas de estudio y computadoras para investigar.\nHoy está cerrada por la Inducción."));
 
-        // ---------- PISO 1 — Derecho y Ciencias Sociales / Empresariales ----------
+        // Piso 1: Derecho, Ciencias Sociales y Empresariales
         arriba[1].Add(new DefSala("derecho", "Sala de Juicios Simulados — DERECHO", 24, true, "#4f3626", null));
         arriba[1].Add(new DefSala("psicologia", "Psicología", 12, false, "#3b3550",
             "PSICOLOGÍA\nEstudia la mente y el comportamiento humano.\nPractican evaluación y entrevistas en la Cámara Gesell:\nuna sala con un espejo que por el otro lado es una ventana."));
@@ -77,7 +80,7 @@ public class Mapa : MonoBehaviour
         abajo[1].Add(new DefSala("banos1", "Baños", 12, false, "#2e3a3a",
             "Baños.\nUna de las puertas está cerrada por dentro.\nSe escucha a alguien respirando... y después nada."));
 
-        // ---------- PISO 2 — Comunicación y Diseño ----------
+        // Piso 2: Comunicación y Diseño
         arriba[2].Add(new DefSala("periodismo", "Set de TV — PERIODISMO", 24, true, "#24242f", null));
         arriba[2].Add(new DefSala("diseno", "Diseño Gráfico", 12, false, "#3d2f45",
             "DISEÑO GRÁFICO Y PRODUCCIÓN CROSSMEDIA\nComunicación visual: ilustración, identidad de marca,\nanimación y contenido para muchos medios a la vez."));
@@ -91,7 +94,7 @@ public class Mapa : MonoBehaviour
         abajo[2].Add(new DefSala("aulas2b", "Aulas", 24, false, "#2f3138",
             "Aulas del Piso 2.\nCerradas por la Semana de Inducción."));
 
-        // ---------- PISO 3 — Ciencias de la Salud ----------
+        // Piso 3: Ciencias de la Salud
         arriba[3].Add(new DefSala("medicina", "Sala de Simulación — MEDICINA", 24, true, "#2f4f4f", null));
         arriba[3].Add(new DefSala("odontologia", "Odontología", 12, false, "#2f4a4f",
             "ODONTOLOGÍA\nCuida la salud de la boca y los dientes.\nPractican con simuladores y sillones dentales antes de atender pacientes."));
@@ -103,7 +106,7 @@ public class Mapa : MonoBehaviour
         abajo[3].Add(new DefSala("aulas3b", "Aulas", 36, false, "#2f3138",
             "Aulas del Piso 3.\nCerradas por la Semana de Inducción."));
 
-        // ---------- PISO 4 — Ingenierías ----------
+        // Piso 4: Ingenierías
         arriba[4].Add(new DefSala("sistemas", "Laboratorio de Computación — ING. DE SISTEMAS", 24, true, "#1f2a40", null));
         arriba[4].Add(new DefSala("servidores", "Sala de Servidores", 12, false, "#1a2233",
             "Sala de Servidores (Ingeniería de Sistemas).\nSe escucha el zumbido de los equipos... y alguien tecleando."));
@@ -114,10 +117,9 @@ public class Mapa : MonoBehaviour
             "Aulas del Piso 4.\nCerradas por la Semana de Inducción."));
     }
 
-    // ------------------------------------------------------------------
-    public const float AltoPared = 1.2f;   // frente visible de las paredes (vista 3/4)
+    public const float AltoPared = 1.2f;   // alto del frente visible de las paredes (vista 3/4)
 
-    static readonly Color ColorPasillo = new Color(0.66f, 0.66f, 0.6f);     // baldosa gris verdosa, gastada
+    static readonly Color ColorPasillo = new Color(0.66f, 0.66f, 0.6f);   // baldosa gris verdosa y gastada
     static readonly Color PinturaPasillo = new Color(0.72f, 0.72f, 0.64f);
 
     // En qué piso está una sala (aunque ese piso no esté construido en esta escena). -1 si no existe.
@@ -131,7 +133,7 @@ public class Mapa : MonoBehaviour
         return -1;
     }
 
-    // Solo define las salas (sin dibujar nada): para el mapa de la escena 10_Pantallas
+    // Define las salas sin dibujar nada (lo usa el mapa de la escena 10_Pantallas).
     public void PrepararPlano() { if (arriba[0] == null) Definir(); }
 
     // Plano de cualquier piso (para el mapa grande): salas con su nombre y su área, sin construir nada.
@@ -159,6 +161,7 @@ public class Mapa : MonoBehaviour
         return l;
     }
 
+    // Construye el piso de esta escena dentro del contexto "Mapa" del Horno.
     public void Construir()
     {
         Horno.Empezar("Mapa");
@@ -166,6 +169,7 @@ public class Mapa : MonoBehaviour
         finally { Horno.Terminar(); }
     }
 
+    // Define las salas, construye el piso y, en la Planta Baja, la vereda y la calle.
     void ConstruirInterno()
     {
         Definir();
@@ -185,7 +189,7 @@ public class Mapa : MonoBehaviour
         }
         PuntoInicio = Salas["ingreso"].Centro + new Vector2(0f, -1.5f);
 
-        // Fachada: la calle y la acera de la Av. Héroes del Acre.
+        // Fachada: la calle y la vereda de la Av. Héroes del Acre
         Vector2 o = Origen(0);
         Util.Mosaico("Acera", transform, Arte.SueloDibujado("Pavimento") ?? Arte.Suelo(TipoSuelo.Piedra, Util.Hex("#a8a196")), o + new Vector2(0, -13.5f), new Vector2(60f, 3f), -2000);
         Util.Mosaico("Calle", transform, Arte.Suelo(TipoSuelo.Calle, Util.Hex("#4a4a50")), o + new Vector2(0, -18f), new Vector2(60f, 6f), -2000);
@@ -194,9 +198,9 @@ public class Mapa : MonoBehaviour
         Util.TextoEnPared("Av. Héroes del Acre", transform, o + new Vector2(10f, -18f), 2.2f, new Color(1, 1, 1, 0.55f), -1985);
         Util.Rect("Letrero", transform, o + new Vector2(-17f, -13.2f), new Vector2(7.5f, 1.1f), Util.Hex("#0b3d91"), -1980);
         Util.TextoEnPared("UNIFRANZ  ·  SEDE LA PAZ", transform, o + new Vector2(-17f, -13.2f), 1.5f, Util.Hex("#ffffff"), -1975);
-        // Felpudo afuera de la puerta de vidrio (el piso de la entrada sigue en la vereda)
+        // Felpudo afuera de la puerta de vidrio
         Util.Plano("Felpudo entrada", transform, Arte.Alfombrilla("#3d405b"), Salas["ingreso"].P(0f, -5.05f), -1950).transform.localScale = new Vector3(0.72f, 0.8f, 1f);
-        // Bordes invisibles de la vereda: se puede salir por la puerta de vidrio, pero no a la calle ni más allá
+        // Bordes invisibles de la vereda: se puede salir por la puerta, pero no llegar a la calle
         Util.Muro(transform, o + new Vector2(0f, -15.15f), new Vector2(60f, 0.3f), new Color(0f, 0f, 0f, 0f)).name = "Borde vereda";
         Util.Muro(transform, o + new Vector2(-30.15f, -13.5f), new Vector2(0.3f, 3.4f), new Color(0f, 0f, 0f, 0f)).name = "Borde vereda";
         Util.Muro(transform, o + new Vector2(30.15f, -13.5f), new Vector2(0.3f, 3.4f), new Color(0f, 0f, 0f, 0f)).name = "Borde vereda";
@@ -204,7 +208,7 @@ public class Mapa : MonoBehaviour
         Util.Objeto("Planta", transform, Arte.Planta(), o + new Vector2(-1f, -13.3f));
     }
 
-    // Carpeta en la Hierarchy (en la escena dibujada se reutiliza la misma).
+    // Busca o crea una carpeta en la Hierarchy para ordenar los objetos.
     public static Transform Grupo(string nombre, Transform padre)
     {
         string id;
@@ -216,6 +220,7 @@ public class Mapa : MonoBehaviour
         return go.transform;
     }
 
+    // Origen de cada piso y en qué piso está una posición.
     public static Vector2 Origen(int piso) { return new Vector2(piso * SeparacionPisos, 0f); }
 
     public static int PisoDe(Vector2 pos)
@@ -223,17 +228,17 @@ public class Mapa : MonoBehaviour
         return Mathf.Clamp(Mathf.RoundToInt(pos.x / SeparacionPisos), 0, Pisos - 1);
     }
 
-    // Posiciones fijas en cada piso: escaleras y ascensor al fondo izquierdo del pasillo.
-    // Escaleras y ascensor lado a lado contra la pared de arriba del pasillo (a la izquierda de la puerta del Patio),
-    // con un tramo de pared entre ambos. Estos puntos son las zonas para usarlos (frente a cada acceso).
+    // Puntos fijos de cada piso: escaleras y ascensor, lado a lado contra la pared de arriba
+    // del pasillo, a la izquierda. Estos puntos son donde se usan (frente a cada uno).
     public static Vector2 Escaleras(int piso) { return Origen(piso) + new Vector2(-22.65f, 0.9f); }
     public static Vector2 Ascensor(int piso) { return Origen(piso) + new Vector2(-20.55f, 0.9f); }
-    // Al llegar quedas un poco más lejos que el radio para usarlos: así no se vuelve a abrir el menú solo
+    // Al llegar, la protagonista aparece un poco más lejos del radio de uso, para que el menú no se abra solo.
     public static Vector2 LlegadaEscaleras(int piso) { return Origen(piso) + new Vector2(-22.65f, -1.1f); }
     public static Vector2 LlegadaAscensor(int piso) { return Origen(piso) + new Vector2(-20.55f, -1.1f); }
-    const float BaseAccesos = 1.35f;          // y del borde de abajo de los dibujos (justo delante de la pared)
+    const float BaseAccesos = 1.35f;   // borde de abajo de los dibujos, justo delante de la pared
     const float AltoAccesos = 1.95f;
 
+    // Construye un piso: pasillo, escaleras, ascensor, las dos filas de salas y la decoración del pasillo.
     void ConstruirPiso(int p)
     {
         Vector2 o = Origen(p);
@@ -249,7 +254,7 @@ public class Mapa : MonoBehaviour
         Sprite escDib = PorAlto("Accesos/Escalera", AltoAccesos), ascDib = PorAlto("Accesos/Ascensor", AltoAccesos);
         if (escDib != null && ascDib != null)
         {
-            // Dibujos nuevos: la base de cada uno en el piso del pasillo, pegada a la pared (el ascensor ya trae su botonera)
+            // Dibujos nuevos: apoyados en el piso del pasillo, pegados a la pared
             Util.Objeto("Escaleras", t, escDib, o + new Vector2(Escaleras(p).x - o.x, BaseAccesos));
             Util.Objeto("Ascensor", t, ascDib, o + new Vector2(Ascensor(p).x - o.x, BaseAccesos));
         }
@@ -266,8 +271,9 @@ public class Mapa : MonoBehaviour
         DecorarPasillo(p, t);
     }
 
-    // ---------- Muros ----------
-    // Muro horizontal con su frente visible (si se ve) que también bloquea el paso.
+    // Muros
+    // Muro horizontal. Si tiene frente visible, se dibuja la pared con su sombra y el collider
+    // queda solo en la base, para que los personajes puedan pasar por detrás.
     void MuroH(Transform t, float x0, float x1, float y, bool conFrente, Color pintura)
     {
         float ancho = x1 - x0;
@@ -281,26 +287,28 @@ public class Mapa : MonoBehaviour
             // Sombra de la pared sobre el piso
             Util.Mosaico("Sombra pared", t, Arte.SombraPared(), new Vector2(cx, yFrente - AltoPared / 2f - 0.45f), new Vector2(ancho + Grosor, 0.9f), -1940);
             BoxCollider2D bc = Util.Colision(tope);
-            // El muro choca solo en su base (abajo del frente). Por el otro lado se puede llegar
-            // detrás de la pared: el personaje queda tapado y solo asoma la cabeza.
+            // El collider ocupa solo una franja de 0,32 m en la base del muro. Del otro lado se puede
+            // quedar detrás de la pared: el personaje queda tapado y solo se le ve la cabeza.
             float yBase = y - Grosor / 2f - AltoPared;
             const float altoChoque = 0.32f;
             float centro = yBase + altoChoque / 2f;
             bc.size = new Vector2(1f, altoChoque / Grosor);
             bc.offset = new Vector2(0f, (centro - y) / Grosor);
-            // Los pies pueden quedar un poco dentro de la franja de choque (el collider del personaje está más arriba que sus pies):
-            // la zona empieza en la misma base del muro, así nunca se ve parado sobre el frente
+            // La zona "detrás del muro" empieza en la misma base, para que nunca se vea al personaje
+            // parado sobre el frente de la pared.
             DetrasDelMuro.Registrar(new Rect(x0 - Grosor / 2f, yBase + 0.02f, ancho + Grosor, y + Grosor / 2f - (yBase + 0.02f)));
         }
         else Util.Colision(tope);
     }
 
+    // Muro vertical (los costados de las salas), con collider completo.
     void MuroV(Transform t, Vector2 centro, float alto)
     {
         Util.Muro(t, centro, new Vector2(Grosor, alto), Util.Hex("#2a2733")).GetComponent<SpriteRenderer>().sortingOrder = -1400;
     }
 
-    // ---------- Salas ----------
+    // Salas
+    // Construye una fila de salas: muros, puerta, placa con el nombre, cartel, piso, luz y muebles.
     void FilaSalas(int p, Transform t, List<DefSala> fila, bool esArriba)
     {
         Vector2 o = Origen(p);
@@ -337,25 +345,25 @@ public class Mapa : MonoBehaviour
             // Muros laterales
             MuroV(t, o + new Vector2(x0, cy), FondoSala + Grosor);
             MuroV(t, o + new Vector2(x1, cy), FondoSala + Grosor);
-            // Salas de arriba: tope invisible en cada costado a la altura del frente de la pared del pasillo,
-            // para que nadie pase de una sala a otra caminando "detrás" de la pared
+            // En las salas de arriba hay un tope invisible en cada costado, para que nadie pase
+            // de una sala a otra caminando detrás de la pared
             if (esArriba)
             {
                 float yF = o.y + yPasillo - Grosor / 2f - AltoPared / 2f;
                 Util.Muro(t, o + new Vector2(x0, yF - o.y), new Vector2(Grosor, AltoPared), new Color(0f, 0f, 0f, 0f)).name = "Tope detrás del muro";
                 Util.Muro(t, o + new Vector2(x1, yF - o.y), new Vector2(Grosor, AltoPared), new Color(0f, 0f, 0f, 0f)).name = "Tope detrás del muro";
             }
-            // Muro del fondo (se ve su frente solo en las salas de arriba)
+            // Muro del fondo (su frente solo se ve en las salas de arriba)
             if (d.id == "ingreso" && p == 0)
             {
-                // Hueco para la puerta de vidrio de la entrada (centrado con la alfombra); el muro sigue a los lados
-                float mitad = PuertaEntrada.AnchoHueco / 2f + Grosor / 2f;      // MuroH suma medio grosor a cada punta
+                // Hueco para la puerta de vidrio de la entrada; el muro sigue a los costados
+                float mitad = PuertaEntrada.AnchoHueco / 2f + Grosor / 2f;   // MuroH suma medio grosor en cada punta
                 MuroH(t, wx0, o.x + cx - mitad, o.y + yFondo, esArriba, pintura);
                 MuroH(t, o.x + cx + mitad, wx1, o.y + yFondo, esArriba, pintura);
             }
             else MuroH(t, wx0, wx1, o.y + yFondo, esArriba, pintura);
 
-            // Muro hacia el pasillo
+            // Muro hacia el pasillo, con el hueco de la puerta
             bool conHueco = d.abierta || d.especial;
             Color pinturaPasillo = esArriba ? PinturaPasillo : pintura;
             float anchoPuerta = 2.4f;
@@ -371,7 +379,7 @@ public class Mapa : MonoBehaviour
                 Util.Plano("Alfombrilla", t, Arte.Alfombrilla(d.especial ? "#9d0208" : "#3d405b"),
                     o + new Vector2(cx, yPasillo - (esArriba ? 0.6f : -0.6f) - (esArriba ? AltoPared : 0f)), -1950);
 
-                // Tapón para cerrar la puerta desde la historia
+                // Tapón invisible para que la historia pueda cerrar la puerta
                 GameObject tapon = Util.Muro(t, o + new Vector2(cx, yPasillo), new Vector2(anchoPuerta, Grosor), Util.Hex("#6b2b2b"));
                 tapon.name = "Puerta " + d.nombre;
                 tapon.GetComponent<SpriteRenderer>().sortingOrder = -1390;
@@ -381,13 +389,13 @@ public class Mapa : MonoBehaviour
                 tapon.SetActive(d.especial);
                 s.tapon = tapon;
 
-                // Cartel con el nombre junto a la puerta
-                // Arriba: en el frente de la pared. Abajo: sobre el borde del muro (de ese lado no se ve el frente)
+                // Placa con el nombre junto a la puerta. Arriba va en el frente de la pared;
+                // abajo va sobre el borde del muro, porque de ese lado no se ve el frente
                 string corto = NombreCorto(d);
                 Vector2 posCartel = esArriba ? o + new Vector2(cx + 2.5f, yPasillo - Grosor / 2f - AltoPared * 0.55f) : o + new Vector2(cx + 2.5f, yPasillo + Grosor / 2f + 0.26f);
                 if (!esArriba)
                 {
-                    // Abajo: el letrero va parado sobre el muro (con dos patas), mirando al pasillo
+                    // Abajo, el letrero va parado sobre el muro con dos patas, mirando al pasillo
                     Util.Rect("Pata letrero", t, posCartel + new Vector2(-0.45f, -0.22f), new Vector2(0.06f, 0.2f), Util.Hex("#3b4252"), -1474);
                     Util.Rect("Pata letrero", t, posCartel + new Vector2(0.45f, -0.22f), new Vector2(0.06f, 0.2f), Util.Hex("#3b4252"), -1474);
                 }
@@ -400,9 +408,9 @@ public class Mapa : MonoBehaviour
                 MuroH(t, wx0, wx1, o.y + yPasillo, true, pinturaPasillo);
             }
 
-            // Nombre de la sala (sobre la pared del fondo / cerca del fondo)
+            // Nombre de la sala cerca de la pared del fondo
             float yNombre = esArriba ? yFondo - 0.8f : yFondo + 0.8f;
-            if (d.id != "ingreso")      // en el Ingreso la puerta de vidrio va ahí (y ya tiene su placa)
+            if (d.id != "ingreso")   // en el Ingreso va la puerta de vidrio, que ya tiene su placa
             Util.TextoEnPared(d.nombre, t, o + new Vector2(cx, yNombre), d.ancho >= 24 ? 1.2f : 0.9f, esArriba ? Util.Hex("#2b2433") : new Color(1, 1, 1, 0.55f), esArriba ? -1460 : -1985);
 
             // Cartel informativo en la puerta de las salas cerradas
@@ -428,7 +436,7 @@ public class Mapa : MonoBehaviour
         }
     }
 
-    // Placa metálica oscura con borde claro y dos tornillos (para el nombre de la sala)
+    // Dibuja una placa metálica oscura con borde claro y dos tornillos, para el nombre de la sala.
     static Sprite Placa(float ancho)
     {
         int w = Mathf.RoundToInt(ancho * 40f), h = 15;
@@ -445,6 +453,7 @@ public class Mapa : MonoBehaviour
         return Arte.Crear(k, L, Arte.PivotCentro, 40f, Vector4.zero);
     }
 
+    // Nombre corto de la sala para la placa.
     static string NombreCorto(DefSala d)
     {
         switch (d.id)
@@ -458,10 +467,10 @@ public class Mapa : MonoBehaviour
         return d.nombre.ToUpper();
     }
 
-    // Piso dibujado (Resources/Suelos) de cada sala; null = el que corresponde a su tipo
+    // Piso dibujado de cada sala (Resources/Suelos); null usa el que corresponde a su tipo.
     static string SueloDibujadoDe(string id)
     {
-        // (según Aulas_por_piso.csv del paquete de arte)
+        // según la lista Aulas_por_piso.csv del paquete de arte
         if (id == "ingreso" || id == "seguridad") return "Ceramica";
         if (id == "archivo" || id == "bioquimica" || id == "odontologia") return "Clinico";
         if (id == "cafeteria" || id == "biblioteca") return "Madera";
@@ -472,6 +481,7 @@ public class Mapa : MonoBehaviour
         return null;
     }
 
+    // Tipo y color de piso de cada sala, cuando no hay piso dibujado.
     static void SueloDe(DefSala d, out TipoSuelo t, out Color c)
     {
         string id = d.id;
@@ -491,10 +501,12 @@ public class Mapa : MonoBehaviour
         else if (id == "sistemas" || id == "servidores") { t = TipoSuelo.Tecnico; c = Util.Hex("#8f97a3"); }
     }
 
-    // ---------- Decoración ----------
+    // Decoración
+    // Atajos para colocar un objeto sin collider (O) o con collider en la base (OS).
     void O(Transform t, Sprite s, Vector2 pos) { Util.Objeto(s.name, t, s, pos); }
     void OS(Transform t, Sprite s, Vector2 pos, Vector2 col) { Util.Objeto(s.name, t, s, pos, col); }
 
+    // Escritorios en filas, con o sin computadora.
     void FilaEscritorios(Transform t, Sala s, int columnas, int filas, float x0, float y0, float dx, float dy, bool pc, string pantalla, string silla)
     {
         for (int f = 0; f < filas; f++)
@@ -506,8 +518,8 @@ public class Mapa : MonoBehaviour
             }
     }
 
-    // Mueble dibujado (Resources/Arte/<archivo>.png) con un ancho en el mundo; null si no existe
-    // Mueble dibujado con un alto en el mundo (conserva las proporciones del PNG), pivote abajo al centro
+    // Mueble dibujado (Resources/Arte) con un alto en el mundo. Conserva las proporciones del PNG
+    // y el pivote queda abajo al centro. Dib hace lo mismo pero con un ancho.
     static Sprite PorAlto(string archivo, float alto)
     {
         Texture2D tx = ArtePng.Textura("Arte/" + archivo);
@@ -516,7 +528,7 @@ public class Mapa : MonoBehaviour
 
     static Sprite Dib(string archivo, float ancho) { return ArtePng.PorAncho("Arte/" + archivo, ancho, Arte.PivotPies); }
 
-    // Pupitres en filas (aulas)
+    // Pupitres en filas (aulas).
     void FilaPupitres(Transform t, Sala s, int cols, int filas, float x0, float yTop, float dx, float dy)
     {
         Sprite p = Dib("Pupitre", 0.95f);
@@ -525,13 +537,13 @@ public class Mapa : MonoBehaviour
                 OS(t, p, s.P(x0 + c * dx, yTop - f * dy), new Vector2(0.8f, 0.45f));
     }
 
-    // Muebles dibujados de cada sala (paquete "Demás salas"). Van contra la pared del fondo
-    // y en los costados, lejos de la puerta (al centro) para no tapar el paso.
+    // Muebles dibujados de cada sala. Van contra la pared del fondo y a los costados,
+    // lejos de la puerta para no tapar el paso.
     void DecorarDibujos(Sala s, Transform t)
     {
         if (ArtePng.Textura("Arte/Salas/Cafetera") == null) return;
-        float fondo = s.arriba ? 2.7f : -3.9f;          // pegado a la pared del fondo
-        float bx = s.ancho / 2f - 1.2f;                  // costados
+        float fondo = s.arriba ? 2.7f : -3.9f;   // pegado a la pared del fondo
+        float bx = s.ancho / 2f - 1.2f;   // costados
         System.Action<string, float, float, float> M = delegate (string n, float ancho, float x, float y)
         {
             Sprite sp = Dib("Salas/" + n, ancho);
@@ -563,7 +575,7 @@ public class Mapa : MonoBehaviour
                 M("ConsolaCCTV", 1.6f, bx - 0.6f, fondo); Pared("CamaraPared", 0.7f, -bx, s.arriba ? 3.8f : 3.2f);
                 break;
             case "ingreso":
-                // Molinetes en la puerta al pasillo: sin colisión propia (la barra la pone Molinetes.cs)
+                // Molinetes en la puerta al pasillo, sin collider propio (la barra la pone Molinetes.cs)
                 { Sprite tq = Dib("Salas/Torniquete", 1.15f); if (tq != null) { O(t, tq, s.P(-0.62f, 2.85f)); O(t, tq, s.P(0.62f, 2.85f)); } }
                 M("BancaEspera", 2f, -3.6f, -3.6f);
                 if (Dib("Recepcion/Directorio", 1.1f) != null) M2("Recepcion/Directorio", 1.1f, -bx, 2.4f);
@@ -618,6 +630,7 @@ public class Mapa : MonoBehaviour
         }
     }
 
+    // Decoración de cada sala según su tipo (aulas, laboratorios, oficinas, baños, etc.).
     void Decorar(Sala s, Transform t)
     {
         // Polvo y suciedad en todas las salas
@@ -631,8 +644,8 @@ public class Mapa : MonoBehaviour
         }
         if (s.id != "patio" && rs.Next(2) == 0) Util.Plano("Papeles", t, Arte.Papeles(rs.Next(4)), s.P(-2f + (float)rs.NextDouble() * 4f, -2.8f), -1970);
 
-        // Para las salas de arriba la pared del fondo está en y=+4.5 (su frente baja hasta ~3.3).
-        // Para las de abajo, la pared con frente es la del pasillo (y=+4.5) y el fondo está en y=-4.5.
+        // En las salas de arriba la pared del fondo está en y = +4,5 y su frente baja hasta unos 3,3.
+        // En las de abajo, la pared con frente es la del pasillo (y = +4,5) y el fondo está en y = -4,5.
         switch (s.id)
         {
             case "patio":
@@ -678,10 +691,10 @@ public class Mapa : MonoBehaviour
                 Util.Plano("Alfombra", t, Arte.Alfombrilla("#2b3652"), s.P(0f, -1f), -1950).transform.localScale = new Vector3(3f, 3f, 1f);
                 OS(t, Arte.Sofa("#34405e"), s.P(3.2f, -4.2f), new Vector2(2.4f, 0.6f));
                 O(t, Arte.Planta(), s.P(-5f, -4f));
-                // Recepción (la recepcionista y los molinetes los pone Historia)
+                // Recepción (la recepcionista y los molinetes los coloca Historia)
                 if (Dib("Recepcion/MostradorFrente", 2.7f) != null)
                 {
-                    // El mostrador va en dos capas: la silla detrás de la recepcionista y el frente delante
+                    // El mostrador tiene dos capas: la silla detrás de la recepcionista y el frente delante
                     OS(t, Dib("Recepcion/MostradorFrente", 2.7f), s.P(3.3f, 1.05f), new Vector2(2.5f, 0.7f));
                     if (Dib("Recepcion/MostradorSilla", 2.7f) != null)
                         Util.Plano("Silla de recepción", t, Dib("Recepcion/MostradorSilla", 2.7f), s.P(3.3f, 1.05f), OrdenPorY.Orden(s.P(0f, 2.4f).y));
@@ -691,8 +704,7 @@ public class Mapa : MonoBehaviour
                 }
                 else { OS(t, Arte.Mostrador(), s.P(3.3f, 1.2f), new Vector2(2.6f, 0.6f)); O(t, Arte.Planta(), s.P(5.2f, 2.3f)); }
                 Util.Plano("Directorio", t, Arte.Pizarra(), s.P(-3.4f, 3.9f), -1480);
-                // Puerta de vidrio hacia la Av. Héroes del Acre
-                // La puerta de vidrio dibujada (con sus dos estados) la pone Historia: PuertaEntrada.cs
+                // La puerta de vidrio hacia la avenida la coloca Historia (PuertaEntrada.cs)
                 if (ArtePng.Textura("Arte/Recepcion/PuertaCerrada") == null)
                 {
                     Util.Rect("Puerta de vidrio", t, s.P(0f, -4.5f), new Vector2(3f, 0.42f), Util.Hex("#9ad1e6"), -1380);
@@ -767,20 +779,21 @@ public class Mapa : MonoBehaviour
         DecorarDibujos(s, t);
     }
 
+    // Decoración del pasillo: afiches, máquina de guardar, casilleros, luces, suciedad, plantas y basureros.
     void DecorarPasillo(int p, Transform t)
     {
         Vector2 o = Origen(p);
-        // Afiches en la pared de arriba del pasillo (evitando puertas)
+        // Afiches en la pared de arriba del pasillo, sin tapar puertas
         float yAfiche = AnchoPasillo / 2f - Grosor / 2f - AltoPared / 2f;
         int v = p;
-        // La máquina expendedora (punto de guardado) va contra la pared de arriba, en el primer lugar libre
-        // de los afiches: lejos de puertas y placas, y en el mismo orden en todos los pisos
+        // La máquina para guardar va contra la pared de arriba, en el primer lugar libre de afiches,
+        // lejos de puertas y placas, en el mismo orden en todos los pisos
         float xMaq = 0f; bool hayMaq = false;
         for (float x = -14f; x < 24f && !hayMaq; x += 7f)
             if (!HayPuertaArriba(p, x) && !HayPlacaArriba(p, x, 1.5f) && !(p == 0 && Mathf.Abs(x - 6f) < 4.5f)) { xMaq = x; hayMaq = true; }
         LugarGuardado[p] = hayMaq ? o + new Vector2(xMaq, AnchoPasillo / 2f - Grosor / 2f - AltoPared - 0.08f) : Guardado.PosVieja(p);
-        // Casilleros: también contra la pared de arriba, en lugares libres (sin puertas, placas ni la expendedora),
-        // repartidos a lo largo del pasillo: el primero, el del medio y el último de los lugares libres
+        // Casilleros contra la pared de arriba, en lugares libres: el primero, el del medio
+        // y el último de los lugares libres del pasillo
         List<float> libres = new List<float>();
         for (float x = -14f; x <= 21.1f; x += 3.5f)
         {
@@ -811,7 +824,7 @@ public class Mapa : MonoBehaviour
             SpriteRenderer luz = Util.Plano("Luz", t, Arte.Luz(), o + new Vector2(x, -0.3f), -1945);
             luz.transform.localScale = new Vector3(2.2f, 1.4f, 1f);
         }
-        // Suciedad, papeles tirados y charcos (el edificio se ve viejo y abandonado)
+        // Suciedad, papeles y charcos para que el edificio se vea viejo
         System.Random r = new System.Random(p * 101 + 7);
         for (int i = 0; i < 9; i++)
         {
@@ -835,12 +848,12 @@ public class Mapa : MonoBehaviour
         }
     }
 
-    // Dónde va la máquina de guardar en cada piso (lo calcula DecorarPasillo)
+    // Lugar de la máquina para guardar en cada piso (lo calcula DecorarPasillo).
     public static readonly System.Collections.Generic.Dictionary<int, Vector2> LugarGuardado = new System.Collections.Generic.Dictionary<int, Vector2>();
-    // Dónde van los casilleros de cada piso (la base de cada uno, contra la pared de arriba)
+    // Lugares de los casilleros en cada piso (la base de cada uno, contra la pared de arriba).
     public static readonly System.Collections.Generic.Dictionary<int, List<Vector2>> LugaresCasilleros = new System.Collections.Generic.Dictionary<int, List<Vector2>>();
 
-    // ¿Hay una placa de sala en la pared de arriba cerca de x? (las placas van a cx + 2,5)
+    // Indica si hay una placa de sala en la pared de arriba cerca de x (las placas van a cx + 2,5).
     bool HayPlacaArriba(int p, float xLocal, float margen)
     {
         float x = -LargoPasillo / 2f;
@@ -848,12 +861,13 @@ public class Mapa : MonoBehaviour
         {
             float cx = x + d.ancho / 2f;
             if (Mathf.Abs(xLocal - (cx + 2.5f)) < margen + 0.9f) return true;
-            if (Mathf.Abs(xLocal - x) < 0.9f) return true;            // borde entre dos salas (topes del muro)
+            if (Mathf.Abs(xLocal - x) < 0.9f) return true;   // borde entre dos salas
             x += d.ancho;
         }
         return false;
     }
 
+    // Indica si hay una puerta en la pared de arriba cerca de x.
     bool HayPuertaArriba(int p, float xLocal)
     {
         float x = -LargoPasillo / 2f;
@@ -868,7 +882,7 @@ public class Mapa : MonoBehaviour
     }
 }
 
-// Una sala ya construida en el mundo.
+// Una sala ya construida en el mundo, con su área, centro y puerta.
 public class Sala
 {
     public string id;
@@ -882,11 +896,12 @@ public class Sala
     public Vector2 FrentePuerta;
     public GameObject tapon;
 
+    // Contiene: si un punto está dentro. CerrarPuerta y AbrirPuerta activan o quitan el tapón de la puerta.
     public bool Contiene(Vector2 p) { return area.Contains(p); }
 
     public void CerrarPuerta() { if (tapon != null) tapon.SetActive(true); }
     public void AbrirPuerta() { if (tapon != null) tapon.SetActive(false); }
 
-    // Punto relativo al centro de la sala (x: -12..12 en salas grandes, y: -4.5..4.5).
+    // Punto relativo al centro de la sala (x de -12 a 12 en salas grandes, y de -4,5 a 4,5).
     public Vector2 P(float x, float y) { return Centro + new Vector2(x, y); }
 }

@@ -3,29 +3,28 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// =====================================================================
-//  EL CUARTO SECRETO: minijuego estilo "cinco noches".
-//  Estás encerrada en el viejo cuarto de monitoreo de la U, de 12 AM a 6 AM.
-//  Por las cámaras ves a los disfraces acercarse. Cierra la puerta a tiempo,
-//  pero cuidado: las puertas y las cámaras gastan energía.
-//
-//  Controles:  A / ←  puerta izquierda   ·   D / →  puerta derecha
-//              W / Espacio  cámaras  ·   1-6  elegir cámara
-// =====================================================================
+// Cuarto secreto: minijuego al estilo "Five Nights at Freddy's".
+// La protagonista está encerrada en el viejo cuarto de monitoreo, de 12 AM a 6 AM.
+// Por las cámaras se ve a los disfraces acercarse y hay que cerrar la puerta a tiempo,
+// pero las puertas y las cámaras gastan energía.
+// Controles: izquierda y derecha cierran cada puerta, arriba o Espacio abren las cámaras
+// y 1-6 eligen la cámara.
 public class NocheMonitoreo : MonoBehaviour
 {
+    // Nombres de las 6 cámaras. PuertaIzq y PuertaDer son lugares especiales al final de cada ruta.
     static readonly string[] NombresCam = { "CAM 1  ·  Patio", "CAM 2  ·  Escaleras", "CAM 3  ·  Pasillo Piso 1", "CAM 4  ·  Pasillo Piso 3", "CAM 5  ·  Pasillo oeste", "CAM 6  ·  Pasillo este" };
     const int PuertaIzq = -1, PuertaDer = -2;
 
+    // Un disfraz que avanza por las cámaras hasta llegar a una puerta.
     class Bicho
     {
         public string nombre;
         public Sprite sprite;
-        public int[] ruta;           // cámaras por las que pasa; el último valor es la puerta
+        public int[] ruta;   // cámaras por las que pasa; el último valor es la puerta
         public int paso;
-        public float nivel;          // 0..20: qué tan seguido avanza
+        public float nivel;   // de 0 a 20: qué tan seguido avanza
         public float tMov, tPuerta;
-        public bool corredor;        // el "quinto disfraz": corre si no lo vigilas
+        public bool corredor;   // el quinto disfraz: corre si no se lo vigila
         public float sinMirar;
         public int Lugar { get { return ruta[Mathf.Clamp(paso, 0, ruta.Length - 1)]; } }
         public bool EnPuerta { get { return Lugar < 0; } }
@@ -38,14 +37,14 @@ public class NocheMonitoreo : MonoBehaviour
     float tSinEnergia, ataque;
     readonly List<Bicho> bichos = new List<Bicho>();
 
-    MundoCuarto mundo;          // si la escena 7_CuartoSecreto está dibujada, se usa la oficina de la escena
+    MundoCuarto mundo;   // oficina de la escena 7_CuartoSecreto, si está dibujada
     RectTransform raiz, panelCam;
     Image imgOficina, imgPersIzq, imgPersDer, imgEnPuertaIzq, imgEnPuertaDer, imgVista, imgEstatica, imgOscuro, imgCara;
     readonly List<Image> enCamara = new List<Image>();
     Text txtHora, txtEnergia, txtControles, txtCam, txtMapa, txtCentro;
     float tEstatica;
 
-    // ---------------------------------------------------------------
+    // Juega una noche completa y devuelve si sobrevivió hasta las 6 AM.
     public static IEnumerator Jugar(int noche, Resultado<bool> resultado)
     {
         Juego j = Juego.I;
@@ -80,19 +79,19 @@ public class NocheMonitoreo : MonoBehaviour
         Destroy(go);
     }
 
-    // Noches disponibles en el menú (0 = todavía no encontraste el cuarto)
+    // Noches disponibles en el menú (0 = todavía no se encontró el cuarto).
     public static int NochesDesbloqueadas
     {
         get { try { return PlayerPrefs.GetInt("fpd_noches", 0); } catch { return 0; } }
     }
 
-    // NIVEL ESCONDIDO: solo aparece en el menú cuando entraste al cuarto jugando la historia
+    // Nivel escondido: solo aparece en el menú después de encontrar el cuarto jugando la historia.
     public static bool CuartoEncontrado
     {
         get { try { return PlayerPrefs.GetInt("fpd_cuarto_encontrado", 0) == 1; } catch { return false; } }
     }
 
-    // Devuelve true la primera vez
+    // Marca el cuarto como encontrado. Devuelve true la primera vez.
     public static bool MarcarEncontrado()
     {
         if (CuartoEncontrado) return false;
@@ -101,13 +100,14 @@ public class NocheMonitoreo : MonoBehaviour
         return true;
     }
 
+    // Desbloquea una noche para jugarla desde el menú.
     public static void DesbloquearNoche(int n)
     {
         if (NochesDesbloqueadas >= n) return;
         try { PlayerPrefs.SetInt("fpd_noches", n); PlayerPrefs.Save(); } catch { }
     }
 
-    // ---------------------------------------------------------------
+    // Crea los disfraces de la noche con su ruta y su nivel.
     void Preparar()
     {
         float[] horas = { 22f, 26f, 30f };
@@ -117,18 +117,19 @@ public class NocheMonitoreo : MonoBehaviour
 
         Bicho pep = new Bicho { nombre = "Pepino", sprite = Arte.Pepino().Frente, ruta = new[] { 0, 1, 2, 5, PuertaDer }, nivel = nivPepino[noche - 1] };
         Bicho man = new Bicho { nombre = "Maniquí", sprite = Arte.Maniqui().Frente, ruta = new[] { 3, 1, 4, PuertaIzq }, nivel = nivManiqui[noche - 1] };
-        pep.tMov = 6f; man.tMov = 9f;           // los primeros segundos son tranquilos
+        pep.tMov = 6f; man.tMov = 9f;   // los primeros segundos son tranquilos
         bichos.Add(pep);
         bichos.Add(man);
         if (noche >= 2)
         {
-            // El quinto disfraz (el presupuesto decía 5...). Si no lo vigilas en la CAM 1, corre a la puerta izquierda.
+            // El quinto disfraz: si no se lo vigila en la CAM 1, corre a la puerta izquierda.
             Bicho quinto = new Bicho { nombre = "El quinto disfraz", sprite = Arte.Pepino().Frente, ruta = new[] { 0, PuertaIzq }, corredor = true };
-            quinto.nivel = noche == 2 ? 20f : 15f;          // aquí: segundos que aguanta sin que lo mires
+            quinto.nivel = noche == 2 ? 20f : 15f;   // para el quinto disfraz: segundos que aguanta sin que lo miren
             bichos.Add(quinto);
         }
     }
 
+    // Dibuja la oficina, el monitor de cámaras y los textos.
     void Construir()
     {
         Vector2 cero = Vector2.zero, uno = Vector2.one;
@@ -145,7 +146,7 @@ public class NocheMonitoreo : MonoBehaviour
             imgPersDer = Util.Imagen(raiz, "Persiana der", Arte.Persiana(), new Vector2(0.792f, 0.207f), new Vector2(0.958f, 0.815f), cero, cero);
         }
 
-        // Monitor (cámaras)
+        // Monitor de cámaras
         panelCam = Util.Panel(raiz, "Monitor", new Color(0.02f, 0.05f, 0.03f, 0.97f), new Vector2(0.08f, 0.1f), new Vector2(0.92f, 0.92f), cero, cero);
         imgVista = Util.Imagen(panelCam, "Vista", Arte.VistaCamara(0), new Vector2(0.02f, 0.04f), new Vector2(0.72f, 0.96f), cero, cero);
         for (int i = 0; i < 3; i++)
@@ -161,7 +162,7 @@ public class NocheMonitoreo : MonoBehaviour
 
         imgOscuro = Util.Panel(raiz, "Sin energía", new Color(0, 0, 0, 0), cero, uno, cero, cero).GetComponent<Image>();
 
-        // Textos
+        // Textos de hora, energía y ayuda
         txtHora = Util.TextoUI(raiz, "", 54, Color.white, TextAnchor.UpperRight, new Vector2(0.6f, 0.86f), new Vector2(0.98f, 0.99f), cero, cero);
         txtHora.fontStyle = FontStyle.Bold;
         txtHora.gameObject.AddComponent<Outline>().effectColor = Color.black;
@@ -181,6 +182,7 @@ public class NocheMonitoreo : MonoBehaviour
         StartCoroutine(Intro());
     }
 
+    // Mensaje inicial de la noche.
     IEnumerator Intro()
     {
         txtCentro.text = "12:00 AM\n<size=48>NOCHE " + noche + "</size>";
@@ -188,7 +190,7 @@ public class NocheMonitoreo : MonoBehaviour
         txtCentro.text = "";
     }
 
-    // ---------------------------------------------------------------
+    // Cada cuadro: controles, gasto de energía, avance de la hora y movimiento de los disfraces.
     void Update()
     {
         transform.SetAsLastSibling();
@@ -196,7 +198,7 @@ public class NocheMonitoreo : MonoBehaviour
         float dt = Time.deltaTime;
         t += dt;
 
-        // Controles
+        // Controles de puertas y cámaras
         if (!sinEnergia)
         {
             if (Entrada.Bajada(Tecla.Izquierda) && !monitor) { puertaIzq = !puertaIzq; Sonido.Efecto("puerta", 0.6f, 0.55f); }
@@ -207,7 +209,7 @@ public class NocheMonitoreo : MonoBehaviour
             if (monitor && Entrada.Bajada(Tecla.Saltar)) { monitor = false; }
         }
 
-        // Energía
+        // Energía: gasta más con las puertas cerradas y las cámaras abiertas
         float gasto = 0.17f + (puertaIzq ? 0.55f : 0f) + (puertaDer ? 0.55f : 0f) + (monitor ? 0.22f : 0f);
         energia -= gasto * dt * (noche == 3 ? 1.12f : 1f);
         if (energia <= 0f && !sinEnergia)
@@ -220,11 +222,12 @@ public class NocheMonitoreo : MonoBehaviour
             Sonido.Ambiente(null, 0f);
         }
 
-        // Hora (6 horas)
+        // Hora: la noche dura 6 horas del juego
         int hora = Mathf.FloorToInt(t / segPorHora);
         if (hora >= 6) { gano = true; terminado = true; return; }
 
-        // Disfraces
+        // Disfraces: cada 4,5 s pueden avanzar según su nivel. En la puerta, si está cerrada se van;
+        // si está abierta, atacan. El quinto disfraz corre directo a la puerta si no se lo mira en la cámara 1
         bool alguienEnPuerta = false;
         foreach (Bicho b in bichos)
         {
@@ -235,7 +238,7 @@ public class NocheMonitoreo : MonoBehaviour
                 if (!b.EnPuerta && b.sinMirar > b.nivel)
                 {
                     b.paso = b.ruta.Length - 1;
-                    b.tPuerta = ataque - 1.3f;       // llega corriendo: tienes muy poco tiempo
+                    b.tPuerta = ataque - 1.3f;   // llega corriendo: queda muy poco tiempo para cerrar
                     Sonido.Efecto("paso_pepino", 1f, 1.3f);
                     Sonido.Efecto("paso_pepino", 0.9f, 1.4f);
                 }
@@ -274,7 +277,7 @@ public class NocheMonitoreo : MonoBehaviour
         }
         Sonido.Latido(alguienEnPuerta ? 0.85f : 0f);
 
-        // Sin energía: la última visita
+        // Sin energía: se apaga todo y llega la última visita
         if (sinEnergia)
         {
             tSinEnergia -= dt;
@@ -284,6 +287,7 @@ public class NocheMonitoreo : MonoBehaviour
         Dibujar(hora);
     }
 
+    // Actualiza la oficina, el monitor y los textos según el estado.
     void Dibujar(int hora)
     {
         txtHora.text = (hora == 0 ? 12 : hora) + " AM\n<size=30>Noche " + noche + "</size>";
@@ -354,6 +358,7 @@ public class NocheMonitoreo : MonoBehaviour
         txtMapa.text = mapa;
     }
 
+    // Un disfraz entra a la oficina: susto y fin de la noche.
     IEnumerator Susto(Bicho b)
     {
         terminado = true;
@@ -377,6 +382,7 @@ public class NocheMonitoreo : MonoBehaviour
         imgOscuro.color = new Color(0.25f, 0f, 0f, 0.9f);
     }
 
+    // Fin de la noche: muestra si sobrevivió o no.
     IEnumerator Final()
     {
         Sonido.Latido(0f);

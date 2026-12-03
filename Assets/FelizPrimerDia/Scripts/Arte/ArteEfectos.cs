@@ -1,11 +1,9 @@
 using UnityEngine;
 
-// Armas, efectos y decorado de las escenas de lado (persecuciones).
+// Arte de las armas, los efectos y el decorado de las escenas de lado (persecuciones).
 public static partial class Arte
 {
-    // =================================================================
-    //  ARMAS Y EFECTOS (para las muertes y las persecuciones)
-    // =================================================================
+    // Armas y efectos para las muertes y las persecuciones: cuchillo, bisturí, mazo, rayos, estela y humo
     public static Sprite Cuchillo()
     {
         Sprite s;
@@ -88,7 +86,7 @@ public static partial class Arte
         return Crear("humo", L, PivotCentro, PPUPersonaje, Vector4.zero);
     }
 
-    // Fondo de la "franja" de las muertes (rayas diagonales, estilo Among Us).
+    // Fondo de la franja de las muertes, con rayas diagonales.
     public static Sprite FondoMuerte(string colorHex)
     {
         string k = "fondo_muerte_" + colorHex;
@@ -102,6 +100,7 @@ public static partial class Arte
         return Crear(k, L, PivotCentro, 100f, Vector4.zero);
     }
 
+    // Borde de la franja de las muertes.
     public static Sprite BordeFranja()
     {
         Sprite s;
@@ -112,9 +111,7 @@ public static partial class Arte
         return Crear("borde_franja", L, PivotCentro, 100f, Vector4.zero);
     }
 
-    // =================================================================
-    //  DECORADO DE LADO (persecuciones estilo plataformas)
-    // =================================================================
+    // Decorado de las persecuciones vistas de lado
 
     // Pared del pasillo vista de lado: zócalo, baranda y pintura. 32 x 96 px = 2 x 6 m.
     public static Sprite ParedLateral(Color pintura)
@@ -142,6 +139,7 @@ public static partial class Arte
         return Crear(k, L, new Vector2(0.5f, 0f));
     }
 
+    // Piso visto de lado.
     public static Sprite PisoLateral()
     {
         Sprite d = SueloDibujado("PisoLateral", new Vector2(0.5f, 1f));
@@ -206,6 +204,7 @@ public static partial class Arte
         return Crear(k, L, PivotCentro);
     }
 
+    // Lámpara del techo y el cono de luz que proyecta.
     public static Sprite LamparaTecho()
     {
         Sprite s;
@@ -239,6 +238,7 @@ public static partial class Arte
         return sp;
     }
 
+    // Puerta y letrero de salida.
     public static Sprite Puerta(string colorHex)
     {
         string k = "puerta_" + colorHex;
@@ -268,7 +268,7 @@ public static partial class Arte
         return Crear("salida", L, PivotCentro);
     }
 
-    // Obstáculos (pivote en la base)
+    // Obstáculos (con el pivote en la base): caja, carrito, silla y mesa
     public static Sprite Caja()
     {
         Sprite s;
@@ -336,6 +336,7 @@ public static partial class Arte
         return Mueble(k, L, true);
     }
 
+    // Ducto del techo (hay que agacharse para pasar).
     public static Sprite DuctoTecho()
     {
         Sprite s;
@@ -349,6 +350,7 @@ public static partial class Arte
         return Mueble("ducto", L, true);
     }
 
+    // Butaca del auditorio vista de lado.
     public static Sprite ButacaLado()
     {
         Sprite s;
@@ -379,6 +381,7 @@ public static partial class Arte
         return Mueble(k, L, false);
     }
 
+    // Foco de colores del escenario.
     public static Sprite FocoEscenario(string colorHex)
     {
         string k = "foco_" + colorHex;

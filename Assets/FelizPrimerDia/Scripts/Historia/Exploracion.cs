@@ -1,14 +1,12 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// =====================================================================
-//  SALAS PARA EXPLORAR: otras carreras de la sede La Paz.
-//  Cada sala tiene un guía que explica la carrera y un objeto para revisar
-//  (algunos dan pistas nuevas). Para agregar otra sala: añade una entrada aquí
-//  con el id de la sala de Mapa.cs.
-// =====================================================================
+// Salas de otras carreras que se pueden explorar.
+// Cada sala tiene un guía que explica la carrera y un objeto para revisar;
+// algunos objetos enseñan una pista nueva. Las salas se identifican con el id de Mapa.cs.
 public static class Exploracion
 {
+    // Datos de una sala para explorar: carrera, guía, su apariencia, la explicación y el objeto.
     public class Sala
     {
         public string id, carrera;
@@ -16,23 +14,27 @@ public static class Exploracion
         public Apariencia apariencia;
         public Vector2 posGuia;
         public string[] explicacion;
-        public string objeto;            // texto del botón "Revisar ..."
+        public string objeto;   // texto de la opción "Revisar ..."
         public Vector2 posObjeto;
         public string[] textoObjeto;
-        public string pista;             // recuerdo que se aprende al revisar (o null)
+        public string pista;   // recuerdo que se aprende al revisar (o null)
     }
 
+    // Todas las salas para explorar.
     public static readonly List<Sala> Salas = new List<Sala>();
     static readonly HashSet<string> ids = new HashSet<string>();
 
+    // Indica si una sala se puede explorar.
     public static bool EsExplorable(string id) { return ids.Contains(id); }
 
+    // Busca una sala por su id.
     public static Sala Buscar(string id)
     {
         foreach (Sala s in Salas) if (s.id == id) return s;
         return null;
     }
 
+    // Agrega una sala a la lista.
     static void Agregar(string id, string carrera, string guia, Apariencia ap, Vector2 posGuia, string[] explicacion,
                         string objeto, Vector2 posObjeto, string[] textoObjeto, string pista)
     {
@@ -43,9 +45,10 @@ public static class Exploracion
         ids.Add(id);
     }
 
+    // Carga todas las salas, piso por piso.
     static Exploracion()
     {
-        // ---------- PLANTA BAJA ----------
+        // Planta Baja
         Agregar("biblioteca", "Biblioteca", "Doña Rosa (Biblioteca)",
             Arte.Ap("#6d597a", "#c08f63", "#8d8d8d", "#3d405b", true, Accesorio.Lentes, null), new Vector2(-4f, 1.5f),
             new[] {
@@ -59,7 +62,7 @@ public static class Exploracion
                 "Alguien rayó su cara con bolígrafo rojo. Tantas veces que el papel está roto." },
             "anuario");
 
-        // ---------- PISO 1 ----------
+        // Piso 1
         Agregar("psicologia", "Psicología", "Paola (Psicología)",
             Arte.Ap("#3b3550", "#d4a373", "#3d2b1f", "#22223b", true, Accesorio.Ninguno, null), new Vector2(3.5f, -1.5f),
             new[] {
@@ -86,7 +89,7 @@ public static class Exploracion
                 "Pero en la fiesta solo se van a disfrazar 4 personas... ¿Quién tiene el quinto?" },
             "presupuesto");
 
-        // ---------- PISO 2 ----------
+        // Piso 2
         Agregar("diseno", "Diseño Gráfico", "Nico (Diseño Gráfico)",
             Arte.Ap("#ff70a6", "#c68a5a", "#2b1d14", "#14213d", false, Accesorio.Gorra, "#3a86ff"), new Vector2(-4f, -2.5f),
             new[] {
@@ -125,7 +128,7 @@ public static class Exploracion
                 "La luz roja de AL AIRE se apaga sola." },
             null);
 
-        // ---------- PISO 3 ----------
+        // Piso 3
         Agregar("odontologia", "Odontología", "Lucero (Odontología)",
             Arte.Ap("#4cc9f0", "#c68a5a", "#1b1414", "#4cc9f0", true, Accesorio.Bata, null), new Vector2(-4.5f, -2f),
             new[] {
@@ -152,7 +155,7 @@ public static class Exploracion
                 "En el mesón hay un guante de látex derretido." },
             null);
 
-        // ---------- PISO 4 ----------
+        // Piso 4
         Agregar("servidores", "Sala de Servidores (Sistemas)", "Iván (Técnico de redes)",
             Arte.Ap("#264653", "#b5835a", "#111111", "#1d3557", false, Accesorio.Lentes, null), new Vector2(-4.5f, -2.5f),
             new[] {

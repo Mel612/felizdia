@@ -2,32 +2,35 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Elige los elementos en el orden correcto (teclas 1-5, máximo 5 elementos).
-// Sirve para: "Compila o muere" (Sistemas), editar la grabación (Periodismo) y los cables del UPS.
+// Poner elementos en el orden correcto (máximo 5). Se elige con flechas y E, o con las teclas 1-5.
+// Se usa en el código de Sistemas, al editar la grabación de Periodismo y en los cables del UPS.
+// Cada elemento elegido debe ser el siguiente del orden correcto; si no, cuenta como error.
 public class MJOrdenar : Minijuego
 {
     public List<string> ordenCorrecto = new List<string>();
-    public List<string> coloresHex;       // opcional: color de cada elemento (mismo orden que ordenCorrecto)
-    public string pista = "";             // texto de ayuda arriba
-    public float tiempoLimite = 0f;       // 0 = sin límite
+    public List<string> coloresHex;   // opcional: color de cada elemento, en el mismo orden que ordenCorrecto
+    public string pista = "";   // texto de ayuda arriba
+    public float tiempoLimite = 0f;   // segundos en total (0 = sin límite)
     public int maxErrores = 2;
     public string textoExito = "¡LISTO!";
     public string textoFallo = "TE EQUIVOCASTE";
     public string tituloIzquierda = "DESORDENADO";
     public string tituloDerecha = "TU ORDEN";
 
+    // Elementos que faltan colocar y elementos ya colocados (por su índice en el orden correcto).
     readonly List<int> restantes = new List<int>();
     readonly List<int> colocados = new List<int>();
     int errores;
-    int sel;    // paso marcado con la flecha
+    int sel;   // elemento marcado con las flechas
     Text txtIzq, txtDer, txtPista, txtFeedback;
     Barra barraTiempo;
 
+    // Mezcla los elementos y dibuja las dos columnas.
     protected override void Construir()
     {
         for (int i = 0; i < ordenCorrecto.Count; i++) restantes.Add(i);
         Mezclar(restantes);
-        // Evitar que salga ya ordenado
+        // Evita que la mezcla salga ya ordenada
         bool ordenado = true;
         for (int i = 0; i < restantes.Count; i++) if (restantes[i] != i) ordenado = false;
         if (ordenado && restantes.Count > 1) { int tmp = restantes[0]; restantes[0] = restantes[1]; restantes[1] = tmp; }
@@ -43,6 +46,7 @@ public class MJOrdenar : Minijuego
         Dibujar();
     }
 
+    // Texto de un elemento, con su color si tiene.
     string Elemento(int i)
     {
         string t = ordenCorrecto[i];
@@ -50,6 +54,7 @@ public class MJOrdenar : Minijuego
         return t;
     }
 
+    // Dibuja la columna de elementos pendientes y la de elementos ya ordenados.
     void Dibujar()
     {
         string izq = "";
@@ -67,6 +72,7 @@ public class MJOrdenar : Minijuego
         txtEstado.text = "Errores: " + errores + "/" + maxErrores;
     }
 
+    // Cada cuadro: descuenta el tiempo y revisa si el elemento elegido es el siguiente correcto.
     protected override void Tick(float dt)
     {
         if (tiempoLimite > 0f)

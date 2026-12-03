@@ -2,27 +2,26 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-// =====================================================================
-//  CINE: motor de cinemáticas (estilo Resident Evil).
-//  Barras negras, la cámara se mueve sola, los personajes actúan y
-//  aparecen subtítulos. Se puede saltar con Esc.
-//
-//  Uso (dentro de una corrutina):
-//    Cine c = Cine.Empezar();
-//    c.Camara(pos, 3f);
-//    yield return c.Decir("Valeria", "¿Hola?", 2f);
-//    yield return c.Terminar();
-// =====================================================================
+// Motor de cinemáticas: barras negras, cámara que se mueve sola, personajes que actúan
+// y subtítulos. Se puede saltar con Esc.
+// Ejemplo de uso dentro de una corrutina:
+//   Cine c = Cine.Empezar();
+//   c.Camara(pos, 3f);
+//   yield return c.Decir("Valeria", "¿Hola?", 2f);
+//   yield return c.Terminar();
 public class Cine : MonoBehaviour
 {
+    // true mientras hay una cinemática en pantalla.
     public static bool Activa { get; private set; }
 
+    // true si el jugador la saltó con Esc.
     public bool Saltada { get; private set; }
 
     Juego juego;
     Transform ancla;
     float zoomObjetivo, zoomInicial;
     bool ocultarJugador;
+    // Objetos creados para la cinemática (se borran al terminar).
     readonly List<GameObject> creados = new List<GameObject>();
 
     UIJuego UI { get { return juego != null ? juego.ui : null; } }
@@ -31,13 +30,14 @@ public class Cine : MonoBehaviour
 
     public bool EnGaleria { get; private set; }
 
-    // En la galería (editor) no hay tiempo: las acciones en paralelo se ejecutan de una vez.
+    // En la galería del editor no hay tiempo: las acciones en paralelo se ejecutan de una vez.
     public new Coroutine StartCoroutine(IEnumerator rutina)
     {
         if (EnGaleria) { Drenar(rutina); return null; }
         return base.StartCoroutine(rutina);
     }
 
+    // Ejecuta una corrutina completa de una vez, sin esperas (para la galería).
     public static void Drenar(IEnumerator e)
     {
         Stack<IEnumerator> pila = new Stack<IEnumerator>();
@@ -66,6 +66,7 @@ public class Cine : MonoBehaviour
         return c;
     }
 
+    // Empieza una cinemática: bloquea el juego, muestra las barras y, si se pide, oculta a la protagonista.
     public static Cine Empezar(bool ocultarJugador)
     {
         Juego j = Juego.I;
@@ -88,12 +89,14 @@ public class Cine : MonoBehaviour
         return c;
     }
 
+    // Muestra u oculta a la protagonista.
     public void MostrarJugador(bool ver)
     {
         if (juego == null || juego.jugador == null) return;
         foreach (SpriteRenderer sr in juego.jugador.GetComponentsInChildren<SpriteRenderer>()) sr.enabled = ver;
     }
 
+    // Esc salta la cinemática.
     void Update()
     {
         if (!Saltada && Entrada.Bajada(Tecla.Saltar)) Saltada = true;
@@ -101,10 +104,8 @@ public class Cine : MonoBehaviour
             juego.camara.orthographicSize = Mathf.Lerp(juego.camara.orthographicSize, zoomObjetivo, 1f - Mathf.Exp(-4f * Time.deltaTime));
     }
 
-    // ---------------------------------------------------------------
-    //  CÁMARA
-    // ---------------------------------------------------------------
-    // Corte directo
+    // Cámara
+    // Corte directo a una posición y zoom.
     public void Camara(Vector2 pos, float zoom)
     {
         ancla.position = pos;
@@ -116,7 +117,7 @@ public class Cine : MonoBehaviour
         }
     }
 
-    // Movimiento suave de la cámara
+    // Movimiento suave de la cámara.
     public IEnumerator Mover(Vector2 hasta, float zoom, float segundos)
     {
         Vector2 desde = ancla.position;
@@ -134,18 +135,18 @@ public class Cine : MonoBehaviour
         zoomObjetivo = zoom;
     }
 
+    // Sacude la pantalla.
     public void Temblor(float fuerza) { if (UI != null) UI.Golpe(fuerza); }
 
-    // ---------------------------------------------------------------
-    //  TIEMPO Y TEXTO
-    // ---------------------------------------------------------------
+    // Tiempo y texto
+    // Espera unos segundos (termina de inmediato si se saltó la cinemática).
     public IEnumerator Esperar(float segundos)
     {
         float t = 0f;
         while (t < segundos && !Saltada) { t += Time.deltaTime; yield return null; }
     }
 
-    // Subtítulo. Se puede adelantar con E / Espacio.
+    // Subtítulo durante unos segundos. Se puede adelantar con E o Espacio.
     public IEnumerator Decir(string quien, string texto, float segundos)
     {
         if (Saltada) yield break;
@@ -162,6 +163,7 @@ public class Cine : MonoBehaviour
         if (UI != null) UI.Subtitulo(null, null);
     }
 
+    // Cartel grande de lugar y hora, y fundidos a negro.
     public void Cartel(string titulo, string sub, float segundos) { if (!Saltada && UI != null) UI.Cartel(titulo, sub, segundos); }
 
     public IEnumerator Fundido(float alpha, float segundos)
@@ -170,10 +172,8 @@ public class Cine : MonoBehaviour
         yield return Esperar(segundos);
     }
 
-    // ---------------------------------------------------------------
-    //  ACTORES
-    // ---------------------------------------------------------------
-    // Personaje vista desde arriba (camina con animación en 4 direcciones)
+    // Actores
+    // Personaje visto desde arriba, que camina con animación en 4 direcciones.
     public SpriteRenderer Actor(string nombre, SpritesPersonaje sprites, Vector2 pos)
     {
         Horno.Suspender();
@@ -189,7 +189,7 @@ public class Cine : MonoBehaviour
         return sr;
     }
 
-    // Objeto o decorado suelto (sprite fijo)
+    // Objeto o decorado fijo.
     public SpriteRenderer Objeto(string nombre, Sprite sprite, Vector2 pos, int orden)
     {
         Horno.Suspender();
@@ -205,6 +205,7 @@ public class Cine : MonoBehaviour
         return sr;
     }
 
+    // Hace caminar a un actor hasta un punto.
     public IEnumerator Caminar(Transform t, Vector2 hasta, float velocidad)
     {
         Vector2 desde = t.position;
@@ -219,7 +220,7 @@ public class Cine : MonoBehaviour
         t.position = hasta;
     }
 
-    // Caminata de lado (para escenarios laterales): alterna los cuadros del sprite "lado".
+    // Caminata de lado (para escenarios laterales): alterna los cuadros de perfil.
     public IEnumerator CaminarLado(SpriteRenderer sr, SpritesPersonaje s, float hastaX, float velocidad)
     {
         Transform t = sr.transform;
@@ -240,7 +241,7 @@ public class Cine : MonoBehaviour
         sr.sprite = set[0];
     }
 
-    // Parpadeo de luces (apagones, tensión)
+    // Parpadeo de luces (apagones y tensión).
     public IEnumerator Parpadeo(int veces, float base_)
     {
         for (int i = 0; i < veces && !Saltada; i++)
@@ -252,9 +253,10 @@ public class Cine : MonoBehaviour
         }
     }
 
+    // Registra un objeto para borrarlo al terminar.
     public void Registrar(GameObject go) { creados.Add(go); }
 
-    // ---------------------------------------------------------------
+    // Termina la cinemática: quita las barras, borra lo creado y devuelve la cámara y el control.
     public IEnumerator Terminar() { return Terminar(true); }
 
     public IEnumerator Terminar(bool devolverCamara)
@@ -283,5 +285,6 @@ public class Cine : MonoBehaviour
         Activa = false;
     }
 
+    // Curva suave de 0 a 1.
     static float Suave(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
 }

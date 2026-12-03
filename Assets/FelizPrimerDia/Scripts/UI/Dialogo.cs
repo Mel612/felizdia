@@ -4,9 +4,11 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Caja de diálogo con opciones. Mientras está abierta, el juego (y el reloj) se pausan.
+// Caja de diálogo con retrato, nombre y opciones. Mientras está abierta, el juego
+// y el reloj se detienen. Los mensajes se ponen en una cola y se muestran en orden.
 public class Dialogo : MonoBehaviour
 {
+    // Un mensaje de la cola: quién habla, sus líneas y, si es una pregunta, sus opciones.
     class Paso
     {
         public string quien;
@@ -24,20 +26,21 @@ public class Dialogo : MonoBehaviour
     int frameMostrado;
 
     public bool Abierto { get { return actual != null || cola.Count > 0; } }
-    public string Quien { get { return actual != null ? actual.quien : null; } }   // quién habla ahora
+    public string Quien { get { return actual != null ? actual.quien : null; } }   // quién está hablando ahora
 
+    // Crea la caja de diálogo dentro de la interfaz.
     public static Dialogo Crear(UIJuego ui)
     {
         Dialogo d = ui.gameObject.AddComponent<Dialogo>();
-        // Caja oscura con borde rojo (estilo terror)
+        // Caja oscura con borde rojo
         d.panel = Util.PanelArte(ui.transform, "Dialogo", Util.Tema.Fondo, Util.Tema.Borde,
                              new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-640, 24), new Vector2(640, 254));
-        // Retrato de quien habla (a la izquierda)
+        // Retrato de quien habla, a la izquierda
         RectTransform marco = Util.PanelArte(d.panel, "Retrato", new Color(0.09f, 0.07f, 0.09f, 1f), Util.Hex("#3a2a30"),
                              new Vector2(0, 1), new Vector2(0, 1), new Vector2(22, -202), new Vector2(186, -30));
         d.retrato = Util.Imagen(marco, "Cara", null, Vector2.zero, Vector2.one, new Vector2(10, 10), new Vector2(-10, -10));
         d.retrato.preserveAspect = true;
-        // Pestaña con el nombre en rojo (sobresale arriba)
+        // Pestaña con el nombre, sobresaliendo arriba
         d.pestana = Util.PanelArte(d.panel, "Nombre", new Color(0.06f, 0.03f, 0.04f, 0.97f), Util.Tema.Borde,
                              new Vector2(0, 1), new Vector2(0, 1), new Vector2(24, -14), new Vector2(384, 46));
         d.txtNombre = Util.Titulo(Util.TextoUI(d.pestana, "", 38, Util.Tema.Rojo, TextAnchor.MiddleLeft, Vector2.zero, Vector2.one, new Vector2(20, 0), new Vector2(-12, 0)));
@@ -48,7 +51,8 @@ public class Dialogo : MonoBehaviour
         return d;
     }
 
-    // ---------- API ----------
+    // Cómo se usa
+    // Agrega líneas de diálogo a la cola. alTerminar se llama al cerrar la última.
     public void Decir(string quien, string[] lineas, Action alTerminar)
     {
         for (int i = 0; i < lineas.Length; i++)
@@ -64,6 +68,7 @@ public class Dialogo : MonoBehaviour
 
     public void Decir(string quien, string[] lineas) { Decir(quien, lineas, null); }
 
+    // Agrega una pregunta con opciones. alElegir recibe el índice elegido (desde 0).
     public void Elegir(string quien, string pregunta, string[] opciones, Action<int> alElegir)
     {
         Paso p = new Paso();
@@ -82,7 +87,7 @@ public class Dialogo : MonoBehaviour
         while (!listo) yield return null;
     }
 
-    // Para los botones 1-2-3-4 del celular
+    // Cantidad de opciones en pantalla (para los botones del celular).
     public int OpcionesEnPantalla { get { return actual != null && actual.opciones != null ? actual.opciones.Length : 0; } }
 
     public IEnumerator ElegirCo(string quien, string pregunta, string[] opciones, Resultado<int> resultado)
@@ -92,7 +97,8 @@ public class Dialogo : MonoBehaviour
         while (!listo) yield return null;
     }
 
-    // ---------- Funcionamiento ----------
+    // Funcionamiento
+    // Cada cuadro: avanza las líneas con E, mueve la selección de opciones y cierra al terminar.
     void Update()
     {
         if (actual == null)
@@ -104,7 +110,7 @@ public class Dialogo : MonoBehaviour
 
         if (actual.opciones != null)
         {
-            // Flechas (o joystick) para mover la flecha, E para elegir. Los números siguen sirviendo como atajo.
+            // Flechas o joystick para moverse por las opciones y E para elegir; los números sirven de atajo
             int total = actual.opciones.Length;
             if (Entrada.Bajada(Tecla.Arriba)) { opcion = (opcion + total - 1) % total; Sonido.Efecto("click", 0.4f, 1.1f); DibujarCuerpo(); }
             if (Entrada.Bajada(Tecla.Abajo)) { opcion = (opcion + 1) % total; Sonido.Efecto("click", 0.4f, 1.1f); DibujarCuerpo(); }
@@ -126,6 +132,7 @@ public class Dialogo : MonoBehaviour
         }
     }
 
+    // Muestra un mensaje: retrato, nombre y texto.
     void Mostrar(Paso p)
     {
         actual = p;
@@ -145,8 +152,9 @@ public class Dialogo : MonoBehaviour
         panel.SetAsLastSibling();
     }
 
-    int opcion;     // opción marcada con la flecha
+    int opcion;   // opción marcada con la flecha
 
+    // Dibuja la línea actual o la lista de opciones con la marcada resaltada.
     void DibujarCuerpo()
     {
         Paso p = actual;
@@ -166,18 +174,18 @@ public class Dialogo : MonoBehaviour
         if (panel.gameObject.activeSelf) AjustarAlto();
     }
 
-    // La caja crece con el texto (por ejemplo cuando hay muchas opciones)
+    // La caja crece según el texto (por ejemplo, cuando hay muchas opciones).
     void AjustarAlto()
     {
         const float minimo = 230f, maximo = 640f;
         float ancho = 1280f - txtCuerpo.rectTransform.offsetMin.x - 34f;
         TextGenerationSettings g = txtCuerpo.GetGenerationSettings(new Vector2(ancho, 0f));
         float alto = txtCuerpo.cachedTextGeneratorForLayout.GetPreferredHeight(txtCuerpo.text, g) / txtCuerpo.pixelsPerUnit;
-        float total = Mathf.Clamp(alto + 40f + 48f, minimo, maximo);   // margen arriba + el pie "Elige con..."
+        float total = Mathf.Clamp(alto + 40f + 48f, minimo, maximo);   // margen arriba y el pie con la ayuda
         panel.offsetMax = new Vector2(panel.offsetMax.x, 24f + total);
     }
 
-    // Cara de quien habla (o null si no tiene retrato)
+    // Retrato de quien habla, o null si no tiene.
     static Sprite Retrato(string quien)
     {
         if (string.IsNullOrEmpty(quien)) return null;
@@ -192,6 +200,7 @@ public class Dialogo : MonoBehaviour
         return cuerpo != null ? Arte.Busto(cuerpo) : null;
     }
 
+    // Si no hay retrato dibujado, usa la cara del sprite del personaje.
     static Sprite RetratoCuerpo(string q)
     {
         if (q.StartsWith("valeria")) return Arte.Valeria().Frente;
@@ -214,6 +223,7 @@ public class Dialogo : MonoBehaviour
         return null;
     }
 
+    // Cierra la caja y desbloquea el juego.
     void Cerrar()
     {
         actual = null;
@@ -223,7 +233,7 @@ public class Dialogo : MonoBehaviour
     }
 }
 
-// Contenedor simple para devolver valores desde corrutinas.
+// Contenedor simple para devolver un valor desde una corrutina.
 public class Resultado<T>
 {
     public T valor;

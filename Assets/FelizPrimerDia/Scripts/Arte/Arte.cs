@@ -1,22 +1,23 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// =====================================================================
-//  ARTE: todo el pixel art del juego se genera por código (16 píxeles = 1 metro).
-//  Está dividido en: Arte.cs (base), ArtePersonajes.cs, ArteMundo.cs, ArteUI.cs.
-//  Si más adelante tienes sprites dibujados a mano, solo reemplaza lo que devuelven
-//  estas funciones.
-// =====================================================================
+// Arte generado por código. El pixel art se dibuja con la clase Lienzo y se convierte en sprite,
+// con 16 píxeles por metro. Si existe un dibujo PNG con el mismo nombre (ver ArtePng.cs),
+// se usa ese dibujo en lugar del generado.
+// Está dividido en: Arte.cs (base), ArtePersonajes.cs, ArteMundo.cs, ArteUI.cs y otros archivos Arte*.
 public static partial class Arte
 {
+    // Píxeles por unidad del mundo (16 píxeles = 1 metro).
     public const float PPU = 16f;
 
+    // Sprites ya creados, por nombre, para no generarlos otra vez.
     static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
 
+    // Pivote en el centro o en los pies (abajo al centro).
     public static readonly Vector2 PivotCentro = new Vector2(0.5f, 0.5f);
     public static readonly Vector2 PivotPies = new Vector2(0.5f, 0f);
 
-    // Convierte un lienzo en Sprite (con caché para no repetir texturas cada día del loop).
+    // Convierte un lienzo en sprite y lo guarda en caché, para no crear texturas nuevas en cada bucle.
     public static Sprite Crear(string clave, Lienzo L, Vector2 pivot)
     {
         return Crear(clave, L, pivot, PPU, Vector4.zero);
@@ -26,7 +27,7 @@ public static partial class Arte
     {
         Sprite s;
         if (clave != null && cache.TryGetValue(clave, out s) && s != null) return s;
-        // ¿Hay un dibujo PNG para este sprite? (ver ArtePng.cs)
+        // Si hay un dibujo PNG para este sprite, se usa ese (ver ArtePng.cs)
         s = ArtePng.Reemplazo(clave, L.w / ppu, L.h / ppu, pivot);
         if (s != null) { cache[clave] = s; return s; }
         Texture2D t = new Texture2D(L.w, L.h, TextureFormat.RGBA32, false);
@@ -45,6 +46,7 @@ public static partial class Arte
     // Pisos y paredes dibujados (Resources/Suelos). Cada textura mide 3 m en el mundo.
     public const float TamSuelo = 3f;
 
+    // Nombre del PNG de piso que corresponde a un tipo y color de suelo.
     static string SueloPng(TipoSuelo t, Color c)
     {
         switch (t)
@@ -60,10 +62,10 @@ public static partial class Arte
             case TipoSuelo.Estudio: return "Estudio";
             case TipoSuelo.Azulejo: return "Azulejo";
         }
-        return null;     // la calle sigue dibujada por código (la textura tiene las líneas en vertical)
+        return null;   // la calle sigue dibujada por código
     }
 
-    // Piso por nombre de archivo (o null si no está)
+    // Piso dibujado por nombre de archivo, o null si no existe.
     public static Sprite SueloDibujado(string nombre) { return SueloDibujado(nombre, PivotCentro); }
 
     public static Sprite SueloDibujado(string nombre, Vector2 pivote)
@@ -77,7 +79,7 @@ public static partial class Arte
         return s;
     }
 
-    // Pared por color de pintura: se elige la más parecida (beige, gris, lavanda, turquesa, madera)
+    // Pared dibujada según el color de pintura: se elige la más parecida (beige, gris, lavanda, turquesa o madera).
     public static Sprite ParedDibujada(Color pintura, float alto, bool lateral)
     {
         float h, sat, v;
@@ -97,11 +99,13 @@ public static partial class Arte
         return s;
     }
 
+    // Busca un sprite en la caché.
     public static bool EnCache(string clave, out Sprite s)
     {
         return cache.TryGetValue(clave, out s) && s != null;
     }
 
+    // Número fijo a partir de un texto, para que el "azar" de cada dibujo sea siempre igual.
     static int Semilla(string s)
     {
         int h = 17;

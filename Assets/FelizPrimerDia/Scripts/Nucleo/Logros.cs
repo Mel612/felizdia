@@ -2,18 +2,18 @@ using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 
-// =====================================================================
-//  LOGROS: se guardan en la computadora (PlayerPrefs), así que se quedan
-//  aunque cierres el juego. Se ven en la última página del cuaderno (Tab).
-// =====================================================================
+// Logros del juego. Se guardan en PlayerPrefs, así se mantienen aunque se cierre
+// el juego, y se muestran en la última página del cuaderno.
 public static class Logros
 {
+    // Datos de un logro: identificador, título y descripción.
     public struct Logro
     {
         public string id, titulo, texto;
         public Logro(string i, string t, string x) { id = i; titulo = t; texto = x; }
     }
 
+    // Lista de todos los logros, en el orden en que aparecen en el cuaderno.
     public static readonly List<Logro> Lista = new List<Logro>
     {
         new Logro("primer_bucle", "Bienvenida al bucle", "Morir por primera vez."),
@@ -45,18 +45,22 @@ public static class Logros
         new Logro("contrarreloj", "Contra el reloj", "Romper el bucle en modo Contrarreloj."),
     };
 
+    // Nombre con el que se guarda cada logro en PlayerPrefs.
     static string Clave(string id) { return "fpd_logro_" + id; }
 
+    // Indica si un logro ya fue conseguido.
     public static bool Tiene(string id)
     {
         try { return PlayerPrefs.GetInt(Clave(id), 0) == 1; } catch { return false; }
     }
 
+    // Cantidad de logros conseguidos.
     public static int Conseguidos
     {
         get { int n = 0; foreach (Logro l in Lista) if (Tiene(l.id)) n++; return n; }
     }
 
+    // Marca un logro como conseguido y muestra el aviso en pantalla (solo la primera vez).
     public static void Desbloquear(string id)
     {
         if (Tiene(id)) return;
@@ -69,7 +73,8 @@ public static class Logros
             }
     }
 
-    // Cada forma de morir se guarda para el logro "Coleccionista de muertes".
+    // Guarda cada forma de morir. Al juntar todas se desbloquea "Coleccionista de muertes".
+    // La primera muerte desbloquea "Bienvenida al bucle".
     public static void RegistrarMuerte(TipoMuerte tipo)
     {
         Desbloquear("primer_bucle");
@@ -82,7 +87,7 @@ public static class Logros
         if (n >= System.Enum.GetValues(typeof(TipoMuerte)).Length) Desbloquear("seis_muertes");
     }
 
-    // Revisa los logros que dependen del estado del día (se llama cada tanto).
+    // Revisa los logros que dependen de lo conseguido en el día. Juego lo llama una vez por segundo.
     public static void Revisar()
     {
         if (Memoria.Cuantos(Ids.Sellos) >= 4) Desbloquear("sellos");
@@ -91,6 +96,7 @@ public static class Logros
         if (Memoria.CuantosRecuerdos(Ids.Audios) >= Ids.Audios.Length) Desbloquear("audios");
     }
 
+    // Arma el texto de la página de logros del cuaderno, con los récords del modo contrarreloj.
     public static string Texto()
     {
         StringBuilder sb = new StringBuilder();

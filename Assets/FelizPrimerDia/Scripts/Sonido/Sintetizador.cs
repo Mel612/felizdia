@@ -2,17 +2,15 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// =====================================================================
-//  SINTETIZADOR: todos los sonidos y la música del juego se generan por
-//  código (no hay archivos de audio). Cada sonido es una "receta" que
-//  mezcla ondas, ruido, envolventes, filtros y eco.
-//  Para cambiar un sonido, busca su nombre en Generar().
-// =====================================================================
+// Genera por código casi todos los sonidos y la música del juego, sin archivos de audio.
+// Cada sonido es una "receta" que mezcla ondas, ruido, envolventes, filtros y eco,
+// y se convierte en un AudioClip. Las recetas están en Generar(), buscando por nombre.
 public static class Sintetizador
 {
-    public const int FS = 22050;                 // muestras por segundo
+    public const int FS = 22050;   // muestras por segundo
     static readonly Dictionary<string, AudioClip> cache = new Dictionary<string, AudioClip>();
 
+    // Nombres de los efectos y de las músicas que existen.
     public static readonly string[] Efectos =
     {
         "paso", "paso_pepino", "latido", "susto", "grito", "cuchillo", "golpe", "caida", "electricidad", "cristal",
@@ -21,6 +19,7 @@ public static class Sintetizador
     };
     public static readonly string[] Temas = { "m_menu", "m_campus", "m_noche", "m_tension", "m_persecucion", "m_fiesta", "m_triste", "m_oscuro", "m_morenada" };
 
+    // Devuelve el AudioClip de un sonido; lo genera la primera vez y luego lo guarda en caché.
     public static AudioClip Clip(string nombre)
     {
         AudioClip c;
@@ -34,9 +33,8 @@ public static class Sintetizador
         return c;
     }
 
-    // =================================================================
-    //  RECETAS
-    // =================================================================
+    // Recetas de los efectos de sonido
+    // Arma las muestras de un sonido según su nombre.
     static float[] Generar(string n)
     {
         switch (n)
@@ -280,12 +278,11 @@ public static class Sintetizador
         return null;
     }
 
-    // =================================================================
-    //  MÚSICA
-    // =================================================================
+    // Música
+    // Frecuencia de una nota a partir de su número MIDI (69 = La 440 Hz).
     static float Nota(int midi) { return 440f * Mathf.Pow(2f, (midi - 69) / 12f); }
 
-    // Caja de música desafinada en La menor + zumbido grave. Lenta e inquietante.
+    // Menú: caja de música desafinada en La menor con un zumbido grave, lenta e inquietante.
     static float[] MusicaMenu()
     {
         float bpm = 66f, negra = 60f / bpm;
@@ -303,7 +300,7 @@ public static class Sintetizador
         return Plegar(b, largo);
     }
 
-    // Arpegios de piano eléctrico (Am - F - C - G). De noche: más lento, grave y con zumbido.
+    // Campus: arpegios de piano eléctrico (Am, F, C, G). De noche es más lento, grave y con zumbido.
     static float[] MusicaCampus(bool noche)
     {
         float bpm = noche ? 84f : 100f, corchea = 30f / bpm;
@@ -329,7 +326,7 @@ public static class Sintetizador
         return Plegar(b, largo);
     }
 
-    // Pulso grave + cuerdas disonantes + golpes metálicos (el Pepino te está cazando).
+    // Tensión (cuando el Pepino persigue): pulso grave, cuerdas disonantes y golpes metálicos.
     static float[] MusicaTension()
     {
         float bpm = 96f, corchea = 30f / bpm;
@@ -347,10 +344,10 @@ public static class Sintetizador
         return Plegar(b, largo);
     }
 
-    // Persecución: batería rápida, bajo ostinato y golpes de orquesta.
+    // Persecución: batería rápida, bajo repetitivo y golpes de orquesta.
     static float[] MusicaPersecucion()
     {
-        float bpm = 152f, sem = 15f / bpm;           // semicorchea
+        float bpm = 152f, sem = 15f / bpm;   // duración de una semicorchea
         int pasos = 64;
         float largo = pasos * sem;
         float[] b = Buf(largo + 1.5f);
@@ -368,11 +365,11 @@ public static class Sintetizador
         return Plegar(b, largo);
     }
 
-    // Cumbia de fiesta (la Bienvenida): güiro, bajo 1-5 y teclado a contratiempo.
+    // Fiesta: cumbia con güiro, bajo y teclado a contratiempo.
     static float[] MusicaFiesta()
     {
         float bpm = 98f, corchea = 30f / bpm;
-        int[][] acordes = { new[] { 57, 60, 64 }, new[] { 55, 59, 62 }, new[] { 53, 57, 60 }, new[] { 52, 56, 59 } };   // Am G F E
+        int[][] acordes = { new[] { 57, 60, 64 }, new[] { 55, 59, 62 }, new[] { 53, 57, 60 }, new[] { 52, 56, 59 } };   // La menor, Sol, Fa y Mi
         float largo = acordes.Length * 8 * corchea;
         float[] b = Buf(largo + 1.5f);
         for (int c = 0; c < acordes.Length; c++)
@@ -391,18 +388,18 @@ public static class Sintetizador
         return Plegar(b, largo);
     }
 
-    // Morenada paceña (la Bienvenida): paso pesado de bombo y platillo, la matraca
-    // girando, la banda de bronces con la melodía en menor y una tarka respondiendo.
+    // Morenada paceña (la Bienvenida): bombo y platillo con paso pesado, la matraca,
+    // la banda de bronces con la melodía en menor y una tarka que responde.
     static float[] MusicaMorenada()
     {
         float bpm = 84f, negra = 60f / bpm, sem = negra / 4f;
         int compases = 8;
         float largo = compases * 4 * negra;
         float[] b = Buf(largo + 2f);
-        // Re menor: Dm  Gm  A7  Dm | Dm  C  Bb  A7
+        // Re menor: Dm Gm A7 Dm | Dm C Bb A7
         int[][] acordes = { new[] { 50, 53, 57 }, new[] { 55, 58, 62 }, new[] { 57, 61, 64 }, new[] { 50, 53, 57 },
                             new[] { 50, 53, 57 }, new[] { 48, 52, 55 }, new[] { 46, 50, 53 }, new[] { 57, 61, 64 } };
-        // Melodía de bronces (negra = 4 semicorcheas). 0 = silencio
+        // Melodía de los bronces (cada negra son 4 semicorcheas; 0 es silencio)
         int[] mel = { 69, 0, 69, 70,  69, 67, 65, 64,   67, 0, 67, 69,  70, 69, 67, 65,
                       64, 0, 64, 65,  67, 65, 64, 62,   65, 64, 62, 61,  62, 0, 0, 0,
                       69, 0, 69, 70,  72, 70, 69, 67,   67, 0, 64, 65,  67, 65, 64, 62,
@@ -433,7 +430,7 @@ public static class Sintetizador
         return Plegar(b, largo);
     }
 
-    // Bronce: sierra con ataque suave y vibrato (trompeta / bombardino)
+    // Bronce: onda de sierra con ataque suave y vibrato (trompeta o bombardino).
     static void Bronce(float[] b, float t0, float f, float dur, float vol)
     {
         int i0 = (int)(t0 * FS), n = (int)((dur + 0.08f) * FS);
@@ -446,7 +443,7 @@ public static class Sintetizador
         }
     }
 
-    // Tarka: flauta cuadrada, áspera y con aire
+    // Tarka: onda cuadrada, áspera y con aire.
     static void Tarka(float[] b, float t0, float f, float dur, float vol)
     {
         int i0 = (int)(t0 * FS), n = (int)(dur * FS);
@@ -478,7 +475,7 @@ public static class Sintetizador
         return Plegar(b, largo);
     }
 
-    // Zumbido oscuro con oleadas (final oscuro / pesadilla).
+    // Zumbido oscuro con oleadas (final oscuro y pesadilla).
     static float[] MusicaOscuro()
     {
         float largo = 12f;
@@ -496,9 +493,8 @@ public static class Sintetizador
         return Plegar(b, largo);
     }
 
-    // =================================================================
-    //  INSTRUMENTOS
-    // =================================================================
+    // Instrumentos: cada uno suma su sonido a un buffer de muestras desde el tiempo t0
+    // Paso: golpe corto con ruido.
     static float[] Paso(float tono, int semilla)
     {
         float[] b = Buf(0.12f);
@@ -511,7 +507,7 @@ public static class Sintetizador
         return b;
     }
 
-    // Golpe grave con caída de tono (bombo, latido, impactos).
+    // Golpe grave que baja de tono (bombo, latido, impactos).
     static void Golpe(float[] b, float t0, float f, float dur, float vol)
     {
         int i0 = (int)(t0 * FS), n = (int)(dur * FS * 2f);
@@ -524,6 +520,7 @@ public static class Sintetizador
         }
     }
 
+    // Campana: tono con armónicos que se apaga despacio.
     static void Campana(float[] b, float t0, float f, float dur, float vol)
     {
         int i0 = (int)(t0 * FS), n = (int)(dur * FS);
@@ -536,6 +533,7 @@ public static class Sintetizador
         }
     }
 
+    // Piano: tono con ataque rápido y caída.
     static void Piano(float[] b, float t0, float f, float dur, float vol)
     {
         int i0 = (int)(t0 * FS), n = (int)((dur + 0.3f) * FS);
@@ -547,6 +545,7 @@ public static class Sintetizador
         }
     }
 
+    // Bajo: tono grave.
     static void Bajo(float[] b, float t0, float f, float dur, float vol)
     {
         int i0 = (int)(t0 * FS), n = (int)(dur * FS);
@@ -558,7 +557,7 @@ public static class Sintetizador
         }
     }
 
-    // Colchón sostenido (cuerdas / sintetizador), con ataque lento.
+    // Colchón sostenido (cuerdas o sintetizador) con ataque lento.
     static void Pad(float[] b, float t0, float dur, float[] fr, float vol, float ataque)
     {
         int i0 = (int)(t0 * FS), n = (int)(dur * FS);
@@ -573,6 +572,7 @@ public static class Sintetizador
         }
     }
 
+    // Ruido con ataque y caída (platillos, aire, golpes).
     static void Ruido(float[] b, float t0, float dur, float vol, int semilla, float ataque, float caida)
     {
         int i0 = (int)(t0 * FS), n = (int)(dur * FS);
@@ -584,16 +584,15 @@ public static class Sintetizador
         }
     }
 
-    // =================================================================
-    //  PROCESOS
-    // =================================================================
+    // Procesos: utilidades para crear y modificar los buffers de muestras
+    // Buffer vacío de cierta duración, tiempo de una muestra y ondas básicas.
     static float[] Buf(float seg) { return new float[Mathf.Max(1, (int)(seg * FS))]; }
     static float T(int i) { return i / (float)FS; }
     static float Frac(float x) { return x - Mathf.Floor(x); }
     static float Sierra(float f, float t) { return Frac(f * t) * 2f - 1f; }
     static float Cuadrada(float f, float t) { return Frac(f * t) < 0.5f ? 1f : -1f; }
 
-    // Ruido blanco repetible (sin estado).
+    // Ruido blanco que siempre da el mismo valor para el mismo n.
     static float Azar(int n)
     {
         unchecked
@@ -605,6 +604,7 @@ public static class Sintetizador
         }
     }
 
+    // Filtros que dejan pasar solo los graves (PasaBajos) o solo los agudos (PasaAltos).
     static void PasaBajos(float[] b, float corte)
     {
         float a = 1f - Mathf.Exp(-2f * Mathf.PI * corte / FS), y = 0f;
@@ -617,14 +617,14 @@ public static class Sintetizador
         for (int i = 0; i < b.Length; i++) { y += a * (b[i] - y); b[i] -= y; }
     }
 
-    // Eco con varias repeticiones (da sensación de pasillo / sala grande).
+    // Eco con varias repeticiones (da la sensación de un pasillo o una sala grande).
     static void Eco(float[] b, float retardo, float realim)
     {
         int d = Mathf.Max(1, (int)(retardo * FS));
         for (int i = d; i < b.Length; i++) b[i] += b[i - d] * realim;
     }
 
-    // Convierte un buffer con "cola" en un bucle perfecto: la cola se suma al principio.
+    // Convierte un sonido con "cola" en un bucle sin cortes: la cola se suma al principio.
     static float[] Plegar(float[] b, float largo)
     {
         int n = Mathf.Min(b.Length, (int)(largo * FS));
@@ -634,6 +634,7 @@ public static class Sintetizador
         return r;
     }
 
+    // Ajusta el volumen para que el pico más alto llegue al valor indicado.
     static void Normalizar(float[] b, float pico)
     {
         float m = 0.0001f;

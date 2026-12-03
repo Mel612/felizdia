@@ -2,14 +2,14 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
-// =====================================================================
-//  FORCEJEO: cuando el Pepino te atrapa en un pasillo.
-//  "¡Presiona E rápido!" — cada E llena la barra, el Pepino la vacía.
-//  Si la llenas antes de que acabe el tiempo, te sueltas y lo dejas aturdido.
-//  Si no, empieza la persecución de lado (como antes).
-// =====================================================================
+// Forcejeo cuando el Pepino atrapa a la protagonista en un pasillo.
+// Cada vez que se presiona E la barra sube, y el Pepino la va bajando de a poco.
+// Si se llena antes de que acabe el tiempo, se suelta y el Pepino queda aturdido.
+// Si no, empieza la persecución de lado.
 public class Forcejeo : MonoBehaviour
 {
+    // Muestra la pantalla roja con la barra y devuelve en r si logró soltarse.
+    // El tiempo y la fuerza dependen de la dificultad.
     public static IEnumerator Jugar(Juego j, Transform pepino, Resultado<bool> r)
     {
         r.valor = false;
@@ -33,7 +33,7 @@ public class Forcejeo : MonoBehaviour
 
         float fuerza = 0.25f;
         float tiempo = 3.2f * Dificultad.FactorTiempo;
-        float baja = 0.32f / Mathf.Max(0.5f, Dificultad.FactorTiempo);   // el Pepino tira de vuelta
+        float baja = 0.32f / Mathf.Max(0.5f, Dificultad.FactorTiempo);   // cuánto baja la barra por segundo (el Pepino tira de vuelta)
         float sube = 0.085f * Mathf.Clamp(Dificultad.FactorTiempo, 0.85f, 1.2f);
         float t = 0f;
         Sonido.Efecto("grito", 0.5f, 1.3f);

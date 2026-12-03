@@ -2,20 +2,19 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
-// =====================================================================
-//  CRÉDITOS que suben por la pantalla, como en los juegos de antes.
-//  Salen desde el menú (CRÉDITOS) y al romper el bucle.
-//  E / Espacio (mantener): más rápido · Esc: saltar.
-//  Para cambiar nombres, edita el texto de Texto() más abajo.
-// =====================================================================
+// Créditos que suben por la pantalla. Se ven desde el menú y al romper el bucle.
+// Manteniendo E o Espacio suben más rápido; con Esc se saltan.
+// Los nombres están en Texto().
 public class Creditos : MonoBehaviour
 {
     public const string Equipo = "TRES NEURONAS Y UN CROMOSOMA";
 
+    // Formatos de texto: título de sección, nombre, y rol con nombre.
     static string T(string titulo) { return "<size=30><color=#e63946>" + titulo + "</color></size>\n"; }
     static string N(string nombre) { return "<size=40>" + nombre + "</size>\n"; }
     static string P(string rol, string nombre) { return "<size=26><color=#999999>" + rol + "</color></size>\n<size=36>" + nombre + "</size>\n\n"; }
 
+    // Texto completo de los créditos.
     public static string Texto()
     {
         string eq = "<color=#ffd166>" + Equipo + "</color>";
@@ -58,6 +57,7 @@ public class Creditos : MonoBehaviour
     float y, alto;
     bool listo;
 
+    // Muestra los créditos y espera a que terminen.
     public static IEnumerator Rodar(Transform padre)
     {
         Creditos c = Crear(padre);
@@ -68,7 +68,7 @@ public class Creditos : MonoBehaviour
         Destroy(go);
     }
 
-    // Arma la pantalla de créditos (desplazamiento 0 = el texto empieza abajo de la pantalla)
+    // Arma la pantalla de créditos. Con desplazamiento 0 el texto empieza debajo de la pantalla.
     public static Creditos Crear(Transform padre)
     {
         GameObject go = new GameObject("Créditos", typeof(RectTransform));
@@ -95,15 +95,17 @@ public class Creditos : MonoBehaviour
         return c;
     }
 
+    // Mueve el texto a una altura.
     public void Desplazar(float y) { this.y = y; rtTexto.anchoredPosition = new Vector2(0f, y); }
 
+    // Sube el texto cada cuadro.
     void Update()
     {
         transform.SetAsLastSibling();
         bool rapido = Entrada.Presionada(Tecla.Interactuar) || Entrada.Presionada(Tecla.Accion);
         y += (rapido ? 420f : 75f) * Time.unscaledDeltaTime;
         rtTexto.anchoredPosition = new Vector2(0f, y);
-        // Termina cuando todo el texto pasó y salió por arriba (1080 de alto en la pantalla de referencia)
+        // Termina cuando todo el texto salió por arriba (1080 px de alto de referencia)
         if (y > alto + 1100f || Entrada.Bajada(Tecla.Saltar)) listo = true;
     }
 }

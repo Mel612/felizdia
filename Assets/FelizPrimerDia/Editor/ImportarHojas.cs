@@ -11,7 +11,7 @@ public class ImportarHojas : AssetPostprocessor
     {
         string ruta = assetPath.Replace('\\', '/');
         if (!(ruta.Contains("/FelizPrimerDia/Resources/Personajes/") || ruta.Contains("/FelizPrimerDia/Resources/Arte/") || ruta.Contains("/FelizPrimerDia/Resources/Objetos/") ||
-              ruta.Contains("/FelizPrimerDia/Resources/Suelos/") || ruta.Contains("/FelizPrimerDia/Resources/Fondos/") || ruta.Contains("/FelizPrimerDia/Resources/Retratos/") || ruta.Contains("/FelizPrimerDia/Resources/Muertes/"))) return;
+              ruta.Contains("/FelizPrimerDia/Resources/Suelos/") || ruta.Contains("/FelizPrimerDia/Resources/Fondos/") || ruta.Contains("/FelizPrimerDia/Resources/Retratos/") || ruta.Contains("/FelizPrimerDia/Resources/Muertes/") || ruta.Contains("/FelizPrimerDia/Resources/Sangre/") || ruta.Contains("/FelizPrimerDia/Resources/Recuerdos/"))) return;
         TextureImporter ti = (TextureImporter)assetImporter;
         ti.textureType = TextureImporterType.Default;
         ti.filterMode = FilterMode.Point;

@@ -127,6 +127,26 @@ public static class Recuerdos
         return r;
     }
 
+    // Cambia un actor (el que caminaba de lado) por el dibujo de una hoja, en el mismo lugar
+    static SpriteRenderer Cambiar(SpriteRenderer viejo, string hoja, float alto, int cuadro, bool espejo)
+    {
+        Sprite[] f = Gestos.Cuadros(hoja, alto);
+        if (viejo == null || f == null) return viejo;
+        Horno.Suspender();
+        GameObject go = new GameObject("Gesto " + hoja);
+        go.transform.SetParent(CineFinales.Set != null ? CineFinales.Set : viejo.transform.parent, false);
+        go.transform.position = viejo.transform.position;
+        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+        Util.AplicarMaterial(sr);
+        Horno.Reanudar();
+        sr.sprite = f[cuadro];
+        sr.flipX = espejo;
+        sr.sortingOrder = viejo.sortingOrder;
+        sr.color = viejo.color;
+        viejo.enabled = false;
+        return sr;
+    }
+
     static void Mesa(float x, float ancho)
     {
         Rect(x, 0.45f, ancho, 0.12f, "#6b4a2f", 300);
@@ -146,7 +166,11 @@ public static class Recuerdos
         Coroutine a = c.StartCoroutine(c.Caminar(cam.transform, o + new Vector2(3.2f, -0.9f), 1.8f));
         yield return c.Decir("Camila", "Hola, yo del futuro. Hoy es mi primer día en Unifranz.", 3f);
         yield return a;
+        // Se para, saca el celular y se graba
+        SpriteRenderer cel = Cambiar(cam, "Camila_Grabacion", Gestos.Camila, 0, false);
+        Gestos.Hacer(c, cel, "Camila_Grabacion", Gestos.Camila, 0, 1, 0.2f);
         yield return c.Decir("Camila", "Quiero estudiar Periodismo. Estoy nerviosa... pero feliz.", 3f);
+        Gestos.Hacer(c, cel, "Camila_Grabacion", Gestos.Camila, 1, 3, 0.2f);
         yield return c.Decir("Camila", "No te olvides de esta sensación, ¿ya?", 2.4f);
     }
 
@@ -155,38 +179,74 @@ public static class Recuerdos
         Sala(c, "#7d8f69", Arte.Suelo(TipoSuelo.Pasto, Util.Hex("#40916c")), false);
         CineFinales.Obj(Arte.VentanaIllimani(false), -3f, 3.4f, -2970);
         CineFinales.Obj(Arte.Arbol(), 4f, 0f, -2890);
-        SpriteRenderer cam = CineFinales.Pj(Arte.Camila(), -1.2f, false);
+        SpriteRenderer cam = Gestos.Poner("Camila_Fiesta", Gestos.Camila, -1.2f, false, Arte.Camila());
         SpriteRenderer seb = CineFinales.Pj(Seba, 6f, true);
         Cam(c, 0.5f, 1.5f, 2.8f);
         yield return Ver(c);
-        yield return c.StartCoroutine(c.CaminarLado(seb, Seba, 0.4f, 1.8f));
+        yield return c.StartCoroutine(c.CaminarLado(seb, Seba, 0.6f, 1.8f));
+        seb = Cambiar(seb, "Seba_Mascara", Gestos.Alto, 3, false);
         yield return c.Decir("Sebastián", "¿Cachimba? Soy Sebastián, de último año.", 2.6f);
+        // "una... sorpresa": se sube la máscara a la cara
+        Gestos.Hacer(c, seb, "Seba_Mascara", Gestos.Alto, 3, 1, 0.22f);
         yield return c.Decir("Sebastián", "Ven a la Bienvenida. A los nuevos les tenemos una... sorpresa.", 3f);
-        cam.sprite = Arte.Camila().Frente;
+        if (!Gestos.Hay("Camila_Fiesta")) cam.sprite = Arte.Camila().Frente;
+        Gestos.Hacer(c, cam, "Camila_Fiesta", Gestos.Camila, 0, 2, 0.18f);
         yield return c.Decir("Camila", "(Sonríe.) ¡Ya! Ahí estaré.", 2.4f);
+        Gestos.Cuadro(cam, "Camila_Fiesta", Gestos.Camila, 3);
     }
 
     static IEnumerator LaNoche(Cine c)
     {
         CineFinales.Auditorio(c, false);
-        SpriteRenderer cam = CineFinales.Pj(Arte.Camila(), 0f, false);
+        bool dib = Gestos.Hay("Camila_Fuego");
+        // Al fondo, los demás mirando (poses sueltas, un poco más chicos y oscuros)
+        float[] xf = { -4.6f, -1.6f, 1.7f, 4.4f };
+        for (int i = 0; i < 4 && Gestos.Hay("Extras"); i++)
+        {
+            SpriteRenderer e = Gestos.Poner("Extras", Gestos.Adulto * 0.9f, xf[i], i % 2 == 1, null, i, 460);
+            e.transform.position += new Vector3(0f, 0.35f, 0f);
+            e.color = new Color(0.62f, 0.6f, 0.68f);
+        }
+        SpriteRenderer cam = Gestos.Poner("Camila_Fuego", Gestos.Camila, 0f, false, Arte.Camila(), 0, 510);
+        // Los estudiantes: burlas y celulares, cada uno a su ritmo (no se mueven todos juntos)
+        string[] hojas = { "Estudiante_Azul", "Estudiante_Ocre", "Estudiante_Rojo", "Estudiante_Verde" };
+        float[] xs = { -3.2f, -2.0f, 2.1f, 3.3f };
+        int[][] burlas = { new[] { 0, 1, 0, 1 }, new[] { 1, 2, 3, 2 }, new[] { 1, 3, 1, 2 }, new[] { 1, 2, 2, 1 } };
+        int[] despues = { 2, 2, 2, 3 };             // la de azul se asusta; los demás siguen grabando o riéndose
+        SpriteRenderer[] est = new SpriteRenderer[4];
+        bool fuego = false;
         for (int i = 0; i < 4; i++)
         {
-            float x = i < 2 ? -3.2f + i * 1.1f : 2.1f + (i - 2) * 1.1f;
-            CineFinales.Pj(Estudiante(i), x, i >= 2);
-            CineFinales.Obj(Arte.Celular(), x + (i >= 2 ? -0.35f : 0.35f), 0.9f, 600);
+            est[i] = Gestos.Poner(hojas[i], Gestos.Adulto, xs[i], false, Estudiante(i), 0, 500);
+            if (!Gestos.Hay(hojas[i])) CineFinales.Obj(Arte.Celular(), xs[i] + (i >= 2 ? -0.35f : 0.35f), 0.9f, 600);
+            Gestos.Gesticular(c, est[i], hojas[i], Gestos.Adulto, burlas[i], 0.15f + i * 0.37f, 0.55f + i * 0.08f, () => !fuego, burlas[i][0]);
         }
-        SpriteRenderer seb = CineFinales.Pj(Seba, 1.1f, true);
+        SpriteRenderer seb = Gestos.Poner("Seba_Mascara", Gestos.Alto, 1.0f, true, Seba, 0, 505);
+        SpriteRenderer chispa = Gestos.Efecto("Destello", 0.45f, 0.55f, 0.95f, 530);
         Cam(c, 0f, 1.4f, 2.8f);
         yield return Ver(c);
+        Gestos.Hacer(c, cam, "Camila_Fuego", Gestos.Camila, 0, 0);
         yield return c.Decir("Voz de Camila", "Me echaron alcohol en el pelo. \"Es el bautizo\", decían.", 3f);
-        seb.sprite = Seba.ataque;
+        if (!Gestos.Hay("Seba_Mascara")) seb.sprite = Seba.ataque;
+        // Se prende el encendedor (un destello chico en la mano)
+        c.StartCoroutine(Gestos.EfectoUnaVez(c, chispa, "Destello", 0.45f, 0.12f, false));
         yield return c.Decir("Voz de Camila", "Alguien sacó un encendedor.", 2f);
+        fuego = true;
         Sonido.Efecto("grito", 0.9f, 1.15f);
         Juego.I.ui?.Destello(new Color(1f, 0.45f, 0.1f), 0.6f);
         c.Temblor(0.5f);
-        cam.sprite = Arte.Camila().agachada;
-        cam.color = Util.Hex("#ffb38a");
+        if (dib)
+        {
+            yield return Gestos.Gesto(c, cam, "Camila_Fuego", Gestos.Camila, 1, 2, 0.14f);   // se sobresalta, el fuego
+            for (int i = 0; i < 4; i++) Gestos.Hacer(c, est[i], hojas[i], Gestos.Adulto, despues[i], despues[i]);
+            yield return c.Esperar(0.5f);
+            Gestos.Cuadro(cam, "Camila_Fuego", Gestos.Camila, 3);                        // se agacha entre el humo (ya viene dibujado)
+        }
+        else
+        {
+            cam.sprite = Arte.Camila().agachada;
+            cam.color = Util.Hex("#ffb38a");
+        }
         yield return c.Esperar(1f);
         yield return c.Decir("Voz de Camila", "Todos tenían el celular en la mano. Nadie me ayudó.", 3.2f);
     }
@@ -196,14 +256,16 @@ public static class Recuerdos
         Sala(c, "#d8cfbf", Arte.Suelo(TipoSuelo.Ceramica, Util.Hex("#cfc4ae")), true);
         CineFinales.Obj(Arte.Afiche(2), 2.5f, 3f, -2965);
         Mesa(0.3f, 2.2f);
-        CineFinales.Pj(Funcionario, 1f, true);
-        SpriteRenderer cam = CineFinales.Pj(Arte.Camila(), -1.3f, false);
+        SpriteRenderer fun = Gestos.Poner("Funcionario", Gestos.Adulto, 1.1f, false, Funcionario, 1, 290);
+        SpriteRenderer cam = Gestos.Poner("Camila_Denuncia", Gestos.Camila, -1.3f, false, Arte.Camila(), 0, 290);
         Rect(0.3f, 0.55f, 0.5f, 0.08f, "#f1faee", 301);
         Cam(c, 0f, 1.3f, 2.4f);
         yield return Ver(c);
         yield return c.Decir("Funcionario", "No hay pruebas, señorita. Las cámaras de esa noche no grababan.", 3.2f);
+        Gestos.Hacer(c, fun, "Funcionario", Gestos.Adulto, 2, 3, 0.2f);       // cierra la carpeta y levanta la mano
         yield return c.Decir("Funcionario", "Es su palabra contra la de él. Y él es... muy querido aquí.", 3f);
-        cam.sprite = Arte.Camila().agachada;
+        if (!Gestos.Hay("Camila_Denuncia")) cam.sprite = Arte.Camila().agachada;
+        Gestos.Hacer(c, cam, "Camila_Denuncia", Gestos.Camila, 2, 3, 0.25f);  // baja la hoja, la abraza, baja la cabeza
         yield return c.Decir("Voz de Camila", "Hoy retiré la denuncia.", 2.4f);
     }
 
@@ -220,28 +282,54 @@ public static class Recuerdos
             }
         for (int k = 0; k < 5; k++) CineFinales.Obj(Arte.Vela(), -4f + k * 2f, 0f, 400);
         CineFinales.Obj(Arte.Ramo(), 0.6f, 0f, 401);
-        CineFinales.Pj(Abuela, -1.4f, false);
-        SpriteRenderer cam = CineFinales.Pj(Arte.Camila(), -0.3f, false);
+        SpriteRenderer abu = Gestos.Poner("Abuela_Natitas", Gestos.Abuela, -1.5f, false, Abuela, 0, 500);
+        SpriteRenderer cam = Gestos.Poner("Camila_Clinica", Gestos.Camila, -0.2f, true, Arte.Camila(), 0, 499);
         Cam(c, 0f, 1.8f, 3f);
         c.Cartel("8 DE NOVIEMBRE", "Fiesta de las Ñatitas  ·  Cementerio General", 3f);
         yield return Ver(c);
+        Gestos.Hacer(c, abu, "Abuela_Natitas", Gestos.Abuela, 0, 1, 0.22f);    // levanta las flores
         yield return c.Decir("Abuela", "Las ñatitas cumplen favores, hijita. Flores, coca y velas...", 3.2f);
+        Gestos.Hacer(c, abu, "Abuela_Natitas", Gestos.Abuela, 2, 2);           // la mano: una advertencia
         yield return c.Decir("Abuela", "Pero nunca les pidas nada con rabia.", 2.6f);
+        Gestos.Cuadro(abu, "Abuela_Natitas", Gestos.Abuela, 3);
         yield return c.Mover(O + new Vector2(-0.2f, 1.6f), 2f, 1.2f);
         Sonido.Efecto("trueno", 0.5f, 1.1f);
         yield return c.Decir("Camila", "(Susurra.) Quiero que alguien de esa familia sienta mi miedo. Un día. Solo uno.", 3.6f);
         cam.color = Util.Hex("#ffb3b3");
     }
 
+    // Despertar_Camila: 01 acostada, 02 se incorpora, 03 sentada, 04 se tapa la cara.
+    // Cada cuadro se acomoda para que la cadera quede en el mismo lugar del colchón (cama espejada: cabeza en la almohada, a la derecha).
+    static readonly Vector2[] PosDespertar = { new Vector2(0.25f, 0.58f), new Vector2(0.1f, 0.61f), new Vector2(-0.05f, 0.735f), new Vector2(-0.05f, 0.735f) };
+
+    static void Despertar(SpriteRenderer sr, int n)
+    {
+        Gestos.Cuadro(sr, "Camila_Despertar", Gestos.Camila, n);
+        if (sr != null) sr.transform.position = O + PosDespertar[Mathf.Clamp(n, 0, 3)];
+    }
+
     static IEnumerator Funciono(Cine c)
     {
         CineFinales.Dormitorio(c, "#ffd6a5", "#e63946", true);
-        SpriteRenderer cam = CineFinales.Acostada(Arte.Camila());
+        bool dib = Gestos.Hay("Camila_Despertar");
+        SpriteRenderer cam;
+        if (dib)
+        {
+            cam = CineFinales.Obj(Gestos.Cuadros("Camila_Despertar", Gestos.Camila)[0], 0f, 0f, 3);
+            cam.flipX = true;                       // la almohada está a la derecha (la cama va espejada)
+            Despertar(cam, 0);
+        }
+        else cam = CineFinales.Acostada(Arte.Camila());
         TextMesh reloj = CineFinales.Reloj("LUN 6:45");
         Cam(c, 0f, 1.8f, 3f);
         yield return Ver(c);
         Sonido.Efecto("alarma", 0.35f, 1.6f);
-        CineFinales.Sentarse(cam, Arte.Camila());
+        if (dib)
+        {
+            yield return c.Esperar(0.4f);
+            for (int n = 1; n <= 2; n++) { Despertar(cam, n); yield return c.Esperar(0.22f); }
+        }
+        else CineFinales.Sentarse(cam, Arte.Camila());
         yield return c.Decir("Camila", "¿Lunes otra vez? Ayer era lunes...", 2.6f);
         for (int i = 0; i < 2; i++)
         {
@@ -252,14 +340,15 @@ public static class Recuerdos
             reloj.text = "LUN 6:45";
             yield return c.Esperar(0.6f);
         }
+        if (dib) Despertar(cam, 3);                                              // se tapa la cara
         yield return c.Decir("Voz de Camila", "Funcionó. El día se repite. Y su hermanita... vino a la U.", 3.4f);
     }
 
     static IEnumerator YoRecuerdo(Cine c)
     {
         CineFinales.DetrasDelTelon(c);
-        SpriteRenderer cam = CineFinales.Pj(Arte.Camila(), 0.6f, true);
-        cam.sprite = Arte.Camila().agachada;
+        SpriteRenderer cam = Gestos.Poner("Camila_Bienvenida", Gestos.Camila, 0.6f, true, Arte.Camila(), 3);
+        if (!Gestos.Hay("Camila_Bienvenida")) cam.sprite = Arte.Camila().agachada;
         CineFinales.Obj(Arte.Mascara(), -0.4f, 0f, 501);
         CineFinales.Obj(Arte.Cuchillo(), -1f, 0.05f, 501);
         Cam(c, 0f, 1.2f, 2.2f);
@@ -273,7 +362,7 @@ public static class Recuerdos
     static IEnumerator SeRio(Cine c)
     {
         CineFinales.Dormitorio(c, "#c8b6ff", "#7b2cbf", false);
-        SpriteRenderer val = CineFinales.Pj(Arte.Valeria(), -0.2f, false);
+        SpriteRenderer val = Gestos.Poner("Valeria_Chat", Gestos.Valeria, -0.2f, false, Arte.Valeria());
         CineFinales.Reloj("SÁB 0:03");
         CineFinales.Pantalla(new Vector2(2.6f, 3.2f),
             "GRUPO: FAMILIA QUISPE\n\nSeba: mira lo que le hicimos\na una cachimba jaja  [video]\n\nValeria:  jajajaja");
@@ -281,8 +370,10 @@ public static class Recuerdos
         yield return Ver(c);
         Sonido.Efecto("blip", 0.6f, 1.5f);
         yield return c.Decir("Voz de Camila", "Sebastián mandó el video al grupo de su familia.", 3f);
+        Gestos.Hacer(c, val, "Valeria_Chat", Gestos.Valeria, 0, 2, 0.2f);        // mira el celular... y se ríe
         yield return c.Decir("Voz de Camila", "Su hermanita respondió. Valeria. Ella también se rió.", 3.2f);
-        val.sprite = Arte.Valeria().Frente;
+        if (!Gestos.Hay("Valeria_Chat")) val.sprite = Arte.Valeria().Frente;
+        Gestos.Hacer(c, val, "Valeria_Chat", Gestos.Valeria, 3, 3);
         yield return c.Decir("Valeria", "...Ni siquiera vi el video completo. Solo me reí.", 3f);
         val.color = Util.Hex("#ffb3b3");
     }
@@ -327,11 +418,13 @@ public static class Recuerdos
         CineFinales.Pantalla(new Vector2(0.3f, 3.3f), "BIENVENIDA A LOS CACHIMBOS\n18:00  ·  AUDITORIO\n¡Ven disfrazado!");
         CineFinales.Obj(Arte.Mascara(), 2.9f, 2.6f, -2900);
         CineFinales.Pj(Nico, 1.4f, true);
-        CineFinales.Pj(Arte.Camila(), -1.2f, false);
+        SpriteRenderer cam = Gestos.Poner("Camila_Denuncia", Gestos.Camila, -1.2f, false, Arte.Camila());
         Cam(c, 0.3f, 2f, 2.9f);
         yield return Ver(c);
+        Gestos.Hacer(c, cam, "Camila_Denuncia", Gestos.Camila, 0, 1, 0.2f);      // le pasa el diseño
         yield return c.Decir("Camila", "Que el Pepino se vea bien grande. Que todos lo vean.", 3f);
         yield return c.Decir("Nico", "Listo. ¿A nombre de quién facturo el afiche?", 2.6f);
+        Gestos.Cuadro(cam, "Camila_Denuncia", Gestos.Camila, 2);
         yield return c.Decir("Camila", "C. Rojas.", 2f);
     }
 
@@ -339,9 +432,11 @@ public static class Recuerdos
     static IEnumerator Quemaduras(Cine c)
     {
         Sala(c, "#9fb8c4", Arte.Suelo(TipoSuelo.Clinico, Util.Hex("#cfdcdc")), true);
-        CineFinales.Obj(Arte.CamaLado("#dfe7fd"), 0f, 0f, 2);
-        CineFinales.Acostada(Herida);
-        SpriteRenderer doc = CineFinales.Pj(Doctor, 2.4f, true);
+        bool dib = Gestos.Hay("Camila_Clinica");
+        SpriteRenderer cam = null;
+        if (dib) cam = Gestos.Poner("Camila_Clinica", Gestos.Camila, -0.5f, false, null, 1, 480);   // sentada con la manta
+        else { CineFinales.Obj(Arte.CamaLado("#dfe7fd"), 0f, 0f, 2); CineFinales.Acostada(Herida); }
+        SpriteRenderer doc = Gestos.Poner("Doctor", Gestos.Adulto, 1.7f, true, Doctor, 0, 500);
         SpriteRenderer luz = CineFinales.Obj(Arte.Luz(), -0.6f, 1f, 600);
         luz.color = new Color(1f, 0.5f, 0.2f, 0.35f);
         luz.transform.localScale = new Vector3(2.2f, 2.2f, 1f);
@@ -350,8 +445,12 @@ public static class Recuerdos
         yield return Ver(c);
         Sonido.Efecto("respiracion", 0.6f, 1f);
         yield return c.Decir("Doctor", "Quemaduras de segundo grado en brazos y cuello.", 3f);
+        Gestos.Hacer(c, doc, "Doctor", Gestos.Adulto, 1, 1);                       // le habla, la mano hacia ella
+        Gestos.Hacer(c, cam, "Camila_Clinica", Gestos.Camila, 1, 2, 0.3f);
         yield return c.Decir("Doctor", "¿Cómo te llamas? ...¿Quién te hizo esto?", 2.8f);
-        doc.sprite = Doctor.lado[0];
+        if (!Gestos.Hay("Doctor")) doc.sprite = Doctor.lado[0];
+        Gestos.Hacer(c, doc, "Doctor", Gestos.Adulto, 2, 3, 0.25f);
+        Gestos.Hacer(c, cam, "Camila_Clinica", Gestos.Camila, 3, 3);
         yield return c.Decir(null, "(Ella no responde. Solo mira la puerta. Tiene el pelo rojo.)", 3f);
     }
 
@@ -360,15 +459,19 @@ public static class Recuerdos
         Sala(c, "#e9e4d4", Arte.Suelo(TipoSuelo.Madera, Util.Hex("#8d6748")), true);
         CineFinales.Pantalla(new Vector2(0.2f, 3.3f), "DENUNCIA N° 0241  ·  NOVATADA\nVíctima: CAMILA ROJAS\nAcusado: SEBASTIÁN QUISPE");
         Mesa(0.2f, 2.4f);
-        CineFinales.Pj(Funcionario, 1.5f, true);
-        SpriteRenderer cam = CineFinales.Pj(Arte.Camila(), -1.3f, false);
+        SpriteRenderer fun = Gestos.Poner("Funcionario", Gestos.Adulto, 1.5f, false, Funcionario, 2, 290);
+        SpriteRenderer cam = Gestos.Poner("Camila_Denuncia", Gestos.Camila, -1.3f, false, Arte.Camila(), 0, 290);
         Cam(c, 0f, 1.9f, 2.9f);
         yield return Ver(c);
+        Gestos.Hacer(c, cam, "Camila_Denuncia", Gestos.Camila, 0, 1, 0.22f);      // le pasa la denuncia
+        Gestos.Hacer(c, fun, "Funcionario", Gestos.Adulto, 0, 0);                  // y él la recibe
         yield return c.Decir("Camila", "Quiero denunciar lo que me hicieron en la Bienvenida.", 3f);
+        Gestos.Cuadro(fun, "Funcionario", Gestos.Adulto, 1);
         Juego.I.ui?.Telon(1f, 0.3f);
         yield return c.Esperar(0.5f);
         CineFinales.Texto("DOS SEMANAS DESPUÉS:  DENUNCIA RETIRADA", 0.2f, 2.2f, 0.45f, Util.Hex("#d62828"));
-        cam.sprite = Arte.Camila().agachada;
+        if (Gestos.Hay("Camila_Denuncia")) { Gestos.Cuadro(cam, "Camila_Denuncia", Gestos.Camila, 3); Gestos.Cuadro(fun, "Funcionario", Gestos.Adulto, 3); }
+        else cam.sprite = Arte.Camila().agachada;
         Juego.I.ui?.Telon(0f, 0.3f);
         yield return c.Decir(null, "(Dos semanas después, la denuncia fue retirada.)", 3f);
     }
@@ -421,31 +524,67 @@ public static class Recuerdos
     static IEnumerator VideoFiesta(Cine c)
     {
         CineFinales.Auditorio(c, true);
-        for (int i = 0; i < 3; i++) CineFinales.Pj(Estudiante(i + 1), -3f + i * 1.4f, false);
+        string[] hojas = { "Estudiante_Rojo", "Estudiante_Verde", "Estudiante_Ocre" };
+        int[][] gestos = { new[] { 1, 0, 1, 3 }, new[] { 1, 2, 2, 1 }, new[] { 0, 1, 2, 1 } };
+        bool fin = false;
+        for (int i = 0; i < 3; i++)
+        {
+            SpriteRenderer e = Gestos.Poner(hojas[i], Gestos.Adulto, -3f + i * 1.3f, false, Estudiante(i + 1));
+            Gestos.Gesticular(c, e, hojas[i], Gestos.Adulto, gestos[i], 0.2f + i * 0.45f, 0.6f + i * 0.1f, () => !fin, gestos[i][1]);
+        }
         SpriteRenderer cam = CineFinales.Pj(Arte.Camila(), 5f, true);
         Cam(c, 0.5f, 1.4f, 3f);
         yield return Ver(c);
         yield return c.StartCoroutine(c.CaminarLado(cam, Arte.Camila(), 1.6f, 1.6f));
-        cam.sprite = Arte.Camila().Frente;
+        if (Gestos.Hay("Camila_Fiesta")) cam = Cambiar(cam, "Camila_Fiesta", Gestos.Camila, 0, false);
+        else cam.sprite = Arte.Camila().Frente;
+        Gestos.Hacer(c, cam, "Camila_Fiesta", Gestos.Camila, 0, 1, 0.2f);
         yield return c.Decir("Voz de cachimbo", "¡Llegó la de Periodismo! ¡Saluda a la cámara!", 2.6f);
+        Gestos.Hacer(c, cam, "Camila_Fiesta", Gestos.Camila, 2, 3, 0.6f);         // saluda y se ríe
         yield return c.Decir("Camila", "(Ríe y saluda.) ¡Primera Bienvenida! ¡Graben bien, ah!", 2.8f);
+        fin = true;
     }
 
     static IEnumerator VideoEncendedor(Cine c)
     {
         CineFinales.Auditorio(c, false);
-        SpriteRenderer cam = CineFinales.Pj(Arte.Camila(), 0.6f, true);
-        SpriteRenderer seb = CineFinales.Pj(Seba, -0.6f, false);
-        seb.sprite = Seba.lado[0];
-        for (int i = 0; i < 3; i++) { CineFinales.Pj(Estudiante(i), 2.4f + i, true); CineFinales.Obj(Arte.Celular(), 2.05f + i, 0.9f, 600); }
+        bool dib = Gestos.Hay("Camila_Bienvenida");
+        SpriteRenderer cam = Gestos.Poner("Camila_Bienvenida", Gestos.Camila, 0.6f, true, Arte.Camila(), 0, 510);
+        SpriteRenderer seb = Gestos.Poner("Seba_Mascara", Gestos.Alto, -0.6f, false, Seba, 0, 505);
+        if (!Gestos.Hay("Seba_Mascara")) seb.sprite = Seba.lado[0];
+        string[] hojas = { "Estudiante_Ocre", "Estudiante_Verde", "Estudiante_Azul" };
+        int[][] gestos = { new[] { 2, 3, 2, 1 }, new[] { 2, 1, 2, 2 }, new[] { 0, 1, 1, 0 } };
+        bool fuego = false;
+        SpriteRenderer[] est = new SpriteRenderer[3];
+        for (int i = 0; i < 3; i++)
+        {
+            est[i] = Gestos.Poner(hojas[i], Gestos.Adulto, 2.4f + i, true, Estudiante(i));
+            if (!Gestos.Hay(hojas[i])) CineFinales.Obj(Arte.Celular(), 2.05f + i, 0.9f, 600);
+            Gestos.Gesticular(c, est[i], hojas[i], Gestos.Adulto, gestos[i], 0.1f + i * 0.4f, 0.5f + i * 0.12f, () => !fuego, gestos[i][0]);
+        }
+        SpriteRenderer chispa = Gestos.Efecto("Destello", 0.5f, 0.0f, 0.95f, 530);
+        SpriteRenderer llama = Gestos.Efecto("Destello", 0.9f, 0.62f, 1.35f, 531);
+        SpriteRenderer humo = Gestos.Efecto("Humo", 1.5f, 0.75f, 1.0f, 540);
+        if (humo != null) humo.color = new Color(1f, 1f, 1f, 0.75f);
         Cam(c, 0.6f, 1.3f, 2.5f);
         yield return Ver(c);
         yield return c.Decir("Voz de cachimbo", "¡Bautizo, bautizo, bautizo!", 2.2f);
-        seb.sprite = Seba.ataque;
+        if (!Gestos.Hay("Seba_Mascara")) seb.sprite = Seba.ataque;
+        c.StartCoroutine(Gestos.EfectoUnaVez(c, chispa, "Destello", 0.5f, 0.12f, false));
         yield return c.Decir(null, "(Un chico de último año, de espaldas a la cámara, saca un encendedor.)", 3f);
+        fuego = true;
         Sonido.Efecto("grito", 0.9f, 1.15f);
         Juego.I.ui?.Destello(new Color(1f, 0.45f, 0.1f), 0.6f);
-        cam.sprite = Arte.Camila().agachada;
+        if (dib)
+        {
+            Gestos.Cuadro(cam, "Camila_Bienvenida", Gestos.Camila, 1);              // se sobresalta
+            yield return c.Esperar(0.15f);
+            Gestos.Cuadro(cam, "Camila_Bienvenida", Gestos.Camila, 2);              // el fuego en el pelo
+            yield return Gestos.EfectoUnaVez(c, llama, "Destello", 0.9f, 0.13f, false);
+            Gestos.Cuadro(cam, "Camila_Bienvenida", Gestos.Camila, 3);              // se agacha
+            c.StartCoroutine(Gestos.EfectoUnaVez(c, humo, "Humo", 1.5f, 0.28f, true));
+        }
+        else cam.sprite = Arte.Camila().agachada;
         yield return c.Decir(null, "(El video se corta. Lo último que se escucha son risas.)", 2.8f);
     }
 
@@ -456,23 +595,33 @@ public static class Recuerdos
             "HISTORIA CLÍNICA DIGITAL  N° 7714\nPaciente: [tachado]  ->  recuperado: CAMILA ROJAS\nDiagnóstico: quemaduras de 2° grado\nAcompañante: (nadie)");
         Mesa(0f, 2.4f);
         CineFinales.Obj(Arte.Laptop(), 0.2f, 0.52f, 302);
+        // La toma de la sala de espera: Camila sola, sentada con la manta
+        SpriteRenderer cam = Gestos.Poner("Camila_Clinica", Gestos.Camila, -2.6f, false, null, 1, 320);
+        if (cam != null) cam.enabled = false;
         Cam(c, 0f, 2.4f, 2.8f);
         yield return Ver(c);
         for (int i = 0; i < 6 && !c.Saltada; i++) { Sonido.Efecto("click", 0.5f, 1f + (i % 3) * 0.2f); yield return c.Esperar(0.15f); }
         yield return c.Decir(null, "(En papel, el nombre estaba tachado. En la base de datos, no.)", 3f);
+        if (cam != null) { cam.enabled = true; Sonido.Efecto("estatica", 0.4f, 1.3f); }
+        Gestos.Hacer(c, cam, "Camila_Clinica", Gestos.Camila, 1, 3, 0.45f);
         yield return c.Decir(null, "(Llegó sola. Nadie la acompañó al hospital.)", 2.8f);
     }
 
     static IEnumerator VideoCara(Cine c)
     {
         CineFinales.Auditorio(c, false);
-        SpriteRenderer seb = CineFinales.Pj(Seba, 0f, false);
-        seb.sprite = Seba.Frente;
-        CineFinales.Obj(Arte.Mascara(), 0.55f, 0.6f, 600).transform.localScale = new Vector3(0.7f, 0.7f, 1f);
+        bool dib = Gestos.Hay("Seba_Mascara");
+        SpriteRenderer seb = Gestos.Poner("Seba_Mascara", Gestos.Alto, 0f, false, Seba, 0);
+        if (!dib)
+        {
+            seb.sprite = Seba.Frente;
+            CineFinales.Obj(Arte.Mascara(), 0.55f, 0.6f, 600).transform.localScale = new Vector3(0.7f, 0.7f, 1f);
+        }
         Cam(c, 0f, 1.1f, 1.8f);
         yield return Ver(c);
         yield return c.Decir("Voz de cachimbo", "¡Seba, Seba! ¡Mira a la cámara!", 2.2f);
         Sonido.Efecto("grito", 0.4f, 0.6f);
+        Gestos.Hacer(c, seb, "Seba_Mascara", Gestos.Alto, 0, 3, 0.3f);             // se saca la máscara y se ríe
         yield return c.Decir("Sebastián", "(Se quita la máscara de Pepino y se ríe.) ¡Feliz primer día, cachimba!", 3f);
         c.Cartel("SEBASTIÁN QUISPE", "Egresado 2025", 2.6f);
         yield return c.Esperar(1.8f);
@@ -485,10 +634,15 @@ public static class Recuerdos
         Cam(c, -1.5f, 1.4f, 3f);
         yield return Ver(c);
         yield return c.StartCoroutine(c.CaminarLado(pep, Arte.Pepino(), -0.5f, 1.4f));
+        bool dib = Gestos.Hay("Pepino_Cinta");
+        if (dib) pep = Cambiar(pep, "Pepino_Cinta", Gestos.Alto, 0, false);
         yield return c.Esperar(0.4f);
-        yield return c.Mover(O + new Vector2(-0.2f, 0.9f), 1.2f, 1f);
-        Rect(-0.15f, 0.72f, 0.2f, 0.08f, "#d62828", 600);
+        Gestos.Hacer(c, pep, "Pepino_Cinta", Gestos.Alto, 0, 1, 0.25f);            // se acomoda el guante
+        yield return c.Mover(O + new Vector2(-0.45f, 0.95f), 1.2f, 1f);
+        if (dib) Gestos.Hacer(c, pep, "Pepino_Cinta", Gestos.Alto, 2, 3, 0.5f);    // y se ve la cinta roja
+        else Rect(-0.15f, 0.72f, 0.2f, 0.08f, "#d62828", 600);
         c.Cartel("LA CINTA ROJA", "", 2.4f);
         yield return c.Decir(null, "(Se acomoda el guante. En la muñeca lleva una CINTA ROJA.)", 3f);
     }
+
 }

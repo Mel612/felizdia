@@ -610,7 +610,7 @@ public class Juego : MonoBehaviour
                 "La alarma suena otra vez.\nEl mismo día. La misma mañana.\n\n" +
                 "<color=#ff6b6b>DÍA " + Memoria.Dia + "</color>" + bucles + "\n\n" +
                 TextoDelDia() +
-                "<size=26><color=#aaaaaa>Lo que aprendiste sigue en tu cuaderno (" + Teclas.Cuaderno + ").\nLos sellos y pruebas, no.</color></size>",
+                "<size=26><color=#aaaaaa>Lo que aprendiste sigue en tu cuaderno (Tab).\nLos sellos y pruebas, no.</color></size>",
                 "Presiona E", Util.Hex("#000000"));
             yield return new WaitForSeconds(0.4f);
             while (!Entrada.Avanzar()) yield return null;
@@ -859,7 +859,7 @@ public class Juego : MonoBehaviour
     {
         ui.Prompt(null);
         if (jugador != null)
-            Util.Plano("Sangre", Raiz, Arte.Sangre(Memoria.Muertes % 4), jugador.Posicion + new Vector2(0f, -0.6f), -950);
+            Salpicadura.Poner(Raiz, Memoria.Muertes % 2 == 0 ? Salpicadura.CharcoGrande : Salpicadura.Charco, jugador.Posicion + new Vector2(0f, -0.6f), 1.6f, -950);
         yield return StartCoroutine(CinematicaMuerte.Reproducir(ui, tipo, escenaDib));
         string cuerpo = motivo;
         if (recuerdoNuevo != null && Pistas.Existe(recuerdoNuevo))

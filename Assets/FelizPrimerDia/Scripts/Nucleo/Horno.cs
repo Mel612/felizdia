@@ -19,7 +19,7 @@ public static class Horno
     // Versión del arte. Si la escena se construyó con otra versión, los objetos ya no
     // coinciden con el código y el juego arma todo por código en vez de usar la escena.
     // Se aumenta cada vez que cambia el orden o la cantidad de objetos del mapa.
-    public const string VersionArte = "arte19";
+    public const string VersionArte = "arte20";
     public static string NombreVersion { get { return "version_" + VersionArte; } }
 
     // true mientras el editor está construyendo la escena.

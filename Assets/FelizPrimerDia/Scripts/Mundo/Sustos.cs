@@ -180,16 +180,20 @@ public class Sustos : MonoBehaviour
         }
         Vector2 o = Mapa.Origen(piso);
         float yPared = Mapa.AnchoPasillo / 2f - 0.7f;
-        float[] lugares = { -6f, 8f, 18f };
         int cuantos = Mathf.Min(2, mensajes.Count);
+        // La pared del pasillo está llena (puertas, letreros, casilleros): los mensajes van escritos
+        // en grande en el piso del pasillo, donde se leen de lejos. En la pared quedan manos y chorreados.
+        float[] lugares = { -9f, 5f, 15f };
         Horno.Suspender();
         for (int i = 0; i < cuantos; i++)
         {
             string txt = mensajes[(i + piso + Memoria.Dia) % mensajes.Count];
-            PintarUno(txt, o + new Vector2(lugares[(i + piso) % lugares.Length], yPared));
+            PintarUno(txt, o + new Vector2(lugares[(i + piso) % lugares.Length], 0.25f));
         }
         if (!float.IsNaN(xCasillero) && !Protagonista.EsMateo)
-            PintarUno("TE VI EN ESTE CASILLERO", new Vector2(xCasillero, o.y + yPared));
+            PintarUno("TE VI EN ESTE CASILLERO", new Vector2(xCasillero, o.y + yPared - 2.0f));
+        PintarParedes(o);
+        PintarPuertas();
         Horno.Reanudar();
 
         // Si aparecen mientras la protagonista está en el piso, suena un golpe
@@ -200,18 +204,100 @@ public class Sustos : MonoBehaviour
         }
     }
 
-    // Escribe un mensaje con chorreados de pintura debajo.
+    // Posición del último mensaje, tamaño de las letras y ancho aproximado de un mensaje.
+    float ultimoX;
+    const float TamLetra = 2.6f;
+    static float AnchoMensaje(string txt) { return txt.Length * 0.3f; }
+
+    // Escribe un mensaje con charcos y chorreados de pintura debajo.
     void PintarUno(string txt, Vector2 pos)
     {
-        TextMesh tm = Util.Texto(txt, transform, pos, 0.55f, new Color(0.62f, 0.04f, 0.06f, 0.92f), -1440);
+        float ancho = AnchoMensaje(txt);
+        System.Random r = new System.Random(txt.GetHashCode() ^ (piso * 31 + Memoria.Dia));
+        // Charcos y salpicones debajo de las letras: así el mensaje se ve desde lejos
+        Salpicadura.Poner(transform, Salpicadura.Charco, pos + new Vector2(-ancho / 2f + 0.2f, -0.35f), 1.5f, -1936, 0.9f, r.Next(2) == 0);
+        Salpicadura.Poner(transform, Salpicadura.Grande, pos + new Vector2(ancho / 2f + 0.5f, 0.15f), 1.2f, -1936, 0.95f, r.Next(2) == 0);
+        Salpicadura.Poner(transform, Salpicadura.Rastro, pos + new Vector2(ancho / 2f - 0.6f, -0.75f), 1.8f, -1936, 0.85f, r.Next(2) == 0, r.Next(-15, 15));
+        Salpicadura.Poner(transform, Salpicadura.Gotas, pos + new Vector2((float)r.NextDouble() * ancho - ancho / 2f, 0.65f), 0.9f, -1936, 0.85f);
+        Salpicadura.Poner(transform, Salpicadura.Gotitas, pos + new Vector2(-ancho / 2f - 0.6f, 0.4f), 0.7f, -1936, 0.85f);
+        // Sombra y letras (rojo vivo, grandes)
+        Util.Texto(txt, transform, pos + new Vector2(0.05f, -0.05f), TamLetra, new Color(0.08f, 0f, 0f, 0.8f), -1934);
+        TextMesh tm = Util.Texto(txt, transform, pos, TamLetra, new Color(0.8f, 0.04f, 0.06f, 1f), -1933);
         pintadas.Add(tm);
-        // Chorreados debajo de las letras
-        float ancho = txt.Length * 0.17f;
-        for (int k = 0; k < 6; k++)
+    }
+
+    // Manos, embarrados y chorreados en los tramos libres de la pared de arriba
+    void PintarParedes(Vector2 o)
+    {
+        if (j.mapa == null) return;
+        List<float> libres = j.mapa.ParedLibre(piso, 0.55f);
+        if (libres.Count == 0) return;
+        float yFrente = o.y + Mapa.AnchoPasillo / 2f - Mapa.Grosor / 2f - Mapa.AltoPared / 2f;
+        int cuantos = Mathf.Min(libres.Count, 2 + Mathf.Min(2, Memoria.Dia - 1));
+        for (int i = 0; i < cuantos; i++)
         {
-            float x = pos.x - ancho / 2f + (k + 0.5f) * ancho / 6f + Random.Range(-0.1f, 0.1f);
-            float largo = Random.Range(0.15f, 0.55f);
-            Util.Rect("Chorreado", transform, new Vector2(x, pos.y - 0.25f - largo / 2f), new Vector2(0.06f, largo), new Color(0.55f, 0.03f, 0.05f, 0.9f), -1441);
+            float x = o.x + libres[(i * Mathf.Max(1, libres.Count / cuantos) + piso + Memoria.Dia) % libres.Count];
+            System.Random r = new System.Random((int)(x * 10f) ^ Memoria.Dia);
+            bool espejo = r.Next(2) == 0;
+            switch (r.Next(3))
+            {
+                case 0:   // una mano que se arrastró
+                    Salpicadura.Poner(transform, Salpicadura.Mano, new Vector2(x, yFrente + 0.1f), 0.55f, -1444, 1f, espejo, r.Next(-15, 15));
+                    Salpicadura.Poner(transform, Salpicadura.Chorreados, new Vector2(x + 0.35f, yFrente - 0.2f), 0.35f, -1445, 0.9f);
+                    break;
+                case 1:   // embarrado con chorreados
+                    Salpicadura.Poner(transform, Salpicadura.Embarrada, new Vector2(x, yFrente), 0.8f, -1446, 0.9f, espejo);
+                    Salpicadura.Poner(transform, Salpicadura.Chorreados, new Vector2(x + 0.15f, yFrente + 0.25f), 0.5f, -1445, 0.95f, espejo);
+                    break;
+                default:  // salpicón
+                    Salpicadura.Poner(transform, Salpicadura.Diagonal, new Vector2(x, yFrente + 0.1f), 0.8f, -1445, 0.95f, espejo);
+                    Salpicadura.Poner(transform, Salpicadura.Chorreados, new Vector2(x - 0.1f, yFrente - 0.15f), 0.38f, -1444, 0.9f);
+                    break;
+            }
+            Salpicadura.Poner(transform, Salpicadura.CharcoChico, new Vector2(x + 0.2f, yFrente - 1.0f), 0.8f, -1936, 0.9f, espejo);
+        }
+    }
+
+    // ---------- Sangre en las puertas ----------
+    void PintarPuertas()
+    {
+        if (j.mapa == null) return;
+        List<Sala> puertas = new List<Sala>();
+        foreach (Sala s in j.mapa.Salas.Values)
+            if (s.piso == piso && s.id != "ingreso" && s.tapon != null) puertas.Add(s);
+        if (puertas.Count == 0) return;
+        puertas.Sort((a, b) => a.Puerta.x.CompareTo(b.Puerta.x));
+        int cuantas = Mathf.Min(puertas.Count, Memoria.Dia >= 3 ? 3 : 2);
+        Vector2 o = Mapa.Origen(piso);
+        for (int i = 0; i < cuantas; i++)
+        {
+            Sala s = puertas[(i * 2 + piso + Memoria.Dia) % puertas.Count];
+            System.Random r = new System.Random(s.id.GetHashCode() ^ Memoria.Dia);
+            float cx = s.Puerta.x;
+            bool espejo = r.Next(2) == 0;
+            if (s.arriba)
+            {
+                float yPared = o.y + Mapa.AnchoPasillo / 2f;
+                float yFrente = yPared - Mapa.Grosor / 2f - Mapa.AltoPared / 2f;
+                // Mano y embarrado en la pared, junto al marco (del lado contrario al letrero)
+                Salpicadura.Poner(transform, Salpicadura.Mano, new Vector2(cx - 1.75f, yFrente + 0.05f), 0.55f, -1444, 1f, espejo, r.Next(-12, 12));
+                Salpicadura.Poner(transform, Salpicadura.Embarrada, new Vector2(cx - 2.55f, yFrente), 0.75f, -1446, 0.85f);
+                Salpicadura.Poner(transform, Salpicadura.Chorreados, new Vector2(cx - 1.35f, yFrente + 0.3f), 0.35f, -1385);   // sobre el marco
+                // Salpicón sobre el letrero
+                Salpicadura.Poner(transform, Salpicadura.Chico, new Vector2(cx + 3.1f, yFrente + 0.05f), 0.4f, -1466, 0.95f);
+                // Charco y rastro que salen de la sala hacia el pasillo
+                Salpicadura.Poner(transform, Salpicadura.Charco, new Vector2(cx + 0.2f, yPared - Mapa.Grosor / 2f - Mapa.AltoPared - 0.4f), 1.3f, -1938, 0.95f, espejo);
+                Salpicadura.Poner(transform, Salpicadura.Rastro, new Vector2(cx + (espejo ? -1.3f : 1.3f), yPared - 2.3f), 1.4f, -1937, 0.9f, !espejo, espejo ? 14f : -14f);
+            }
+            else
+            {
+                float yPared = o.y - Mapa.AnchoPasillo / 2f;
+                // Del lado de abajo solo se ve el borde del muro: la sangre queda en el piso del pasillo
+                Salpicadura.Poner(transform, Salpicadura.CharcoGrande, new Vector2(cx, yPared + 1.0f), 1.6f, -1938, 0.95f, espejo);
+                Salpicadura.Poner(transform, Salpicadura.Rastro, new Vector2(cx + (espejo ? 1.5f : -1.5f), yPared + 1.6f), 1.4f, -1937, 0.9f, espejo, espejo ? -10f : 10f);
+                Salpicadura.Poner(transform, Salpicadura.Diagonal, new Vector2(cx - 0.9f, yPared + 0.55f), 0.7f, -1937, 0.9f);
+                Salpicadura.Poner(transform, Salpicadura.Chico, new Vector2(cx + 2.9f, yPared + 0.5f), 0.4f, -1466, 0.95f);   // el letrero
+            }
         }
     }
 

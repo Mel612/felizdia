@@ -613,7 +613,7 @@ public class UIJuego : MonoBehaviour
         if (paginaCuaderno == paginas - 1)
         {
             sb.Append("<size=22>").Append(Logros.Texto()).Append("</size>\n");
-            sb.Append("<color=#7a6a55>Página ").Append(paginas).Append("/").Append(paginas).Append("  (←/→)      [Tab] cerrar</color>");
+            sb.Append("<color=#7a6a55>Página ").Append(paginas).Append("/").Append(paginas).Append("  (←/→)      [").Append(Teclas.Cerrar("Tab")).Append("] cerrar</color>");
             cuadernoTexto.text = sb.ToString();
             return;
         }
@@ -626,7 +626,7 @@ public class UIJuego : MonoBehaviour
         }
         sb.Append("<color=#7a6a55>Página ").Append(paginaCuaderno + 1).Append("/").Append(paginas)
           .Append("  (←/→)      Charlas con Camila: ").Append(Memoria.CuantosRecuerdos(Ids.CharlasCamila))
-          .Append("/4      [Tab] cerrar</color>");
+          .Append("/4      [").Append(Teclas.Cerrar("Tab")).Append("] cerrar</color>");
         cuadernoTexto.text = sb.ToString();
     }
 

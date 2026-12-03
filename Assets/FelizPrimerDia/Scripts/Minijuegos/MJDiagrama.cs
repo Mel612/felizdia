@@ -105,7 +105,7 @@ public class MJDiagrama : Minijuego
             float y = 140f - i * 82f;
             Image icono = Forma(area, (Simbolo)i, new Vector2(XLeyenda - 140f, y), new Vector2(110f, 40f));
             icono.color = Util.Hex(ColorSimbolo[i]);
-            string tecla = buscarError ? "" : "<color=#ffd166>" + Entrada.Simbolo((int)TeclaSimbolo[i]) + " " + (i + 1) + "</color>  ";
+            string tecla = buscarError ? "" : "<color=#ffd166>" + Entrada.Simbolo((int)TeclaSimbolo[i]) + Teclas.M(" " + (i + 1), "") + "</color>  ";
             TextoEn(area, tecla + "<b>" + NombreSimbolo[i] + "</b>\n<size=20><color=#bbbbbb>" + UsoSimbolo[i] + "</color></size>",
                     22, Color.white, new Vector2(XLeyenda + 60f, y), new Vector2(290f, 70f), TextAnchor.MiddleLeft);
         }
@@ -170,7 +170,8 @@ public class MJDiagrama : Minijuego
 
     void Estado()
     {
-        string ayuda = buscarError ? "Arriba/abajo: elegir paso  ·  E: marcar el paso equivocado" : "Elige el símbolo de cada paso";
+        string ayuda = buscarError ? Teclas.M("Arriba/abajo", "Joystick arriba/abajo") + ": elegir paso  ·  E: marcar el paso equivocado"
+                                   : "Elige el símbolo de cada paso con " + Teclas.Mover;
         txtEstado.text = ayuda + "     Errores: " + errores + "/" + maxErrores;
     }
 

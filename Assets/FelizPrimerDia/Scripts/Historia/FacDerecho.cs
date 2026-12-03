@@ -95,21 +95,21 @@ public class FacDerecho : Facultad
                 "Bienvenida a la Sala de Juicios Simulados de DERECHO.",
                 "Aquí practicamos juicios como si fueran reales: hay juez, fiscal, defensa y testigos.",
                 "Mini clase: todos tenemos DERECHOS, que son lo que la ley nos garantiza, y DEBERES, que es lo que nos toca cumplir para convivir.",
-                "Tu prueba: te leo frases y tú me dices si son un derecho o un deber. Usa las flechas izquierda y derecha."
+                "Tu prueba: te leo frases y tú me dices si son un derecho o un deber. Usa " + Teclas.Mover + ": izquierda o derecha."
             },
             new[]
             {
                 "Bienvenida a la Sala de Juicios Simulados de DERECHO.",
                 "Aquí practicamos juicios como si fueran reales: hay juez, fiscal, defensa y testigos.",
                 "Mini clase: en un juicio, el JUEZ dirige y decide; el FISCAL investiga y acusa; y la DEFENSA protege los derechos del acusado.",
-                "Tu prueba: te digo lo que hace alguien en el juicio y tú me dices quién es. Usa las flechas izquierda, arriba y derecha."
+                "Tu prueba: te digo lo que hace alguien en el juicio y tú me dices quién es. Usa " + Teclas.Mover + ": izquierda, arriba o derecha."
             },
             new[]
             {
                 "Bienvenida a la Sala de Juicios Simulados de DERECHO.",
                 "Aquí practicamos juicios como si fueran reales: hay juez, fiscal, defensa y testigos.",
                 "Mini clase: si un testigo dice algo que una prueba contradice, el abogado dice ¡OBJECIÓN! y muestra esa prueba.",
-                "Tu prueba: un juicio con el reloj corriendo. Cuando un testigo mienta, elige la EVIDENCIA que lo contradice (teclas 1-4)."
+                "Tu prueba: un juicio con el reloj corriendo. Cuando un testigo mienta, elige la EVIDENCIA que lo contradice (" + Teclas.Opciones(4) + ")."
             });
         yield return FlujoGuia("Martín", explicacion, delegate
         {
@@ -123,7 +123,7 @@ public class FacDerecho : Facultad
     Minijuego RetoBasico()
     {
         MJClasificar mj = Minijuego.Crear<MJClasificar>(TituloReto("¿DERECHO O DEBER?"),
-            "Manda cada frase a su lugar: flecha izquierda = derecho, flecha derecha = deber.");
+            "Con " + Teclas.Mover + ": izquierda = derecho, derecha = deber.");
         mj.categorias = new[] { "DERECHO", "DEBER" };
         mj.colores = new[] { "#8ecae6", "#ffd166" };
         mj.maxErrores = 2;
@@ -146,7 +146,7 @@ public class FacDerecho : Facultad
     Minijuego RetoIntermedio()
     {
         MJClasificar mj = Minijuego.Crear<MJClasificar>(TituloReto("¿QUIÉN LO HACE EN EL JUICIO?"),
-            "¿Quién es? Izquierda = juez, arriba = fiscal, derecha = defensa.");
+            "Con " + Teclas.Mover + ": izquierda = juez, arriba = fiscal, derecha = defensa.");
         mj.categorias = new[] { "JUEZ", "FISCAL", "DEFENSA" };
         mj.colores = new[] { "#ffd166", "#ff4d4d", "#7bd389" };
         mj.tiempoPorTarjeta = 8f;
@@ -375,7 +375,7 @@ public class FacDerecho : Facultad
         yield return Decir("Camila", "No. Quédate ahí.", "Esta vez ya sé lo que pasa si vienes.");
         yield return Decir("Valeria", "(Colgó.)", "¿Esta vez? ...La cabina de luces del auditorio. En la Bienvenida.");
         Memoria.Aprender("camila_llamo_cabina");
-        UI.Toast("Nuevas pistas en el cuaderno (Tab)", 3f);
+        UI.Toast("Nuevas pistas en el cuaderno (" + Teclas.Cuaderno + ")", 3f);
         juego.Desbloquear(this);
     }
 

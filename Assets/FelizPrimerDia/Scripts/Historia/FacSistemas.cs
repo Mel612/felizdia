@@ -62,20 +62,20 @@ public class FacSistemas : Facultad
         if (pesadilla)
         {
             explicacion.Add("Como estás en modo PESADILLA, te toca el reto de verdad: programar.");
-            explicacion.Add("Tu prueba: este programa en C++ está desordenado. Ordena las líneas (1-5) para que compile. ¡Rápido!");
+            explicacion.Add("Tu prueba: este programa en C++ está desordenado. Ordena las líneas (" + Teclas.Opciones(5) + ") para que compile. ¡Rápido!");
         }
         else if (Dificultad.Reto == NivelReto.Basico)
         {
             explicacion.Add("Mini clase: una computadora tiene dos partes. El HARDWARE es todo lo que se puede tocar: el teclado, la pantalla, el mouse.");
             explicacion.Add("El SOFTWARE son los programas y aplicaciones, como Windows o WhatsApp. No se pueden tocar, pero hacen que todo funcione.");
-            explicacion.Add("Tu prueba: te muestro cosas y tú me dices si son hardware o software. Usa las flechas izquierda y derecha.");
+            explicacion.Add("Tu prueba: te muestro cosas y tú me dices si son hardware o software. Usa " + Teclas.Mover + ": izquierda o derecha.");
         }
         else
         {
             explicacion.Add("Mini clase: antes de programar, dibujamos un DIAGRAMA DE FLUJO, que muestra los pasos de una tarea en orden.");
             explicacion.Add("El ÓVALO marca el inicio y el fin; el RECTÁNGULO, una acción; el ROMBO, una pregunta de sí o no; y el PARALELOGRAMO, escribir o mostrar datos.");
             explicacion.Add(Dificultad.Reto == NivelReto.Intermedio
-                ? "Tu prueba: arma el diagrama para encender la computadora. Elige el símbolo de cada paso con las flechas."
+                ? "Tu prueba: arma el diagrama para encender la computadora. Elige el símbolo de cada paso con " + Teclas.Mover + "."
                 : "Tu prueba: en estos diagramas hay un paso con el símbolo equivocado. Búscalo con arriba y abajo, y márcalo con E.");
         }
         yield return FlujoGuia("Bruno", explicacion.ToArray(), delegate
@@ -91,7 +91,7 @@ public class FacSistemas : Facultad
     Minijuego RetoBasico()
     {
         MJClasificar mj = Minijuego.Crear<MJClasificar>(TituloReto("¿HARDWARE O SOFTWARE?"),
-            "Manda cada cosa a su lugar: flecha izquierda = hardware, flecha derecha = software.");
+            "Con " + Teclas.Mover + ": izquierda = hardware, derecha = software.");
         mj.categorias = new[] { "HARDWARE", "SOFTWARE" };
         mj.colores = new[] { "#4cc9f0", "#c77dff" };
         mj.maxErrores = 2;
@@ -115,7 +115,7 @@ public class FacSistemas : Facultad
     Minijuego RetoIntermedio()
     {
         MJDiagrama mj = Minijuego.Crear<MJDiagrama>(TituloReto("ARMA EL DIAGRAMA"),
-            "Elige el símbolo de cada paso con las flechas (o 1-4). Mira la leyenda de la derecha.");
+            "Elige el símbolo de cada paso con " + Teclas.Mover + ". Mira la leyenda de la derecha.");
         mj.maxErrores = 3;
         mj.textoExito = "¡DIAGRAMA CORRECTO!";
         mj.textoFallo = "REPASA LOS SÍMBOLOS";

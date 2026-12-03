@@ -594,7 +594,7 @@ public class Juego : MonoBehaviour
                 "La alarma suena otra vez.\nEl mismo día. La misma mañana.\n\n" +
                 "<color=#ff6b6b>DÍA " + Memoria.Dia + "</color>" + bucles + "\n\n" +
                 TextoDelDia() +
-                "<size=26><color=#aaaaaa>Lo que aprendiste sigue en tu cuaderno (Tab).\nLos sellos y pruebas, no.</color></size>",
+                "<size=26><color=#aaaaaa>Lo que aprendiste sigue en tu cuaderno (" + Teclas.Cuaderno + ").\nLos sellos y pruebas, no.</color></size>",
                 "Presiona E", Util.Hex("#000000"));
             yield return new WaitForSeconds(0.4f);
             while (!Entrada.Avanzar()) yield return null;

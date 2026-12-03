@@ -228,7 +228,7 @@ public class Pepino : MonoBehaviour
         {
             if (estado != Estado.Caza)
             {
-                Juego.I.ui.Toast((EsQuinto ? "¡El quinto disfraz te vio!" : "¡El Pepino te vio!") + " Corre (Shift) y escóndete en un casillero.", 3f);
+                Juego.I.ui.Toast((EsQuinto ? "¡El quinto disfraz te vio!" : "¡El Pepino te vio!") + " Corre (" + Teclas.Correr + ") y escóndete en un casillero.", 3f);
                 Juego.I.ui.Golpe(0.25f);
                 Sonido.Efecto("susto", 0.7f, 1.1f);
             }

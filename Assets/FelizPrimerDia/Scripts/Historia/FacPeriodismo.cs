@@ -52,21 +52,21 @@ public class FacPeriodismo : Facultad
                 "¡Hola! Este es el set de TV de PERIODISMO. También tenemos cabina de radio y sala de edición.",
                 "En Periodismo aprendes a investigar, entrevistar, redactar noticias, presentar en cámara y producir contenido digital.",
                 "Mini clase: una NOTICIA cuenta hechos y dice de dónde sale la información. Una OPINIÓN es lo que alguien piensa. Y una noticia FALSA busca engañarte.",
-                "Tu prueba: te muestro titulares, como los que ves en redes, y tú decides qué son. Usa las flechas izquierda, arriba y derecha."
+                "Tu prueba: te muestro titulares, como los que ves en redes, y tú decides qué son. Usa " + Teclas.Mover + ": izquierda, arriba o derecha."
             },
             new[]
             {
                 "¡Hola! Este es el set de TV de PERIODISMO. También tenemos cabina de radio y sala de edición.",
                 "En Periodismo aprendes a investigar, entrevistar, redactar noticias, presentar en cámara y producir contenido digital.",
                 "Mini clase: quien presenta las noticias lee un TELEPROMPTER, una pantalla con el texto, sin trabarse y mirando a la cámara.",
-                "Tu prueba: presentar una noticia EN VIVO. Párate en la X y sigue el teleprompter: presiona cada flecha a tiempo."
+                "Tu prueba: presentar una noticia EN VIVO. Párate en la X y sigue el teleprompter: " + Teclas.M("presiona cada flecha a tiempo", "mueve el joystick hacia cada flecha a tiempo") + "."
             },
             new[]
             {
                 "¡Hola! Este es el set de TV de PERIODISMO. También tenemos cabina de radio y sala de edición.",
                 "En Periodismo aprendes a investigar, entrevistar, redactar noticias, presentar en cámara y producir contenido digital.",
                 "Mini clase: una noticia tiene un orden. Primero el TITULAR, luego la ENTRADA con lo más importante, después el CUERPO con los detalles y al final el CIERRE.",
-                "Tu prueba: la noticia de hoy llegó desordenada. Ordena sus partes (teclas 1-5) antes de salir al aire."
+                "Tu prueba: la noticia de hoy llegó desordenada. Ordena sus partes (" + Teclas.Opciones(5) + ") antes de salir al aire."
             });
         yield return FlujoGuia("Sofía", explicacion, delegate
         {
@@ -87,7 +87,7 @@ public class FacPeriodismo : Facultad
     Minijuego RetoBasico()
     {
         MJClasificar mj = Minijuego.Crear<MJClasificar>(TituloReto("¿NOTICIA, FALSA U OPINIÓN?"),
-            "¿Qué es? Izquierda = noticia, arriba = falsa, derecha = opinión.");
+            "Con " + Teclas.Mover + ": izquierda = noticia, arriba = falsa, derecha = opinión.");
         mj.categorias = new[] { "NOTICIA", "FALSA", "OPINIÓN" };
         mj.colores = new[] { "#7bd389", "#ff4d4d", "#8ecae6" };
         mj.maxErrores = 2;

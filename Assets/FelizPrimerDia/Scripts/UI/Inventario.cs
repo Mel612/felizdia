@@ -85,7 +85,7 @@ public class Inventario : MonoBehaviour
         txtNombre.fontStyle = FontStyle.Bold;
         txtDescripcion = Util.TextoUI(lado, "", 28, Color.white, TextAnchor.UpperCenter, new Vector2(0, 0.02f), new Vector2(1, 0.38f), new Vector2(30, 0), new Vector2(-30, 0));
 
-        Util.TextoUI(pantalla, "<color=#8ecae6>Flechas</color>  elegir        <color=#8ecae6>I / Esc</color>  cerrar        " +
+        Util.TextoUI(pantalla, "<color=#8ecae6>" + Teclas.M("Flechas", "Joystick") + "</color>  elegir        <color=#8ecae6>" + Teclas.Cerrar("I") + "</color>  cerrar        " +
                                "<color=#ff8080>Lo que llevas se pierde si mueres.</color>",
                      26, new Color(1, 1, 1, 0.8f), TextAnchor.MiddleLeft, new Vector2(0.05f, 0.02f), new Vector2(0.97f, 0.1f), cero, cero);
         pantalla.gameObject.SetActive(false);

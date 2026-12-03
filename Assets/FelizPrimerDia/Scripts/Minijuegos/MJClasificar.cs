@@ -52,7 +52,7 @@ public class MJClasificar : Minijuego
     }
 
     // Dirección (flecha) que corresponde a cada categoría
-    int[] Teclas
+    int[] Direcciones
     {
         get
         {
@@ -78,7 +78,7 @@ public class MJClasificar : Minijuego
         int n = categorias.Length;
         float ancho = n == 2 ? 520f : 370f;
         float separacion = n == 2 ? 600f : 400f;
-        int[] teclas = Teclas;
+        int[] teclas = Direcciones;
         for (int i = 0; i < n; i++)
         {
             Color c = ColorCat(i);
@@ -86,7 +86,9 @@ public class MJClasificar : Minijuego
             RectTransform caja = Util.PanelArteCentro(area, "Categoría " + categorias[i], new Color(0.08f, 0.07f, 0.11f, 0.95f), c, pos, new Vector2(ancho, 110f));
             cajas.Add(caja);
             fondosCaja.Add(caja.GetComponent<Image>());
-            TextoEn(caja, "<b>" + Entrada.Simbolo(teclas[i]) + "  " + categorias[i] + "</b>\n<size=20><color=#9a9a9a>o tecla " + (i + 1) + "</color></size>",
+            // En la PC también sirven los números; en el celular se usa el joystick
+            string atajo = Teclas.M("o tecla " + (i + 1), "joystick " + Entrada.Simbolo(teclas[i]));
+            TextoEn(caja, "<b>" + Entrada.Simbolo(teclas[i]) + "  " + categorias[i] + "</b>\n<size=20><color=#9a9a9a>" + atajo + "</color></size>",
                     28, c, Vector2.zero, new Vector2(ancho - 20f, 100f), TextAnchor.MiddleCenter);
         }
 
@@ -146,7 +148,7 @@ public class MJClasificar : Minijuego
         else
         {
             int dir = Entrada.DireccionBajada();
-            int[] teclas = Teclas;
+            int[] teclas = Direcciones;
             for (int i = 0; i < teclas.Length; i++)
                 if (teclas[i] == dir) elegida = i;
         }
